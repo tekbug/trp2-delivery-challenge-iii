@@ -1,0 +1,161 @@
+"""The front door: who may call, and what happens to an order."""
+
+import asyncio
+import json
+import time
+
+import httpx2
+import pytest
+
+from harness.signature import sign
+from tests.conftest import SECRET, WORLD, call_in, live_product, open_door, order, release, releasing, until_state
+
+pytestmark = pytest.mark.anyio
+
+
+async def never(run):
+    await asyncio.Event().wait()
+
+
+@pytest.mark.parametrize("mode, protocol", [("auto", "2026-07-28"), ("legacy", "2025-11-25")])
+async def test_describe_answers_both_mcp_versions(tmp_path, mode, protocol):
+    async with open_door(tmp_path, never) as door, call_in(door, mode) as sim:
+        assert sim.protocol == protocol
+        described = await sim.call("describe")
+        assert described["contract_version"] == "1"
+        assert set(described) == {"contract_version", "name", "version", "repo_url", "harnesses", "models"}
+
+
+async def test_only_a_fresh_signed_call_gets_in(tmp_path):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}).encode()
+    now = int(time.time())
+    bearer = {"authorization": f"Bearer {SECRET}"}
+    cases = {
+        "good": (bearer | {"x-simhours-signature": sign(SECRET, body, now)}, body, 200),
+        "good, from a hostname we never heard of":
+            (bearer | {"x-simhours-signature": sign(SECRET, body, now), "host": "new-tunnel.example.com"}, body, 200),
+        "no bearer": ({"x-simhours-signature": sign(SECRET, body, now)}, body, 401),
+        "no signature": (bearer, body, 401),
+        "signed with another secret": (bearer | {"x-simhours-signature": sign("other", body, now)}, body, 401),
+        "body changed after signing": (bearer | {"x-simhours-signature": sign(SECRET, body, now)}, body + b" ", 401),
+        "ten minutes old": (bearer | {"x-simhours-signature": sign(SECRET, body, now - 600)}, body, 401),
+        "ten minutes ahead": (bearer | {"x-simhours-signature": sign(SECRET, body, now + 600)}, body, 401),
+        "nonsense signature": (bearer | {"x-simhours-signature": "t=²,v1=é".encode()}, body, 401),
+        "too large": (bearer, b"x" * (4 * 1024 * 1024 + 1), 413),
+    }
+    async with open_door(tmp_path, never) as door, httpx2.AsyncClient() as http:
+        plain = {"content-type": "application/json", "accept": "application/json, text/event-stream"}
+        got = {name: (await http.post(door.url, content=content, headers=plain | headers)).status_code
+               for name, (headers, content, _) in cases.items()}
+        assert got == {name: status for name, (_, _, status) in cases.items()}
+        assert (await http.get(door.url.replace("/mcp", "/health"))).json() == {"ok": True}
+
+
+async def test_an_empty_secret_never_starts(tmp_path, monkeypatch):
+    monkeypatch.setattr("tests.conftest.SECRET", "")
+    with pytest.raises(ValueError):
+        async with open_door(tmp_path, never):
+            pass
+
+
+async def test_an_order_is_accepted_at_once_and_worked_on_behind(tmp_path):
+    go = asyncio.Event()
+
+    async def pipeline(run):
+        run.at("discovering", "ask", "2 of 9 questions answered")
+        await go.wait()
+        run.go_live(release(run.order.product_id, "1"), "http://127.0.0.1:9")
+
+    async with open_door(tmp_path, pipeline) as door, call_in(door) as sim:
+        async with asyncio.timeout(2):
+            submitted = await sim.call("submit_order", **order())
+        assert submitted["accepted"] and submitted["product_id"]
+        status = await until_state(sim, "discovering")
+        assert (status["stage"], status["note"], status["release"]) == ("ask", "2 of 9 questions answered", None)
+        go.set()
+        status = await until_state(sim, "live")
+        assert status["release"]["version"] == "1" and status["release"]["product_id"] == submitted["product_id"]
+
+
+async def test_the_same_order_twice_is_one_order(tmp_path):
+    started = []
+
+    async def pipeline(run):
+        started.append(run.order.run_id)
+        run.go_live(release(run.order.product_id, "1"), "http://127.0.0.1:9")
+
+    async with open_door(tmp_path, pipeline) as door, call_in(door) as sim, call_in(door, "legacy") as again:
+        one, two = await asyncio.gather(sim.call("submit_order", **order()), again.call("submit_order", **order()))
+        await until_state(sim, "live")
+        assert one["product_id"] == two["product_id"] and one["accepted"] and two["accepted"]
+        assert started == ["run-1"]
+        # A second run of the scenario may use the same order id. It is a new order for a new product.
+        other = await sim.call("submit_order", **order(run_id="run-2"))
+        await until_state(sim, "live")
+        assert other["product_id"] != one["product_id"]
+        assert started == ["run-1", "run-2"]
+
+
+async def test_fields_we_do_not_know_do_not_lose_the_order(tmp_path):
+    async with open_door(tmp_path, releasing("http://127.0.0.1:9")) as door, call_in(door) as sim:
+        sent = order(world=WORLD | {"region": "us"}, priority="high")
+        assert (await sim.call("submit_order", **sent))["accepted"]
+
+
+async def test_a_change_needs_a_product_and_waits_its_turn(tmp_path):
+    first_may_finish = asyncio.Event()
+    log = []
+
+    async def pipeline(run):
+        log.append(f"start {run.order.kind}")
+        if run.order.kind == "new_product":
+            await first_may_finish.wait()
+        run.go_live(release(run.order.product_id, str(len(log))), "http://127.0.0.1:9")
+        log.append(f"end {run.order.kind}")
+
+    async with open_door(tmp_path, pipeline) as door, call_in(door) as sim:
+        refused = await sim.call("submit_order", **order("change-0", kind="change", product_id="nobody"))
+        assert not refused["accepted"]
+        product = (await sim.call("submit_order", **order()))["product_id"]
+        change = await sim.call("submit_order", **order("change-1", kind="change", product_id=product))
+        assert change == {"accepted": True, "product_id": product, "message": "Accepted."}
+        first_may_finish.set()
+        await until_state(sim, "live", "change-1")
+        assert log == ["start new_product", "end new_product", "start change", "end change"]
+
+
+async def test_a_failed_order_says_why_without_its_tokens(tmp_path):
+    async def pipeline(run):
+        run.at("building", "implement")
+        raise RuntimeError(f"401 for {run.order.world.factory_token} and {run.order.model_gateway['api_key']}")
+
+    async with open_door(tmp_path, pipeline) as door, call_in(door) as sim:
+        await sim.call("submit_order", **order(model_gateway={"api_key": "gateway-key-value", "openai": "http://m"}))
+        status = await until_state(sim, "failed")
+        assert status["stage"] == "implement"
+        assert status["note"] == "RuntimeError: 401 for [hidden] and [hidden]"
+
+
+async def test_a_restart_resumes_the_order_it_interrupted(tmp_path):
+    async with open_door(tmp_path, never) as door, call_in(door) as sim:
+        product = (await sim.call("submit_order", **order()))["product_id"]
+    async with open_door(tmp_path, releasing("http://127.0.0.1:9")) as door, call_in(door) as sim:
+        assert (await until_state(sim, "live"))["release"]["product_id"] == product
+
+    async def must_not_run(run):
+        raise AssertionError("a finished order started again")
+
+    async with open_door(tmp_path, must_not_run) as door, call_in(door) as sim:
+        await asyncio.sleep(0.1)
+        assert (await sim.call("order_status", order_id="order-1"))["state"] == "live"
+
+
+async def test_an_unknown_order_is_reported_as_failed(tmp_path):
+    async with open_door(tmp_path, never) as door, call_in(door) as sim:
+        assert (await sim.call("order_status", order_id="nobody"))["state"] == "failed"
+
+
+async def test_live_product_helper_gives_a_product(tmp_path):
+    async with open_door(tmp_path, releasing("http://127.0.0.1:9")) as door, call_in(door) as sim:
+        assert (await live_product(sim)).startswith("halden-trail-")
