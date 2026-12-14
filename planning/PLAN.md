@@ -3,7 +3,7 @@
 Written 14 December 2026. Times are EAT.
 
 | Due | What |
-|---|---|
+| --- | --- |
 | **Wed 16 Dec, 23:00** | Interim: the Halden Trail run |
 | Fri 18 Dec, 09:00 | The new client opens |
 | **Sat 19 Dec, 23:00** | Friday run, sandbox run, code |
@@ -33,7 +33,7 @@ Written 14 December 2026. Times are EAT.
 Each step ends in something we can run. A step starts only when the one above it passes.
 
 | # | Step | Done when | By |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0 | Repo, research, E001 | Done on 14 Dec | Mon |
 | 1 | Front door with storage and background orders | Our tests pass, then the Sim Hours contract check passes | Tue midday |
 | 2 | Our copy of the Halden Trail world: services, people, approvals, repeats, 503s, the change order | It scores E1 to E10, and a deliberately wrong app fails | Tue evening |
@@ -58,7 +58,7 @@ it.
 ## Decisions for the user
 
 | # | Question | Recommendation |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Does Wednesday's app have to be built by the harness? | Yes, with the shortest path, and the model-only version as the fallback |
 | D2 | Which coding agent builds? | Pi 1.8.0 in the container, with the Week 1 router. Its command, keys and costs are already known |
 | D3 | Which public address? | Quick tunnel for the contract check and Wednesday, a fixed address for Friday |
@@ -74,7 +74,7 @@ it.
 ## Risks
 
 | Risk | What we do |
-|---|---|
+| --- | --- |
 | Building the change takes longer than the shift (Halden Trail's is about 20 minutes) | Keep rules in one small module, and time step 4 on our copy first |
 | Our copy of the world behaves differently from the real one | Treat run 1 as a test of the copy, and fix the copy before run 2 |
 | The Mac sleeps or the tunnel drops during a run | Keep it awake and plugged in; move to a fixed address for Friday |

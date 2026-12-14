@@ -13,7 +13,7 @@ Run on 14 December 2026 with `mcp` 2.3.0 on Python 3.12, on this machine only. N
 Hours.
 
 | Tested | Result |
-|---|---|
+| --- | --- |
 | A client on MCP 2026-07-28 and one on 2025-11-25, same server | Both work |
 | Missing bearer, missing or wrong signature, changed body, 10-minute-old signature | All refused with 401 |
 | A hostname we did not list | Refused with 421, so the public hostname must be listed |

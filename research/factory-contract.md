@@ -4,7 +4,7 @@ Read on 14 December 2026 from the three Week 2 pages in `docs/` (not in git). Si
 had nothing on Factory contract v1, so the brief is the only source until the contract check runs.
 
 | What the brief says | What it means for us |
-|---|---|
+| --- | --- |
 | `submit_order` answers in 10 s, `describe` and `order_status` in 5 s | Accept, store, return. All work runs in the background |
 | `deliver` answers within the deadline: 120 s for Halden Trail, 60 s by default | Late work returns `deferred` and finishes afterwards |
 | An unanswered delivery is retried once with the same `request_id` | The retry can arrive while the first call still runs (E001) |

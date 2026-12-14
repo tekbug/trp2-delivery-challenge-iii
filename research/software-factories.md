@@ -3,7 +3,7 @@
 Read on 14 December 2026. "Software factory" is a loose name. These are the parts worth taking.
 
 | Source | Idea | What we do with it |
-|---|---|---|
+| --- | --- | --- |
 | [StrongDM techniques](https://factory.strongdm.ai/techniques) | Clone the outside services' behaviour and test against the clone at volume | Build our own copy of the Halden Trail world, because real runs are limited to 3 |
 | Same | Split interactive work from fully specified work | Discovery ends in a mold. Nobody answers questions after that |
 | [the-startup](https://github.com/rsmdt/the-startup) `implement` | The builder sees a brief, the examiner sees the scenarios, and a failed build hears symptoms only | Same loop, with file permissions in place of "do not read" |
