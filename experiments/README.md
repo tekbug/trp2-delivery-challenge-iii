@@ -6,6 +6,9 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | Id | Question | Answer |
 | --- | --- | --- |
 | [E001](E001-front-door/) | Can one small MCP server meet the contract's transport rules? | Yes, with the five settings below |
+| [E002](E002-public-address/) | Does the harness work behind a public address, and survive a kill? | Yes, if nobody looks the address up in its first minute |
+| [E003](E003-mock-baseline/) | What does the harness score on our mock with no app? | 50 of 50 answered, 0 of 46 right |
+| [E004](E004-router-inside-a-stage/) | Can Week 1's router run inside one of our stages? | Yes, unchanged, but it is not a hard budget and cannot replace a missing model |
 
 ## E001: the front door
 
@@ -90,3 +93,39 @@ So the path works and the product does not exist. This is the number to beat.
   reported success with nothing done.
 
 **Not settled:** the mock has not been played at its full 20-minute pace.
+
+## E004: Week 1's router inside a stage
+
+**Question:** the brief says "Week 1's plugin can route models inside" a stage. Does ours plug in, with the kind of model addresses
+Sim Hours gives?
+
+Run on 14 December 2026 with Pi 1.8.0 and the router as it was graded, in a container with **no network**. The model service was
+our own script, so it cost nothing and it says nothing about how good a model's work is. The scripted agent reads five times,
+writes a file, runs the test and stops. [result.json](E004-router-inside-a-stage/result.json) has all four cases.
+
+| Case | Models that answered | The product's test | Pi's exit code |
+| --- | --- | --- | --- |
+| Routed, $1 ceiling | Flint 5 times, then Opus 3 times | passed | 0 |
+| Routed, ceiling already too small | Flint 7 times, then Haiku once | passed | 0 |
+| Routed, the service does not offer Flint | none: the first call was refused and nothing followed | **failed** | **0** |
+| Pinned to Opus | Opus 8 times | passed | 0 |
+
+**It plugs in unchanged.** Both kinds of address worked, every call carried the service's key, and the router's own rules decided
+the switch to Opus after five reads.
+
+**What we learned, and what our stage runner must do:**
+
+- **The router's ceiling slows spending and does not stop it.** It moved to cheaper models and went on. Our $1 cap therefore lives
+  in the harness.
+- **A missing model ends the work.** The router offered no other model after the refusal. Read the service's model list first and
+  write the router's list from it.
+- **Exit code 0 is not success.** Pi's last message said `error` while the program reported success. Judge a stage by that last
+  message and by its commit.
+- **Take costs from Pi, not from the router.** The two agreed when routed ($0.06 each). With a pinned model the router keeps no
+  records, and Pi still reported $0.16.
+
+**Our first run was wrong.** The fake service compared the whole address, and Claude calls end in `?beta=true`, so it answered them
+in the wrong format. Reading the list of calls showed it, not the pass or fail.
+
+**Not settled:** whether routing pays off when building a small new app. Week 1 measured fixes in existing projects. That needs real
+model calls.

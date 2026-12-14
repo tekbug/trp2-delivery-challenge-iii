@@ -1,0 +1,113 @@
+{
+  "routed, $1 ceiling": {
+    "product_tests": "passed",
+    "models_asked": [
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5"
+    ],
+    "paths": [
+      "/anthropic/v1/messages?beta=true",
+      "/openai/v1/chat/completions"
+    ],
+    "every_call_used_the_gateway_key": true,
+    "router_decisions": 8,
+    "rules_fired": [
+      "FLOOR-WORK-PHASE",
+      "HOLD-MID-TOOL-SEQUENCE",
+      "UP-EXPLORED-ENOUGH"
+    ],
+    "cost_in_the_routers_records_usd": 0.06,
+    "cost_in_pis_own_output_usd": 0.06,
+    "pi_exit_code": 0,
+    "pi_stderr": "",
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    }
+  },
+  "routed, ceiling already too small": {
+    "product_tests": "passed",
+    "models_asked": [
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "recursive/flint-v1.1:free",
+      "claude-haiku-5-5"
+    ],
+    "paths": [
+      "/anthropic/v1/messages?beta=true",
+      "/openai/v1/chat/completions"
+    ],
+    "every_call_used_the_gateway_key": true,
+    "router_decisions": 8,
+    "rules_fired": [
+      "FLOOR-WORK-PHASE",
+      "LIMIT-COST-CEILING",
+      "UP-EXPLORED-ENOUGH"
+    ],
+    "cost_in_the_routers_records_usd": 0.0005,
+    "cost_in_pis_own_output_usd": 0.0005,
+    "pi_exit_code": 0,
+    "pi_stderr": "",
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    }
+  },
+  "routed, the service has no free model": {
+    "product_tests": "failed",
+    "models_asked": [
+      "recursive/flint-v1.1:free (refused)"
+    ],
+    "paths": [
+      "/openai/v1/chat/completions"
+    ],
+    "every_call_used_the_gateway_key": true,
+    "router_decisions": 1,
+    "rules_fired": [],
+    "cost_in_the_routers_records_usd": 0,
+    "cost_in_pis_own_output_usd": 0,
+    "pi_exit_code": 0,
+    "pi_stderr": "",
+    "last_message": {
+      "stopReason": "error",
+      "errorMessage": "404: {\"type\":\"not_found_error\",\"message\":\"model recursive/flint-v1.1:free is not offered\"}"
+    }
+  },
+  "pinned to the strongest": {
+    "product_tests": "passed",
+    "models_asked": [
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-opus-5-5"
+    ],
+    "paths": [
+      "/anthropic/v1/messages?beta=true"
+    ],
+    "every_call_used_the_gateway_key": true,
+    "router_decisions": 0,
+    "rules_fired": [],
+    "cost_in_the_routers_records_usd": 0,
+    "cost_in_pis_own_output_usd": 0.16,
+    "pi_exit_code": 0,
+    "pi_stderr": "",
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    }
+  }
+}
