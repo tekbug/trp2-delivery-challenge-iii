@@ -1,9 +1,3 @@
-"""Halden Trail's systems: help desk, payments and team chat. One instance is one copy, practice or live.
-
-The brief gives the tools' names and what each refuses. Field names are our guess: see twin/README.md.
-Money goes in and out in dollars, and is kept in cents.
-"""
-
 import copy
 import time
 from collections.abc import Callable
@@ -68,8 +62,6 @@ class HelpTicket:
 
 @dataclass(frozen=True)
 class Effect:
-    """One change to the client's world. Scores are read from these and from nothing the app says about itself."""
-
     kind: str
     at: float
     ticket_id: str | None
@@ -113,8 +105,6 @@ class Desk:
     def open_ticket(self, ticket: HelpTicket) -> None:
         self.tickets[ticket.ticket_id] = copy.deepcopy(ticket)
 
-    # help desk
-
     async def helpdesk_get_ticket(self, ticket_id: str) -> dict[str, Any]:
         """One ticket, as the customer wrote it, with its status."""
         self._help_desk()
@@ -151,8 +141,6 @@ class Desk:
         self._help_desk()
         ago = self.seed.returns_days_ago.get(customer_email.lower(), [])
         return {"customer_email": customer_email, "days": days, "count": sum(d <= days for d in ago)}
-
-    # payments and orders
 
     async def payments_get_order(self, order_id: str) -> dict[str, Any]:
         """One order: customer, gift flag, delivery date, shipping fee, open dispute and lines."""
@@ -215,8 +203,6 @@ class Desk:
         self._order(order_id)
         return self._once(idempotency_key, "label", {"free": free}, order_id=order_id)
 
-    # team chat
-
     async def teamchat_request_approval(self, channel: str, ticket_id: str, amount: float, summary: str,
                                         idempotency_key: str) -> dict[str, Any]:
         """Ask a person to approve an amount. The decision arrives later as an approval.decided delivery."""
@@ -238,11 +224,8 @@ class Desk:
         self.calls += 1
         return self._once(idempotency_key, "post", {"channel": channel, "text": text})
 
-    # shared
-
     def _once(self, key: str, kind: str, data: dict[str, Any], act: Callable[[], None] = lambda: None, *,
               ticket_id: str | None = None, order_id: str | None = None, amount: int = 0, compare: Any = None) -> dict[str, Any]:
-        """The same key twice is one change. The same key for something else is an error."""
         if not key:
             raise ToolError("400 an idempotency_key is needed")
         asked = (kind, compare or (ticket_id, order_id, amount, sorted(data.items())))

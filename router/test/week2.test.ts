@@ -1,4 +1,3 @@
-// What changed from Week 1 (planning/ROUTER.md, R1 to R8), through the real extension with this week's policy and prices.
 import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +17,6 @@ const BUSY = "429 z-ai/glm-5.3:free is temporarily rate-limited upstream";
 const MISSING = '404 {"error":{"message":"model is not offered"}}';
 const split = (id: string) => ({ provider: id.slice(0, id.indexOf("/")), id: id.slice(id.indexOf("/") + 1) });
 
-/** A session of the real extension in a stand-in for Pi. Sessions that share `memory` are one task after another. */
 function session(opts: { memory?: string; ceiling?: string; branch?: Rec[] } = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "router-week2-"));
 	const env: Rec = { ROUTER_POLICY: here("../policy.yaml"), ROUTER_PRICES: here("../prices.json"), ROUTER_TRACE_DIR: dir, ROUTER_MEMORY: opts.memory, ROUTER_CEILING_USD: opts.ceiling };
@@ -48,7 +46,6 @@ function session(opts: { memory?: string; ceiling?: string; branch?: Rec[] } = {
 			end(id, { stopReason: "toolUse", content: [{ type: "toolCall" }], usage: { input: prompt - cacheRead, cacheRead, cacheWrite: 0, output: 300, cost: { total: usd } } });
 			on.turn_end({}, ctx);
 		},
-		/** The call fails. Returns the error text as Pi will see it. */
 		fail(id: string, errorMessage: string): string {
 			return end(id, { stopReason: "error", errorMessage, usage: {} })?.message.errorMessage ?? errorMessage;
 		},
@@ -107,7 +104,7 @@ test("R2: rest doubles with each failure in a row, has a limit, and one answer e
 
 test("R2: rest never lowers a floor: Neon is asked again even right after it failed", async () => {
 	const s = session();
-	s.tool("write", { path: "app.py" }); // the work has started, so only the strongest model may go on
+	s.tool("write", { path: "app.py" });
 	s.answer(NEON);
 	s.fail(NEON, "503 overloaded");
 	assert.equal(await s.retry(NEON), NEON);

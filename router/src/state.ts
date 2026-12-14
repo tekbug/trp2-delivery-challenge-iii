@@ -1,6 +1,3 @@
-// Incremental session state. Pi events update it as they happen, so route() never has to
-// rescan the transcript: every decision reads O(1) fields from here.
-
 import { shellWrites } from "./shell.ts";
 
 export interface Totals {
@@ -16,40 +13,23 @@ export interface SessionState {
 	sessionId: string;
 	callIndex: number;
 	turnIndex: number;
-	/** "provider/id" of the physical model that served the last call. */
 	lastModel?: string;
-	/** Epoch ms when the last call finished. */
 	lastCallEnd?: number;
-	/** Set by a compaction; cleared by the next call. A compaction rebuilds the prefix, so the cache is cold. */
 	compactedSinceLastCall: boolean;
-	/** Prompt size of the last call as the provider reported it: input + cacheRead + cacheWrite. */
 	prefixTokens: number;
-	/** Characters of tool results since the last call: the next prompt will contain them. */
 	newToolChars: number;
 	lastOutputTokens: number;
-	/** Calls in a row on the current model slower than the policy's latency target. */
 	slowCallsInARow: number;
 	switches: number;
 	turnsSinceSwitch: number;
 	failedCommandsInARow: number;
 	failingTestRunsInARow: number;
-	/**
-	 * Turns since the last passing test run or successful edit. Counted only once work has started
-	 * (`workStartedTurn`): before the first edit or test run the agent is reading the code, and those
-	 * turns are not a lack of progress (they made UP-NO-PROGRESS fire by turn 5 of every task).
-	 */
 	turnsWithoutProgress: number;
-	/** Turn of the first edit (edit/write tool or a bash write to the project) or test run; null while exploring. */
 	workStartedTurn: number | null;
-	/** Successful edits to the project so far (edit/write tools and bash writes). */
 	edits: number;
-	/** A test run passed after the last edit. With edits > 0 this is the "verified" phase. */
 	testsPassedSinceEdit: boolean;
-	/** Thinking blocks per model that wrote them. Pi drops another model's thinking at a switch. */
 	reasoning: Map<string, { blocks: number; chars: number }>;
-	/** What every model keeps across a switch: tool calls (with their results) and visible text. */
 	kept: { toolCalls: number; textChars: number };
-	/** Effort the router asked for on the last routed call ("session" = the level Pi was given). */
 	lastEffort: string;
 	greenTurnsInARow: number;
 	maxSameRegionEdits: number;
@@ -58,11 +38,8 @@ export interface SessionState {
 	progressThisTurn: boolean;
 	failureThisTurn: boolean;
 	routingOff: boolean;
-	/** Sub-tasks started (level 2). */
 	subtasks: number;
-	/** What a sub-task's spec reports: files read and changed, and the commands run (the last 5). */
 	work: { read: Set<string>; changed: Set<string>; commands: { command: string; failed: boolean }[]; run: number; failed: number };
-	/** How the last assistant message ended: who wrote it, its stop reason, and how many tool calls it made. */
 	lastAssistant: { model: string; stop: string; toolCalls: number } | null;
 	perModel: Map<string, Totals>;
 	totals: Totals;
@@ -108,17 +85,11 @@ export function newState(sessionId: string): SessionState {
 
 export type Phase = "exploring" | "working" | "verified";
 
-/**
- * exploring: before the first edit or test run (reading the code).
- * working:   from then until a test run passes after an edit.
- * verified:  a test run passed after the last edit. A new edit goes back to working.
- */
 export function phaseOf(s: SessionState): Phase {
 	if (s.workStartedTurn === null) return "exploring";
 	return s.edits > 0 && s.testsPassedSinceEdit ? "verified" : "working";
 }
 
-/** Add one assistant message to the reasoning ledger. Pi keeps thinking only for the model that wrote it. */
 export function onAssistantMessage(s: SessionState, model: string, content: readonly Record<string, unknown>[]): void {
 	for (const b of content) {
 		if (b.type === "thinking") {
@@ -131,7 +102,6 @@ export function onAssistantMessage(s: SessionState, model: string, content: read
 	}
 }
 
-/** Rebuild the ledger from the messages still in context (after a compaction replaced the rest). */
 export function resetLedger(s: SessionState, messages: readonly { model?: string; provider?: string; role?: string; content?: unknown }[]): void {
 	s.reasoning = new Map();
 	s.kept = { toolCalls: 0, textChars: 0 };
@@ -140,7 +110,6 @@ export function resetLedger(s: SessionState, messages: readonly { model?: string
 	}
 }
 
-/** What a switch to `to` loses: thinking written by other models (Pi drops it), and the old model's warm cache. */
 export function switchLosses(s: SessionState, to: string, warmPrefixTokens: number) {
 	let blocks = 0;
 	let chars = 0;
@@ -160,32 +129,24 @@ export function switchLosses(s: SessionState, to: string, warmPrefixTokens: numb
 
 const TEST_COMMAND = /\b(pytest|py\.test|tox|nox|unittest|npm (run )?test|yarn test|pnpm test|jest|vitest|mocha|go test|cargo test|mvn test|node --test|gradle test|make test|rspec|phpunit)\b/;
 
-/**
- * A failure in a test run's own summary: "2 failed", "FAILED (errors=1)", "fail 3". Agents often pipe tests
- * through tail or grep, and the pipe's exit code hides the failure. Text can only count as a failure, never as
- * a pass, so nothing a repository prints can make a change look verified.
- */
+/** Agents often pipe tests through tail or grep, and the pipe's exit code hides the failure. */
 const TEST_FAILURE = /\b[1-9]\d* (?:failed|failures?|errors?)\b|\bFAILED\b|\bfail(?:ed|ures)?[ =:]+[1-9]/;
 
-/**
- * A test that passed, as the common runners print it. A command that ran no test also exits with 0, and in Week 1 that
- * was taken for a pass 9 times out of 13. So a pass needs both: a clean exit, and this.
- */
+/** A test command that ran no test also exits with 0. */
 const TEST_PASS = new RegExp(
 	[
-		String.raw`\b[1-9]\d* (?:tests? )?(?:passed|passing)\b`, // pytest, jest, vitest, mocha, cargo
-		String.raw`^(?:#|ℹ) pass [1-9]`, // node --test
-		String.raw`^Ran [1-9]\d* tests? in`, // unittest
-		String.raw`^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*no tests to run)`, // go test
-		String.raw`^--- PASS: `, // go test -v
-		String.raw`^Tests run: [1-9]`, // maven
-		String.raw`\b[1-9]\d* examples?, 0 failures`, // rspec
-		String.raw`^OK \([1-9]\d* tests?`, // phpunit
+		String.raw`\b[1-9]\d* (?:tests? )?(?:passed|passing)\b`,
+		String.raw`^(?:#|ℹ) pass [1-9]`,
+		String.raw`^Ran [1-9]\d* tests? in`,
+		String.raw`^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*no tests to run)`,
+		String.raw`^--- PASS: `,
+		String.raw`^Tests run: [1-9]`,
+		String.raw`\b[1-9]\d* examples?, 0 failures`,
+		String.raw`^OK \([1-9]\d* tests?`,
 	].join("|"),
 	"m",
 );
 
-/** Record one finished tool call. Cheap: a few comparisons and one map update. */
 export function onToolResult(s: SessionState, toolName: string, input: Record<string, unknown>, isError: boolean, text: string): void {
 	const startWork = () => {
 		if (s.workStartedTurn === null) s.workStartedTurn = s.turnIndex;
@@ -195,8 +156,6 @@ export function onToolResult(s: SessionState, toolName: string, input: Record<st
 		// Pi sets isError on a non-zero exit and ends the output with "Command exited with code N".
 		const failed = isError || /exit(?:ed)? (?:with )?code[: ]+[1-9]/i.test(text);
 		s.failedCommandsInARow = failed ? s.failedCommandsInARow + 1 : 0;
-		// Edits made through bash count like the edit tool's: they start the work, they are progress
-		// when the command succeeded, and their paths reach the floors whether or not it did.
 		const writes = shellWrites(command);
 		for (const p of writes.paths) s.pathsTouched.add(p);
 		s.work.run += 1;
@@ -219,19 +178,15 @@ export function onToolResult(s: SessionState, toolName: string, input: Record<st
 				s.testsPassedSinceEdit = false;
 				s.failureThisTurn = true;
 			}
-			// No failure and no passing test to be seen: it proves nothing either way.
 			else if (TEST_PASS.test(text)) {
 				s.failingTestRunsInARow = 0;
 				s.progressThisTurn = true;
-				// a command that both edits and passes tests counts the edit first
 				s.testsPassedSinceEdit = true;
 			}
 		}
 		if (failed) s.failureThisTurn = true;
 		return;
 	}
-	// Any other tool: a failed call (a read of a missing file, an edit whose old text is not there, a
-	// malformed call) counts toward UP-FAILED-COMMANDS like a failed command; a good one ends the run.
 	s.failedCommandsInARow = isError ? s.failedCommandsInARow + 1 : 0;
 	const workPath = String(input.path ?? input.file_path ?? "").replace(/^\.\//, "");
 	if (toolName === "read" && !isError && workPath) s.work.read.add(workPath);
@@ -242,7 +197,6 @@ export function onToolResult(s: SessionState, toolName: string, input: Record<st
 		s.edits += 1;
 		s.testsPassedSinceEdit = false;
 		const path = String(input.path ?? input.file_path ?? "");
-		// Pi 1.8's edit tool sends `edits: [{ oldText, newText }]`; older shapes sent oldText/old_string.
 		const edits = Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : [];
 		const anchor = String(edits[0]?.oldText ?? input.oldText ?? input.old_string ?? "").split("\n")[0].trim().slice(0, 60);
 		const region = `${path}::${anchor}`;

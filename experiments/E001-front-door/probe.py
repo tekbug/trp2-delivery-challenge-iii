@@ -1,8 +1,3 @@
-"""E001: can one small MCP server satisfy Factory contract v1's transport rules?
-
-Run: .venv/bin/python experiments/E001-front-door/probe.py
-Starts a throwaway server on a local port, calls it, and writes result.json beside this file.
-"""
 import asyncio, hashlib, hmac, json, secrets, sqlite3, tempfile, time
 from pathlib import Path
 from typing import TypedDict
@@ -84,8 +79,6 @@ def sign(body: bytes, t: int, secret: str = SECRET) -> str:
 
 
 class SignatureGate:
-    """Check the bearer secret and the HMAC over the raw body before MCP sees the call."""
-
     def __init__(self, app):
         self.app = app
 

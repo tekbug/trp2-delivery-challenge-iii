@@ -1,12 +1,3 @@
-// Anti-patterns that would limit Best for no good reason. Each test pins one of them down:
-// - a hold (a cost or stability rule) blocking a move to a stronger model;
-// - a cheap model ending the whole task by answering in prose (SUBTASK-EARLY-STOP, level 2);
-// - a failed cheap model being retried as it is (RETRY-UP-TIER);
-// - a compaction summary written by a weaker model than the one that held the context (DIRECT-CURRENT);
-// - a model chosen whose context window cannot hold the prompt (SKIP-CONTEXT-FIT);
-// - failed reads and edits not counting as failures (UP-FAILED-COMMANDS).
-// The index.ts tests drive the real extension through a small fake of Pi's extension API; a
-// sub-task's child is a stand-in script that speaks Pi's JSON mode (fixtures/fake-pi.mjs).
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,8 +43,6 @@ const f = (over: Partial<Features> = {}): Features => ({
 });
 const advise = (tier: number): Advice => ({ tier, effort: "medium", confidence: 0.9, why: ["test"] });
 
-// ---------------------------------------------------------------- policy: holds are one-way
-
 test("no hold ever blocks a move to a stronger model, whoever advised it", () => {
 	const situations: [string, Partial<Features>, boolean][] = [
 		["mid tool sequence", { reason: "continuation" }, true],
@@ -76,8 +65,6 @@ test("holds still keep the current model instead of a cheaper one", () => {
 	assert.ok(d.fired.includes("HOLD-MID-TOOL-SEQUENCE"));
 });
 
-// ---------------------------------------------------------------- state: every failed tool call counts
-
 test("failed reads and edits count toward UP-FAILED-COMMANDS; a good call ends the run", () => {
 	const s = newState("t");
 	onToolResult(s, "read", { path: "a.py" }, true, "ENOENT");
@@ -91,8 +78,6 @@ test("failed reads and edits count toward UP-FAILED-COMMANDS; a good call ends t
 	assert.equal(s.failedCommandsInARow, 0);
 	onTurnEnd(s);
 });
-
-// ---------------------------------------------------------------- index.ts through a fake Pi
 
 type Rec = Record<string, any>;
 const split = (id: string) => [id.slice(0, id.indexOf("/")), id.slice(id.indexOf("/") + 1)];
@@ -147,14 +132,12 @@ function harness(opts: { noKey?: string[]; windows?: Record<string, number>; ses
 			const r = await route({ messages: [], thinkingLevel: "medium", ...req }, ctx);
 			return key(r.model);
 		},
-		/** The assistant message for the call just routed: usage, a stop reason and optional tool calls. */
 		answer(model: string, stop: string, toolCalls = 0, prompt = 20_000, usd = 0) {
 			const [provider, id] = split(model);
 			const content = [{ type: "text", text: "..." }, ...Array.from({ length: toolCalls }, () => ({ type: "toolCall", name: "read", arguments: {} }))];
 			handlers.message_end({ message: { role: "assistant", provider, model: id, stopReason: stop, content, usage: { input: prompt, cacheRead: 0, cacheWrite: 0, output: 300, cost: { total: usd } } } }, ctx);
 			handlers.turn_end({}, ctx);
 		},
-		/** Type `/route <arg>`; returns what the engineer sees, and the model Pi was told to pin. */
 		async route(arg: string) {
 			await routeCommand.handler(arg, ctx);
 			return { text: shown.at(-1)!, pinned };
@@ -165,7 +148,6 @@ function harness(opts: { noKey?: string[]; windows?: Record<string, number>; ses
 		tool(name: string, input: Rec, isError = false, text = "") {
 			handlers.tool_result({ toolName: name, input, isError, content: [{ type: "text", text }] }, ctx);
 		},
-		/** What the stand-in child was given, or null if no child ran. */
 		child(): Rec | null {
 			try {
 				return JSON.parse(readFileSync(join(traceDir, "fake-pi-input.json"), "utf8"));
@@ -228,22 +210,18 @@ test("SUBTASK-EARLY-STOP's spec reports what was done, as facts", async () => {
 });
 
 test("SUBTASK-EARLY-STOP stays out of the way when it should", async () => {
-	// The strongest model ending its turn is the end of the task, as in configuration A.
 	const h = harness();
 	h.answer(STRONG, "stop");
 	await h.settle();
 	assert.equal(h.child(), null);
-	// A cheap model that made a tool call did not end the run.
 	const h2 = harness();
 	h2.answer(CHEAP, "toolUse", 1);
 	await h2.settle();
 	assert.equal(h2.child(), null);
-	// A pinned session (configurations A and B) is never touched.
 	const h3 = harness({ sessionModel: { provider: split(CHEAP)[0], id: split(CHEAP)[1] } });
 	h3.answer(CHEAP, "stop");
 	await h3.settle();
 	assert.equal(h3.child(), null);
-	// At most one sub-task per task.
 	const h4 = harness();
 	h4.answer(CHEAP, "stop");
 	await h4.settle();
@@ -251,14 +229,12 @@ test("SUBTASK-EARLY-STOP stays out of the way when it should", async () => {
 	h4.answer(CHEAP, "stop");
 	await h4.settle();
 	assert.equal(h4.records().filter((r) => r.kind === "subtask").length, 1, "a second early stop is left alone");
-	// Verified work is not handed over.
 	const h5 = harness();
 	h5.tool("edit", { path: "a.py", edits: [{ oldText: "x", newText: "y" }] });
 	h5.tool("bash", { command: "pytest -q" }, false, "3 passed");
 	h5.answer(CHEAP, "stop");
 	await h5.settle();
 	assert.equal(h5.child(), null);
-	// An answer cut off at the output limit counts like a finished one.
 	const h6 = harness();
 	h6.answer(MID, "length");
 	await h6.settle();
@@ -281,7 +257,7 @@ test("SUBTASK-EARLY-STOP: the child gets what is left of the task's turn limit",
 	process.env.FAKE_PI_TURNS = "6";
 	try {
 		const h = harness();
-		h.answer(CHEAP, "stop"); // turn 1 of 3
+		h.answer(CHEAP, "stop");
 		await h.settle();
 		const done = h.records().find((r) => r.kind === "subtask");
 		assert.equal(done.child.max_turns, 2);
@@ -333,7 +309,6 @@ test("DIRECT-CURRENT: a compaction summary goes to the model that held the conte
 });
 
 test("SKIP-CONTEXT-FIT: a model whose window cannot hold the prompt is left out", async () => {
-	// The cheapest model has a 32K window; the conversation is already about 40K tokens.
 	const h = harness({ windows: { [CHEAP]: 32_768 } });
 	h.answer(MID, "toolUse", 1, 40_000);
 	const got = await h.call({ reason: "user" });
@@ -359,16 +334,16 @@ test("estimates: the first call is not padded, and a switch's tokenizer differen
 	const cheap = await h.call({ reason: "user", messages });
 	h.answer(cheap, "toolUse", 1, 2_000);
 	await h.call({ reason: "continuation" });
-	h.answer(cheap, "toolUse", 1, 6_000); // a big read: 4,000 new tokens that the new model's next call will not repeat
+	h.answer(cheap, "toolUse", 1, 6_000);
 	h.tool("edit", { path: "a.py", edits: [{ oldText: "a", newText: "b" }] });
 	const strongest = await h.call({ reason: "continuation" });
 	assert.notEqual(strongest, cheap);
-	h.answer(strongest, "toolUse", 1, 9_000); // the same history, counted by another tokenizer
+	h.answer(strongest, "toolUse", 1, 9_000);
 	await h.call({ reason: "continuation" });
 	h.answer(strongest, "stop", 0, 9_400);
 	const [first, , , third] = h.records().filter((r) => r.kind === "decision");
 	assert.ok(first.estimate.chosen.tokens.uncached < 2_100, `padded: ${first.estimate.chosen.tokens.uncached}`);
-	assert.equal(third.estimate.chosen.tokens.uncached, 300); // the last reply: not 3,000, not the 4,000 before the switch
+	assert.equal(third.estimate.chosen.tokens.uncached, 300);
 });
 
 test("estimates count what the next prompt will hold: the last reply, the tool results, and on a switch no foreign thinking", async () => {
@@ -377,7 +352,7 @@ test("estimates count what the next prompt will hold: the last reply, the tool r
 	await h.call({ reason: "user", messages: [{ role: "user", content: "x".repeat(8_000) }] });
 	for (let turn = 1; turn <= 5; turn++) {
 		h.answer(flint, "toolUse", 1, 2_000 * turn);
-		h.tool("read", { path: `f${turn}.py` }, false, "y".repeat(3_600)); // 1,000 of Flint's tokens
+		h.tool("read", { path: `f${turn}.py` }, false, "y".repeat(3_600));
 		await h.call({ reason: "continuation" });
 	}
 	const d = h.records().filter((r) => r.kind === "decision");
@@ -386,7 +361,7 @@ test("estimates count what the next prompt will hold: the last reply, the tool r
 	assert.deepEqual(d[1].estimate.chosen.tokens, { cached: 2_000, uncached: 300 + 1_000, output: 300 });
 	assert.deepEqual(last.policy.fired, ["UP-EXPLORED-ENOUGH"]);
 	assert.equal(last.estimate.stay.tokens.uncached, 1_300);
-	assert.equal(last.estimate.chosen.tokens.uncached, Math.round((10_000 + 1_300) * 1.8)); // Opus counts 1.8 for Flint's 1
+	assert.equal(last.estimate.chosen.tokens.uncached, Math.round((10_000 + 1_300) * 1.8));
 });
 
 test("a provider without a key is left out of the pool", async () => {

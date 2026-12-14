@@ -1,5 +1,4 @@
 #!/bin/sh
-# Runs inside the container: one real build. $1 = provider, $2 = model, $3 = effort. The key is not here: the gateway outside holds it.
 mkdir -p /pi-agent /out/router && cd /work
 node -e '
 const fs = require("fs"), read = (f) => JSON.parse(fs.readFileSync(f)), models = read("/router/models.json"), url = process.env.GATEWAY;

@@ -1,4 +1,3 @@
-// Unit tests for the pure parts of the router: cost model and policy. Run: node --test router/test/
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,8 +19,6 @@ test("floor globs match nested paths and nothing else (regression: OBS-4)", () =
 	assert.ok(globToRegExp("*.py").test("a.py") && !globToRegExp("*.py").test("a/b.py"));
 });
 
-// The brief's worked example (Prompt caching prices A, 5 Dec 2026): frontier input price 1.0 per token-unit,
-// cache read 0.05×, cache write 1.25×; the other model costs one fifth.
 const prices: PriceTable = {
 	"x/frontier": { usd: { input: 1e6, output: 0, cacheRead: 0.05e6, cacheWrite: 1.25e6 }, cache: { kind: "explicit", ttl_s: 300 }, source: "brief" },
 	"x/fifth": { usd: { input: 0.2e6, output: 0, cacheRead: 0.01e6, cacheWrite: 0.25e6 }, cache: { kind: "explicit", ttl_s: 300 }, source: "brief" },
@@ -46,7 +43,7 @@ test("a switch leaves out the old model's thinking and recounts the rest; the sa
 	const [flint, haiku, opus] = ["openrouter/recursive/flint-v1.1:free", "anthropic/claude-haiku-5-5", "anthropic/claude-opus-5-5"];
 	const table = loadPrices(new URL("./fixtures/week1-prices.json", import.meta.url).pathname);
 	assert.equal(promptAfterSwitch(10_000, 0, flint, opus, table), 18_000);
-	assert.equal(promptAfterSwitch(10_000, 3_600, flint, opus, table), 16_200); // 1,000 tokens of thinking dropped
+	assert.equal(promptAfterSwitch(10_000, 3_600, flint, opus, table), 16_200);
 	assert.equal(promptAfterSwitch(10_000, 0, opus, haiku, table), 10_000);
 	assert.equal(promptAfterSwitch(1_000, 1_000_000, flint, opus, table), 0);
 	assert.equal(newTokens(opus, 100, 2_500, table), 1_100);
@@ -137,7 +134,7 @@ test("compaction invalidates cache warmth even inside the 5-minute TTL (OBS-6)",
 	const s = newState("sess-compact");
 	const now = 1_700_000_012_000;
 	s.lastModel = "x/frontier";
-	s.lastCallEnd = now - 12_000; // 12s ago, well inside the 300s TTL
+	s.lastCallEnd = now - 12_000;
 	assert.equal(isWarm("x/frontier", s, now, prices), true);
 	s.compactedSinceLastCall = true;
 	assert.equal(isWarm("x/frontier", s, now, prices), false);

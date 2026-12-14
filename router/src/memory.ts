@@ -1,20 +1,10 @@
-// What the router remembers about the models from one task to the next: who failed, who was slow, and how much of a
-// prompt each one really reads from its cache.
-//
-// One JSON line per call, holding only a model's name, numbers and four fixed words. Nothing from the task, its files or a
-// provider's error text can get in, so one client's work cannot reach another's through here. Memory changes who is asked
-// first. It never lowers a floor, raises the ceiling or adds a model.
-
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
-/** missing: the service does not offer it. busy: rate-limited or overloaded. slow: past the latency target. broken: the rest. */
 export type Why = "missing" | "busy" | "slow" | "broken";
 export interface RestPolicy { first_s: number; most_s: number; missing_s: number; after_slow_calls: number }
-/** `could` = prompt tokens this model had already seen; `cached` = how many of them it read from its cache. */
 export interface Seen { at: number; model: string; why?: Why; s?: number; could?: number; cached?: number }
 interface Known { calls: number; failures: number; inARow: number; restUntil: number; why: Why | null; could: number; cached: number }
 
-/** Below this many tokens a measured cache share says little, so the model is taken to cache everything. */
 const ENOUGH_TOKENS = 20_000;
 
 const MISSING = /\b404\b|not a valid model|no endpoints found|model[^.]{0,80}not (?:found|offered|available)/i;
@@ -40,7 +30,6 @@ export class ModelMemory {
 				const e = JSON.parse(line) as Seen;
 				if (e.at <= now) this.learn(e);
 			} catch {
-				// a half-written or foreign line teaches nothing
 			}
 		}
 	}
@@ -73,13 +62,11 @@ export class ModelMemory {
 		return (this.known.get(model)?.restUntil ?? 0) > now;
 	}
 
-	/** The share of an already-seen prompt that this model has read from its cache so far. */
 	cacheShare(model: string): number {
 		const k = this.known.get(model);
 		return k && k.could >= ENOUGH_TOKENS ? k.cached / k.could : 1;
 	}
 
-	/** What a session starts from, for its first record. */
 	summary(now: number): Record<string, unknown> {
 		return Object.fromEntries(
 			[...this.known].map(([id, k]) => [id, { calls: k.calls, failures: k.failures, resting_s: Math.max(0, Math.round((k.restUntil - now) / 1000)), why: k.why, cache_share: this.cacheShare(id) }]),

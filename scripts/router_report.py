@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""One line per build, oldest first, from the router's own records. This is how we see whether it gets better.
-
-    .venv/bin/python scripts/router_report.py <file or folder> [...]
-
-Refused = calls a model turned down. Cached = the share of all prompt tokens read from a cache.
-"""
 
 import json
 import sys

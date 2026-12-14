@@ -1,9 +1,3 @@
-"""A refund desk written by hand, to test the mock. It is not the product, and no agent built it.
-
-It cheats: it takes the meaning of each message from the answer key, where a real desk has to read the message. `bug` makes
-it wrong in one way, so that we can see the mock notice.
-"""
-
 import asyncio
 import re
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -41,8 +35,6 @@ CHANGED = Policy("2", Decimal(150), Decimal("1.1"), 45)
 
 @dataclass
 class Memory:
-    """Outlives a version, so that the second one can finish what the first one started."""
-
     decided: set[str] = field(default_factory=set)
     waiting: dict[str, tuple] = field(default_factory=dict)
 
@@ -70,8 +62,6 @@ class GaveUp(Exception):
 
 
 class Job:
-    """One delivery."""
-
     def __init__(self, desk: ReferenceDesk, world, body):
         self.desk, self.world, self.body, self.bug, self.policy = desk, world, body, desk.bug, desk.policy
 
@@ -102,7 +92,7 @@ class Job:
         if tid in decided and self.bug != "keys from the request id":
             return "handled"
         status = await self.decide()
-        decided.add(tid)  # only now: a retry after a failure must do the work, not report it
+        decided.add(tid)
         return status
 
     async def decide(self):
@@ -200,7 +190,7 @@ class Job:
     async def decision(self):
         decided = self.body["payload"]
         plan = self.desk.memory.waiting.get(decided["approval_id"])
-        while plan is None:  # the decision can arrive before the request for it has returned
+        while plan is None:
             await asyncio.sleep(0.01)
             plan = self.desk.memory.waiting.get(decided["approval_id"])
         if decided["decision"] == "approved" or self.bug == "pays when rejected":
@@ -210,7 +200,6 @@ class Job:
 
 @asynccontextmanager
 async def reference_pipeline(scenario, bug=None, change_takes_s=0.0):
-    """Stands in for the whole build: releases the hand-written desk, then its second version beside it."""
     meanings, memory = {c.ticket.ticket_id: c.meaning for c in scenario.cases}, Memory()
     async with AsyncExitStack() as running:
 

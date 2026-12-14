@@ -1,5 +1,3 @@
-"""What may come back from a build into the harness's memory of the models."""
-
 import json
 import time
 

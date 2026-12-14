@@ -1,5 +1,4 @@
 #!/bin/sh
-# One right answer, to prove the checks can be passed. Run in a copy of the project.
 cat > src/pages/late.mjs <<'JS'
 import { addDays, daysBetween } from "../dates.mjs";
 import { esc, page, table } from "../html.mjs";

@@ -1,5 +1,4 @@
 #!/bin/sh
-# Runs inside the container: the build stage with this week's settings. $1 = folder with models.json to use.
 set -e
 mkdir -p /work /pi-agent /out/traces && cd /work
 echo 'export const add = () => 0;' > add.mjs

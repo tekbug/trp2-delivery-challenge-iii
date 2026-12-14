@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""How often does the free GLM answer? One tiny call every two minutes, one JSON line each. Free. Stops by itself after 45."""
 
 import asyncio
 import json
@@ -8,7 +7,7 @@ from pathlib import Path
 
 import httpx2
 
-import probe  # noqa: F401  (reads the key from .env)
+import probe
 
 
 async def main() -> None:

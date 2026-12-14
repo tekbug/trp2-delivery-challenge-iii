@@ -1,11 +1,3 @@
-"""E002: does the harness work behind a public https address, and does a restart keep the address and the order?
-
-    .venv/bin/python experiments/E002-public-address/probe.py
-
-Needs `cloudflared`. It opens a temporary public address for about a minute, guarded by a throwaway secret, and closes it.
-The world is our own small one, on this machine. Sim Hours is not involved.
-"""
-
 import asyncio
 import json
 import os
@@ -103,7 +95,6 @@ async def main() -> int:
     harness = tunnel = None
     with tempfile.TemporaryDirectory() as work:
         try:
-            # The same order as registering: the address exists before the harness does.
             tunnel, public = await open_tunnel(port)
             await asyncio.sleep(DNS_WAIT_S)
             harness = await start_harness(port, work)

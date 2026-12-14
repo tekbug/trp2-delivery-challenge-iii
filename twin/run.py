@@ -1,6 +1,3 @@
-"""Play a scenario against a front door, the way the brief says Sim Hours does: place the order, wait for the build, run the
-shift, send the change order, send some requests again, close, and score."""
-
 import asyncio
 import contextlib
 import secrets
@@ -21,8 +18,6 @@ ANSWERS = ("handled", "deferred", "rejected")
 
 
 class Run:
-    """`shift_s` is how long the shift lasts in real seconds. The brief says about 20 minutes for Halden Trail."""
-
     def __init__(self, scenario: Scenario, door_url: str, secret: str, *, shift_s: float = 1200, build_timeout_s: float = 7200,
                  change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 5, settle_s: float = 300,
                  poll_s: float = 1.0, order_note=lambda text: None):
@@ -68,8 +63,6 @@ class Run:
                 await self._shift()
                 resent_changed = await self._send_again()
             return self._report(time.monotonic() - started, resent_changed)
-
-    # phases
 
     async def _build(self) -> bool:
         order_id = self.world.order_id = f"{self.scenario.name}-build"
@@ -123,7 +116,6 @@ class Run:
         return [score.shown(e) for e in self.live.effects[before:] if e.kind != "note"]
 
     async def _settle(self) -> None:
-        """Wait until every decision is delivered and the world has been quiet for a while."""
         give_up = time.monotonic() + self.settle_s
         seen, quiet_since = -1, time.monotonic()
         while time.monotonic() < give_up:
@@ -133,8 +125,6 @@ class Run:
                 return
             await asyncio.sleep(self.quiet_s / 10)
         self.problems.append(f"the app was still working {self.settle_s:.0f} s after the last event")
-
-    # events
 
     async def _at(self, minute: float, event) -> None:
         await asyncio.sleep(max(0.0, self.shift_started + minute * self.s_per_minute - time.monotonic()))
@@ -167,14 +157,14 @@ class Run:
         entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id") or payload.get("approval_id"),
                  "sent_again": again, "virtual_now": virtual_now.isoformat(), "attempts": 0, "answer": None, "seconds": None}
         self.log.append(entry)
-        for _ in range(2):  # a delivery that is not answered in time is sent once more with the same id
+        for _ in range(2):
             entry["attempts"] += 1
             started = time.monotonic()
             try:
                 async with asyncio.timeout(self.deadline_s):
                     answer = await self._sim.call("deliver", product_id=self.product_id, request_id=request_id, kind=kind,
                                                   virtual_now=virtual_now.isoformat(), payload=payload)
-            except Exception as e:  # whatever went wrong, it was not answered
+            except Exception as e:
                 entry["error"] = f"{type(e).__name__}: {e}"[:200]
                 continue
             entry["seconds"] = round(time.monotonic() - started, 3)
@@ -182,8 +172,6 @@ class Run:
             if answer.get("request_id") != request_id or answer.get("status") not in ANSWERS:
                 self.problems.append(f"{request_id}: the answer does not follow the contract")
             return
-
-    # calls
 
     async def _submit(self, order_id: str, kind: str, text: str, virtual_now, **more) -> dict[str, Any] | None:
         expires = virtual_now + timedelta(days=7)
@@ -216,8 +204,6 @@ class Run:
                     return False
         return False
 
-    # the world's clock
-
     async def _keep_time(self) -> None:
         while True:
             self.world.now = self.scenario.virtual(self._minute())
@@ -237,8 +223,6 @@ class Run:
         t = case.ticket
         return {"ticket_id": t.ticket_id, "customer_email": t.email, "customer_name": t.name, "subject": t.subject, "body": t.body,
                 "opened_at": t.opened_at.isoformat()}
-
-    # the result
 
     def _report(self, took_s: float, resent_changed: list[str]) -> dict[str, Any]:
         wrong = score.judge_tickets(self.scenario, self.live, self.approved_at)

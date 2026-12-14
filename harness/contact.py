@@ -1,10 +1,3 @@
-"""First contact: learn what Sim Hours really offers before building anything for it.
-
-`look` records the world's tools and its `view`, then waits. The order stays open, so a later start of the harness with
-a real pipeline picks it up. `contract_check` goes on to release a stand-in that takes no action at all, so the whole
-path is exercised without a product.
-"""
-
 import asyncio
 import json
 import subprocess

@@ -1,5 +1,3 @@
-"""The shapes of Factory contract v1. Input is read leniently, because an extra field must never lose a run."""
-
 from typing import Any, Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field

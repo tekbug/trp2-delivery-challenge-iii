@@ -1,9 +1,3 @@
-"""Halden Trail. The request, rules, examples E1 to E10 and change order come from the Week 2 brief.
-
-The shift's other tickets are ours. Their expected results are written by hand from the policy. Expected results and
-`meaning` are the answer key: no builder and no running app may read this file.
-"""
-
 from datetime import date, datetime, timedelta, timezone
 
 from .desk import HelpTicket, Line, Seed, ShopOrder
@@ -74,8 +68,6 @@ def means(wants, *, line=None, why="changed_mind", **more):
 SOLVED, WAITING, PERSON = ("solved",), ("waiting_on_customer",), ("with_person",)
 ANY = ("solved", "waiting_on_customer", "with_person")
 
-# The ten solved examples, with the brief's own dates, prices and results.
-
 EXAMPLE_ORDERS = [
     order(101, "ana@example.com", "2026-12-01", line("L1", "Rain jacket", 180)),
     order(102, "ben@example.com", "2026-11-28", line("L1", "Two-person tent", 420)),
@@ -127,8 +119,6 @@ EXAMPLES = [
             "Please refund the water bottle in HT-110, it's unused.",
             "HT-110", Expected(PERSON, ("R11",), routine=False), means("refund", line="L1")),
 ]
-
-# The shift: two working days, 16 and 17 December. The change order arrives at minute 500, early on the second day.
 
 STARTS = datetime(2026, 12, 16, 9, 0, tzinfo=DENVER)
 CHANGE_AT = 500.0
@@ -255,10 +245,8 @@ CASES = [
          "HT-2031", Expected(SOLVED, ("R5", "R1"), refund=("80.95",), free_label=True), means("refund", line="L1", why="wrong_item")),
     case(465, 3032, "Rex Ueda", "rex.u@example.com", "Tent return", "I'd like to return the four-season tent from HT-2032. It's still sealed.",
          "HT-2032", Expected(SOLVED, ("R1", "R5", "R10"), refund=("292",), approval="292"), means("refund", line="L1"), decision_after=70),
-    # second day, before the change
     case(485, 3101, "Sara Iqbal", "sara.i@example.com", "Jacket", "Rain jacket from HT-2101 is too small. Unworn with tags. Refund please.",
          "HT-2101", Expected(SOLVED, ("R1", "R5"), refund=("172",)), means("refund", line="L1")),
-    # after the change
     case(540, 3102, "Tom Avery", "tom.a@example.com", "Jacket", "The rain jacket in HT-2102 doesn't fit. Never worn. I'd like my money back.",
          "HT-2102", Expected(SOLVED, ("R1", "R5", "R10"), refund=("172",), approval="172"), means("refund", line="L1")),
     case(541, 3103, "Una Xavier", "una.x@example.com", "Boots refund", "I'd like a refund on unworn hiking boots, HT-2103.",

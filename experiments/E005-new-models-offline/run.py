@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Do this week's models work in the Week 1 router with the settings in settings/? No network, scripted answers, no cost.
-
-    python3 experiments/E005-new-models-offline/run.py
-
-It shows what Pi SENDS. Whether OpenRouter and Google accept it, and whether caching then works, needs a paid call.
-"""
 
 import json
 import subprocess
@@ -45,7 +39,6 @@ def run(settings: dict) -> dict:
 
 
 def week_1_at_new_prices() -> dict:
-    """Week 1's five held-out Best runs: Opus's tokens priced as Neon, Flint's as GLM. A guess: each model counts its own way."""
     used = dict.fromkeys(("input", "cacheRead", "cacheWrite", "output"), 0)
     read = dict(used)
     for file in (ROUTER.parent / "traces" / "heldout").glob("*.jsonl"):

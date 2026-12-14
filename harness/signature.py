@@ -1,10 +1,8 @@
-"""Only Sim Hours may call the front door: check the bearer secret and the HMAC over the raw body."""
-
 import hashlib
 import hmac
 import time
 
-MAX_AGE_S = 300  # our choice: the contract says only that a call must be fresh
+MAX_AGE_S = 300
 MAX_BODY_BYTES = 4 * 1024 * 1024
 
 
@@ -25,8 +23,6 @@ def is_valid(secret: str, authorization: str, signature: str, body: bytes, now: 
 
 
 class SignatureGate:
-    """ASGI wrapper. Refuses a call before any MCP code sees it. `/health` is open and says nothing private."""
-
     def __init__(self, app, secret: str):
         if not secret:
             raise ValueError("the registration secret is empty: every call would be refused or, worse, accepted")

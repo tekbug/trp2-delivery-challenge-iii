@@ -1,5 +1,3 @@
-"""What is kept about an order, and the money it may not pass."""
-
 import asyncio
 import json
 import re
@@ -17,7 +15,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def stages_then(*stages, then=None):
-    """A pipeline that runs stages given as (name, the most it may cost, what it says it cost)."""
     started = []
 
     async def pipeline(run):
@@ -132,7 +129,6 @@ async def test_secrets_stay_hidden_after_a_restart(tmp_path):
 
 
 def test_the_harness_knows_no_client():
-    """Halden Trail is our practice client. Friday's is unknown, so nothing about any client may be in the system."""
     names = {SHIFT.client_name, *(w for p in PEOPLE for w in (p.persona_id, *p.name.split()))}
     domain = {"refund", "credit", "helpdesk", "payments_", "teamchat", "gift", "tent", "label fee"}
     words = re.compile("|".join([rf"\b{re.escape(w.lower())}\b" for w in names] + [rf"\b{re.escape(w)}" for w in domain]))

@@ -1,6 +1,3 @@
-// Stands between the agent's container and OpenRouter. It holds the key, so the agent never sees one; it lets through only
-// the listed models; and it stops at a spending limit, whatever the agent or the router does.
-//   OPEN_ROUTER_API_KEY=... node gateway.mjs <log file> <limit in dollars> <model> [<model> ...]     prints its port
 import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 

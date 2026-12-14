@@ -1,13 +1,3 @@
-// copperline-router: a cache-aware model router for Pi.
-//
-// Level 1 routing: a virtual model `router/auto` whose route() runs before every LLM call.
-// route() reads incremental session state (no transcript rescans, no network), asks the engine
-// for advice, lets the policy decide, prices staying and switching, and holds one decision record
-// until the response arrives, when the provider-reported usage is added and the record is written.
-//
-// The extension also observes calls made with any pinned model (configurations A and B), so the
-// same records exist for every configuration.
-
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,18 +24,13 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	const traceDir = process.env.ROUTER_TRACE_DIR ?? join(tmpdir(), "copperline-router");
 	const engine = rulesEngine;
 	const horizonCalls = Number(process.env.ROUTER_HORIZON_CALLS ?? 10);
-	/** Tokenizers differ between providers (Flint and Qwen count about 1.2-1.5x Claude's tokens), so leave room. */
 	const FIT_SLACK = 1.25;
-	/** A sub-task's turn limit: what is left of the task's (Harbor's max_turns), else this. */
 	const maxTurns = Number(process.env.ROUTER_MAX_TURNS ?? 100);
 	const subtaskTimeoutMs = Number(process.env.ROUTER_SUBTASK_TIMEOUT_S ?? 1800) * 1000;
-	/** Set in a sub-task's own Pi process: the parent session's id. */
 	const subtaskOf = process.env.ROUTER_SUBTASK_OF ?? null;
 
 	const policy = loadPolicy(policyPath);
 	const prices = loadPrices(pricesPath);
-	// What is left of the stage's share of the order. It can only lower the policy's ceiling, and a value that is not a
-	// number stops the session at its first call.
 	const share = process.env.ROUTER_CEILING_USD;
 	if (policy.limits && share !== undefined) policy.limits.cost_ceiling_per_task_usd = Math.min(policy.limits.cost_ceiling_per_task_usd, Number(share));
 	const memory = policy.rest && new ModelMemory(policy.rest, policy.models.map((m) => m.id), process.env.ROUTER_MEMORY);
@@ -53,11 +38,10 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	let s: SessionState = newState("unstarted");
 	let trace = new TraceWriter(traceDir, `unstarted-${process.pid}`);
 	let pending: Rec | null = null;
-	let beforeFailure: SessionState | null = null; // the session before a failed call, to price its retry
+	let beforeFailure: SessionState | null = null;
 	let requestSentAt: number | null = null;
-	let replyLimit: number | null = null; // the longest reply the ceiling allows, in tokens
+	let replyLimit: number | null = null;
 	let firstTokenAt: number | null = null;
-	/** Prompt tokens of the session's first call: Pi's system prompt and tools, plus the task. */
 	let firstPrompt = 0;
 	let firstModel: string | undefined;
 	const recent: Rec[] = [];
@@ -94,10 +78,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		};
 	}
 
-	/**
-	 * SKIP-CONTEXT-FIT: would the next prompt (with tokenizer slack) plus room for the reply fit in the
-	 * model's context window? A model with no stated window is assumed to fit.
-	 */
 	function fit(ctx: ExtensionContext, id: string, promptTokens: number): { ok: boolean; need: number; window: number | null } {
 		const m = find(ctx, id) as Rec | undefined;
 		const window = typeof m?.contextWindow === "number" && m.contextWindow > 0 ? m.contextWindow : null;
@@ -106,22 +86,15 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		return { ok: window === null || need <= window, need, window };
 	}
 
-	/** Pi knows the model and has a key for its provider. `find` alone returns models without one. */
 	const usable = (ctx: ExtensionContext, id: string) => {
 		const m = find(ctx, id);
 		return m !== undefined && ctx.modelRegistry.hasConfiguredAuth(m);
 	};
-	/** Policy models with credentials, strongest first. */
 	const withCredentials = (ctx: ExtensionContext) => [...policy.models].filter((m) => usable(ctx, m.id)).sort((a, b) => b.tier - a.tier);
 
-	/**
-	 * Leave out models that are resting after a failure. One is passed over only while a model at least as strong is awake:
-	 * rest may move work to a stronger model, never to a weaker one, so it cannot get around a floor.
-	 */
 	const resting = (id: string, now: number) => memory?.resting(id, now) ?? false;
 	const awake = (models: Policy["models"], now: number) =>
 		models.filter((m) => !resting(m.id, now) || !models.some((o) => o.id !== m.id && o.tier >= m.tier && !resting(o.id, now)));
-	/** Who takes over from a model that failed: its backup on the same tier if it has one, else the next tier up. */
 	function nextAfter(ctx: ExtensionContext, failedId: string, promptTokens: number, now: number) {
 		const tier = tierOf(failedId);
 		if (tier === null) return undefined;
@@ -130,18 +103,12 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			.sort((a, b) => a.tier - b.tier)[0];
 	}
 
-	/** One call's price. A warm prompt counts as cached only as far as this model has been seen to cache. */
 	function price(id: string, warm: boolean, P: number, n: number, o: number): CallEstimate {
 		const cached = warm ? Math.round(P * (memory?.cacheShare(id) ?? 1)) : P;
 		return estimateCall(id, warm, cached, n + P - cached, o, prices);
 	}
 
-	/**
-	 * LIMIT-COST-CEILING when the policy says stop. Nobody knows how long the next reply will be (Neon's went from 49 tokens
-	 * to 6,665), so it is not guessed: the reply may be as long as the money left allows. When that is too short to be of
-	 * use, the call is not made and the session ends with an error. "out of budget" is a phrase Pi never retries on; without
-	 * it, an amount such as 0.500 would be read as a server error and tried again.
-	 */
+	/** "out of budget" is a phrase Pi never retries on. Without it, Pi reads an amount such as 0.500 as a server error. */
 	function keepUnderCeiling(rec: Rec, call: CallEstimate): void {
 		const limit = policy.limits;
 		replyLimit = null;
@@ -169,17 +136,12 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			const base: Rec = { kind: "decision", session: s.sessionId, call: s.callIndex, reason: request.reason, t_route: now };
 
 			if (request.reason === "retry" && request.failed) {
-				// A failed call goes to the model's backup on the same tier (RETRY-BACKUP), or else up one tier
-				// (RETRY-UP-TIER): a model that is rate-limited, overloaded or out of context should not be asked
-				// again. The strongest model is retried as it is (RETRY-SAME-MODEL), which keeps its cache and thinking.
 				const failedId = keyOf(request.failed.model);
 				const failedTier = tierOf(failedId);
 				const promptNow = s.prefixTokens || roughTokens(request.messages);
 				const up = nextAfter(ctx, failedId, promptNow, now);
 				const error = request.failed.message.errorMessage;
 				if (up) {
-					// Priced like any other switch, from the session as it stood before the failed call, which
-					// reported no usage. "Stay" is what that call would have cost on the model that failed.
 					const was = beforeFailure ?? s;
 					const P = was.prefixTokens || promptNow;
 					const n = was.prefixTokens === 0 ? 0 : newTokens(failedId, was.lastOutputTokens, was.newToolChars, prices);
@@ -203,9 +165,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				return { model: request.failed.model, thinkingLevel: request.failed.thinkingLevel ?? thinkingLevel };
 			}
 			if (s.routingOff || request.reason === "direct") {
-				// A direct call (a compaction summary) goes to the model that served the last call
-				// (DIRECT-CURRENT): its cache is warm, it held this context, and the summary becomes the
-				// context every later call works from, so it should not be written by a weaker model.
 				const last = s.lastModel && policy.models.some((m) => m.id === s.lastModel) && find(ctx, s.lastModel) ? s.lastModel : undefined;
 				const id = s.routingOff ? policy.when_routing_is_off : (last ?? withCredentials(ctx)[0]?.id ?? policy.when_routing_is_off);
 				pending = { ...base, decision: { model: id, rule: s.routingOff ? "ROUTING-OFF" : "DIRECT-CURRENT" } };
@@ -215,17 +174,12 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 
 			const current = request.previous ? keyOf(request.previous.model) : s.lastModel;
 			const P = s.prefixTokens || roughTokens(request.messages);
-			// New tokens in the next prompt: the last reply and the tool results since. On the first call the rough
-			// count of the messages already is the whole prompt.
 			const n = s.prefixTokens === 0 ? 0 : newTokens(current, s.lastOutputTokens, s.newToolChars, prices);
-			// The whole prompt as another model would receive and count it.
 			const promptFor = (id: string) => (id === current ? P + n : promptAfterSwitch(P + n, switchLosses(s, id, 0).thinking_dropped.chars, current, id, prices));
 			const o = s.lastOutputTokens || 400;
 			const warm = current ? isWarm(current, s, now, prices) : false;
 			const f = features(request.reason, current, warm, P, now);
 			const advice = engine.suggest(f);
-			// Models with credentials whose context window holds the next prompt. If none does, the
-			// strongest one stays available (the largest window in every pool we run).
 			const skipped: string[] = [];
 			const all = withCredentials(ctx);
 			const creds = awake(all, now);
@@ -252,12 +206,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			};
 			const callUsd = (id: string) => (id === current && stayNow ? stayNow.usd : price(id, false, promptFor(id), 0, o).usd);
 			const d = applyPolicy(policy, advice, f, current, available, payback, callUsd);
-			// switches are counted in message_end from the model that actually served the call,
-			// so a switch made outside the router (another extension, /model) is counted too (OBS-5)
 			const effortLosesCache = d.stay && d.effort !== s.lastEffort && prices[d.model]?.cache.lost_on_effort_change === true;
 			const chosen = d.stay && stayNow && !effortLosesCache ? stayNow : price(d.model, false, promptFor(d.model), 0, o);
 			const target = find(ctx, d.model)!;
-			// "session" keeps the level Pi was given (configuration A's default effort); UP-EFFORT raises it.
 			const level = (d.effort === "session" ? thinkingLevel : d.effort) as typeof thinkingLevel;
 			const switched = !d.stay && current !== undefined;
 			pending = {
@@ -269,8 +220,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				estimate: { stay: stayNow, chosen, ...estimates },
 				...(policy.limits ? { budget: { spent_usd: s.totals.usd, ceiling_usd: policy.limits.cost_ceiling_per_task_usd } } : {}),
 			};
-			// Context integrity: name what this switch loses before it happens. Pi drops thinking that
-			// another model wrote (pi-ai transformMessages); tool calls, results and visible text survive.
+			// Pi drops thinking that another model wrote (pi-ai transformMessages). The rest survives.
 			if (switched) pending.loses = switchLosses(s, d.model, warm ? P : 0);
 			if (d.effort !== s.lastEffort) {
 				const marker = (target as Rec).compat?.supportsMidConvoEffort === true;
@@ -298,7 +248,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		requestSentAt = Date.now();
 		firstTokenAt = null;
 		if (replyLimit === null || ctx.model?.provider !== "router") return undefined;
-		// Only the reply's limit. Nothing a provider caches is touched.
 		const payload = event.payload as Rec;
 		const key = "max_completion_tokens" in payload ? "max_completion_tokens" : "max_tokens";
 		return { ...payload, [key]: Math.min(payload[key] ?? Number.POSITIVE_INFINITY, replyLimit) };
@@ -353,8 +302,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		recent.push(rec);
 		if (recent.length > 20) recent.shift();
 
-		// Remember how the model did, for the next call and the next task. A key that is refused (401) or a context that is
-		// too long says nothing about the model, and neither does a call the user stopped.
 		const failed = m.stopReason === "error" && !/\b40[123]\b|context.?(?:length|window)|maximum context|too (?:long|many tokens)/i.test(String(m.errorMessage ?? ""));
 		const why = failed ? whyFailed(m.errorMessage) : policy.rest && s.slowCallsInARow >= policy.rest.after_slow_calls ? "slow" : undefined;
 		if (memory && (failed || prompt > 0)) {
@@ -363,11 +310,10 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			if (why === "slow") s.slowCallsInARow = 0;
 		}
 
-		// A failed call reports no usage. Keep what the session knew before it, to price the retry.
 		if (m.stopReason !== "error") beforeFailure = null;
 		else beforeFailure ??= { ...s };
 		if (firstPrompt === 0 && prompt > 0) [firstPrompt, firstModel] = [prompt, id];
-		s.newToolChars = 0; // this prompt held them
+		s.newToolChars = 0;
 		s.prefixTokens = prompt;
 		s.lastOutputTokens = u.output ?? s.lastOutputTokens;
 		s.lastModel = id;
@@ -400,7 +346,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		const changes = toolName === "edit" || toolName === "write" || (toolName === "bash" && shellWrites(String(input.command ?? "")).edits);
 		const tier = tierOf(s.lastModel);
 		if (!changes || tier === null || tier >= (withCredentials(ctx)[0]?.tier ?? 0)) return undefined;
-		s.workStartedTurn ??= s.turnIndex; // the work begins here, so FLOOR-WORK-PHASE picks the next model
+		s.workStartedTurn ??= s.turnIndex;
 		trace.write({ kind: "refused_change", session: s.sessionId, call: s.callIndex, rule: "FLOOR-FIRST-CHANGE", model: s.lastModel, tool: toolName });
 		return { block: true, reason: "This change was not made: the files are as they were. Decide for yourself whether it is right, then make the change you want." };
 	});
@@ -412,14 +358,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	});
 	pi.on("turn_end", () => onTurnEnd(s));
 
-	// Level 2: sub-tasks (policy `subtasks`; one trigger so far, SUBTASK-EARLY-STOP). A model below the
-	// rule's tier ended its turn (no tool call; finished or cut off at its output limit) before the
-	// work was verified. Without this, a cheap model that answers in prose on its first call ends the
-	// whole task before the strongest model ever sees it. The router does not add anything to this
-	// session: it hands the task to a fresh Pi process on the stronger model, with a written spec (the
-	// task, verbatim, and what has been done in the workspace), waits for it, records its usage, and
-	// lets this session end. Pi awaits this handler, so the child's work is done before Pi exits.
-	// Routed sessions only. The decision reads stop reasons, tool-call counts and the phase, never text.
 	const subtaskRule = policy.subtasks.find((r) => r.trigger === "early_stop");
 	pi.on("agent_before_settle", async (_event, ctx) => {
 		const last = s.lastAssistant;
@@ -445,14 +383,8 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		});
 		const effort = subtaskRule.effort === "session" ? String((ctx as Rec).thinkingLevel ?? "medium") : subtaskRule.effort;
 		const turns = Math.max(1, maxTurns - s.turnIndex);
-		// Priced first, like a switch: the child starts cold, so its first prompt (Pi's system prompt and
-		// tools, plus the spec) is written to the cache in full. The parent's first prompt held the same
-		// system prompt and tools plus the task; the spec adds the work list. The child's records hold the
-		// actual counts.
 		const firstPromptEst = promptAfterSwitch(firstPrompt + Math.max(0, Math.ceil((spec.length - task.length) / 4)), 0, firstModel, target.id, prices);
 		const estimate = price(target.id, false, 0, firstPromptEst, s.lastOutputTokens || 500);
-		// The ceiling covers sub-tasks too: one whose first call would pass it is not started. Where the policy says stop,
-		// a started child is stopped after the call that passes what is left; otherwise only turns and time limit it.
 		const ceiling = policy.limits?.cost_ceiling_per_task_usd;
 		if (ceiling !== undefined && s.totals.usd + estimate.usd > ceiling) {
 			trace.write({ kind: "subtask_skipped", session: s.sessionId, call: s.callIndex, rule: subtaskRule.id, by: "LIMIT-COST-CEILING", spent_usd: s.totals.usd, estimate });
@@ -507,29 +439,23 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			s.perModel.set(id, t);
 		}
 		trace.write({ kind: "subtask", ...base, result: res });
-		return undefined; // this session ends here, unchanged
+		return undefined;
 	});
 
-	// Compaction. A model would have to read the whole conversation again to summarise it: $0.26 on Neon at 85,000 tokens,
-	// half a build. The router already knows what matters, because the work itself is in the files: what was asked, which
-	// files were read and changed, what was run, where the tests stand, and what the models said. So it writes that.
 	pi.on("session_before_compact", (event, ctx) => {
 		if (policy.compaction?.summary !== "facts" || ctx.model?.provider !== "router") return undefined;
 		const { firstKeptEntryId, tokensBefore } = event.preparation;
 		const { asked, said } = beforeCut(event.branchEntries, firstKeptEntryId);
-		if (!asked && !said.length) return undefined; // nothing recognised: let Pi do it its own way
+		if (!asked && !said.length) return undefined;
 		const tests = s.edits === 0 ? undefined : s.testsPassedSinceEdit ? "passed after the last change" : s.failingTestRunsInARow > 0 ? "failing" : "not seen passing since the last change";
 		const facts = { filesRead: [...s.work.read], filesChanged: [...s.work.changed], commands: s.work.commands, commandsRun: s.work.run, commandsFailed: s.work.failed };
 		return { compaction: { summary: buildSpec({ task: asked, ...facts, tests, said }), firstKeptEntryId, tokensBefore } };
 	});
 
 	pi.on("session_compact", (event, ctx) => {
-		s.compactedSinceLastCall = true; // a compaction rebuilds the prefix: treat it as a cache reset
+		s.compactedSinceLastCall = true;
 		// The summary is an LLM call of its own that never reaches message_end, so its usage is only
-		// on the compaction entry. Count it, or the totals miss it: on local Flint (32K window) the
-		// summaries were 82% of a task's output tokens (eval/README.md, smoke-stock run).
-		// Routed sessions send the summary through route() with reason "direct"; that decision is still
-		// pending here, and names the model that wrote the summary. Pinned sessions use ctx.model.
+		// on the compaction entry.
 		const entry = (event.compactionEntry ?? {}) as Rec;
 		const u = entry.usage ?? {};
 		const direct = pending?.reason === "direct" ? pending : null;
@@ -559,8 +485,6 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			tot.calls += 1;
 		}
 		if (entry.usage) s.perModel.set(id, t);
-		// The summary replaces the history before firstKeptEntryId, thinking blocks included: rebuild the
-		// ledger from what is still in context. Rare, so one pass over the branch is fine here.
 		try {
 			const branch = ctx.sessionManager.getBranch() as Rec[];
 			const ci = branch.findLastIndex((e) => e.type === "compaction");

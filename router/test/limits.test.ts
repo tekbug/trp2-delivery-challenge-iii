@@ -1,4 +1,3 @@
-// The two limits of policy.yaml: what they do, and what they must not do.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,7 +29,6 @@ test("past the ceiling the work goes on, on the cheapest model, even mid-sequenc
 	const d = decide(f({ spentUsd: 1.99 }));
 	assert.equal(d.model, CHEAP);
 	assert.ok(d.fired.includes("LIMIT-COST-CEILING"));
-	// and it stays there: the next decision, now from the cheap model, comes out the same
 	assert.equal(decide(f({ spentUsd: 1.99, currentTier: 0 }), CHEAP).model, CHEAP);
 });
 

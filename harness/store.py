@@ -1,9 +1,3 @@
-"""What must survive a restart: orders, stages with their cost, releases and deliveries, in one SQLite file.
-
-A delivery has two results. `answer` is what Sim Hours was told, written once and never changed. `outcome` is how
-the work really ended, which comes later when the answer was `deferred`.
-"""
-
 import json
 import sqlite3
 import time
@@ -59,8 +53,6 @@ class Order:
 
 @dataclass(frozen=True)
 class Caps:
-    """The most model money one order, and one whole run, may use."""
-
     order_usd: float = 1.0
     run_usd: float | None = None
 
@@ -71,8 +63,6 @@ class OverBudget(Exception):
 
 @dataclass
 class StageWork:
-    """What a stage reports about itself. A stage that never reports its cost is counted at the most it could have cost."""
-
     outcome: str = "passed"
     cost_usd: float | None = None
     tokens_in: int = 0
@@ -101,11 +91,8 @@ class Store:
     def close(self) -> None:
         self.db.close()
 
-    # orders
-
     def add_order(self, *, run_id: str, order_id: str, kind: str, product_id: str, client_name: str, request_text: str,
                   world: World, virtual_now: str, model_gateway: dict[str, Any] | None) -> bool:
-        """True when the order is new. The same order sent twice is one order."""
         now = time.time()
         is_new = self.db.execute(
             "insert or ignore into orders (run_id, order_id, kind, product_id, client_name, request_text, world,"
@@ -148,10 +135,7 @@ class Store:
                      json.loads(r["model_gateway"]) if r["model_gateway"] else None, r["state"], r["stage"], r["note"],
                      json.loads(r["release"]) if r["release"] else None)
 
-    # stages and their money
-
     def begin_stage(self, order: Order, stage: str, harness: str, model: str, most_usd: float, caps: Caps) -> int:
-        """Set the stage's highest possible cost aside before any of it is spent, or refuse to start."""
         self.db.execute("begin immediate")
         try:
             for whose, cap, where in (("order", caps.order_usd, (order.run_id, order.order_id)), ("run", caps.run_usd, (order.run_id,))):
@@ -183,10 +167,7 @@ class Store:
         return self.db.execute("select coalesce(sum(coalesce(cost_usd, most_usd)), 0) from stages where run_id = ?"
                                " and (? is null or order_id = ?)", (run_id, order_id, order_id)).fetchone()[0]
 
-    # releases
-
     def switch_live(self, order: Order, release: Release, url: str) -> None:
-        """Point the product's traffic at this release, in one step: there is never a moment with two or none."""
         now = time.time()
         self.db.execute("begin immediate")
         try:
@@ -207,8 +188,6 @@ class Store:
     def live_release(self, product_id: str) -> LiveRelease | None:
         row = self.db.execute("select version, url from releases where product_id = ? and live = 1", (product_id,)).fetchone()
         return LiveRelease(row["version"], row["url"]) if row else None
-
-    # deliveries
 
     def add_delivery(self, product_id: str, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> None:
         is_new = self.db.execute(
@@ -239,7 +218,6 @@ class Store:
         self.trace.write(product_id, "delivery.finished", **outcome)
 
     def answer_once(self, product_id: str, request_id: str, answer: Delivered) -> Delivered:
-        """Keep the first answer, whoever wrote it, and return that one."""
         is_first = self.db.execute(
             "update deliveries set answer = ?, answered_at = ? where product_id = ? and request_id = ? and answer is null",
             (json.dumps(answer), time.time(), product_id, request_id)).rowcount == 1

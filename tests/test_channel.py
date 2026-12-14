@@ -1,5 +1,3 @@
-"""Live traffic: every delivery is answered, and no delivery acts twice."""
-
 import asyncio
 import json
 
@@ -121,7 +119,6 @@ async def test_repeating_a_deferred_request_does_not_wait_again(tmp_path):
 
 
 async def test_overlapping_callers_are_told_the_same_thing(tmp_path):
-    """The work ends after the first caller's deadline and before the second's."""
     product = Product(takes_s=0.6)
     async with serving(product.app) as url, open_door(tmp_path, releasing(url), answer_within_s=0.4) as door:
         async with call_in(door) as sim, call_in(door) as again:

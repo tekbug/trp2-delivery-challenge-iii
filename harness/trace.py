@@ -1,8 +1,3 @@
-"""What happened, in order, one JSON line per event and one file per product. Nothing is ever changed or removed.
-
-The database says how things are now. The trace says how they got there, which is what a person asks about afterwards.
-"""
-
 import json
 from datetime import UTC, datetime
 from pathlib import Path

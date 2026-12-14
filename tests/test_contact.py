@@ -1,5 +1,3 @@
-"""First contact: what is recorded, what is released, and what is never claimed."""
-
 import asyncio
 import json
 import re

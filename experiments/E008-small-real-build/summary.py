@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Compare the builds in runs/ and write summary.json. Free: it only reads what the runs left behind."""
 
 import json
 from pathlib import Path

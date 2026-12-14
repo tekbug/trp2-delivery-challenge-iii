@@ -1,6 +1,3 @@
-"""The client's world as one MCP server. The token decides what a caller sees: the factory token opens the people, the release
-tools and the practice copy; the app token opens the live copy."""
-
 import asyncio
 import re
 import time
@@ -36,7 +33,7 @@ class World:
         self.live = live
         self.practice = practice
         self.now: datetime = scenario.starts_at
-        self.order_id = ""  # the order being worked on, set by the run
+        self.order_id = ""
         self.asked: list[Asked] = []
         self.release: dict[str, Any] | None = None
         self.change_release: dict[str, Any] | None = None

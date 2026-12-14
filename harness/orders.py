@@ -1,5 +1,3 @@
-"""Run each order in the background, one at a time per product, and pick it up again after a restart."""
-
 import asyncio
 import logging
 from collections import defaultdict
@@ -13,8 +11,6 @@ log = logging.getLogger("harness.orders")
 
 
 class OrderRun:
-    """What a pipeline may do to its order: say where it is, run a stage, and put a release live."""
-
     def __init__(self, order: Order, store: Store, caps: Caps = Caps()):
         self.order = order
         self._store = store
@@ -25,7 +21,6 @@ class OrderRun:
 
     @contextmanager
     def stage(self, stage: str, *, harness: str, model: str, most_usd: float) -> Iterator[StageWork]:
-        """The only way to spend model money. It refuses to start when the stage could take the order over its cap."""
         row = self._store.begin_stage(self.order, stage, harness, model, most_usd, self._caps)
         work = StageWork()
         try:
@@ -40,7 +35,6 @@ class OrderRun:
         self._store.switch_live(self.order, release, url)
 
 
-# A pipeline returns once the release is live. It may be started again from the top, so it must be safe to repeat.
 Pipeline = Callable[[OrderRun], Awaitable[None]]
 
 

@@ -1,4 +1,3 @@
-// The hidden checks. The agent never sees this file. Run with the product in /work.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 const { handle } = await import("/work/src/server.mjs");

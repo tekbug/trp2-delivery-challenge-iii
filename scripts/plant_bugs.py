@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Put one bug at a time into a copy of the code and see whether the tests notice.
-
-    .venv/bin/python scripts/plant_bugs.py            everything
-    .venv/bin/python scripts/plant_bugs.py router/    only the bugs in the router
-
-A bug that no test catches means a missing test. Exit code 1 when any bug survives. An unchanged copy goes first and must
-pass: if it fails, every bug would look caught.
-"""
 
 import shutil
 import subprocess
@@ -16,7 +8,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# tests/test_twin.py judges the mock, plants its own faults and takes minutes.
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -108,12 +99,10 @@ ROUTER_BUGS = [
     ("R8: the judge may build", "router/src/policy.ts", "if (builder) throw", "if (false) throw"),
     ("R8: the judge hides behind another name", "router/src/policy.ts", "return bare(a) === bare(b);", "return a === b;"),
 ]
-# "Read once" needs a second edit, so that the fixed value is the one used.
 ALSO = {"the live version is read once": ("if live := self.store.live_release(product_id):", "if live := fixed:")}
 
 
 def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | None:
-    """Apply the edits to a fresh copy and run the tests of the part they change. Returns the first failure, or None when all pass."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".venv", "var", "docs", ".env", "__pycache__", ".pytest_cache"))

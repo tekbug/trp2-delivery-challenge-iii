@@ -25,8 +25,6 @@ def anyio_backend():
 
 
 class Product:
-    """A released version. It records what reached it, which is what a customer would feel."""
-
     def __init__(self, takes_s: float = 0.0, fail_first: int = 0):
         self.seen: list[str] = []
         self.takes_s = takes_s
@@ -49,8 +47,6 @@ def release(product_id: str, version: str) -> Release:
 
 
 def releasing(url: str, version: str = "1"):
-    """A pipeline that only puts an already running product live."""
-
     async def pipeline(run):
         run.at("deploying", "release")
         run.go_live(release(run.order.product_id, version), url)
@@ -75,7 +71,6 @@ def order(order_id="order-1", run_id="run-1", **changes):
 
 
 async def until(check, within_s: float = 5.0):
-    """Wait for something that happens in the background."""
     async with asyncio.timeout(within_s):
         while not (value := await check()):
             await asyncio.sleep(0.01)

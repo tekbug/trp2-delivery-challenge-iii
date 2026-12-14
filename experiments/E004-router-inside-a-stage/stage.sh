@@ -1,5 +1,4 @@
 #!/bin/sh
-# Runs inside the container: one stage, as the harness would start it. $1 = the model Pi is given, $2 = a model the service does not offer.
 set -e
 mkdir -p /work /pi-agent /out/traces && cd /work
 echo 'export const add = () => 0;' > add.mjs

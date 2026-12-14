@@ -1,5 +1,4 @@
 #!/bin/sh
-# Runs inside the container: one build with the real Pi, the real router and its real settings. $1 = what the models do.
 set -e
 mkdir -p /work /pi-agent /out/traces && cd /work
 echo 'export const add = () => 0;' > add.mjs

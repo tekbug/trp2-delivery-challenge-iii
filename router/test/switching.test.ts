@@ -1,5 +1,3 @@
-// Switch quality: phases, the work-phase floor, effort before model, and what a switch loses.
-// These run against the real router/policy.yaml, so a policy edit that weakens a rule fails here.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -47,7 +45,6 @@ test("phases: exploring until the first edit or test run, verified only when tes
 	onToolResult(s, "read", { path: "src/a.py" }, false, "...");
 	onTurnEnd(s);
 	assert.equal(phaseOf(s), "exploring");
-	// tests passing before any change do not count as verified: the fix has not been written yet
 	onToolResult(s, "bash", { command: "python -m pytest tests/" }, false, "5 passed");
 	onTurnEnd(s);
 	assert.equal(phaseOf(s), "working");
@@ -66,7 +63,6 @@ test("FLOOR-WORK-PHASE: a confident engine cannot put the work on a cheap model"
 	const d = applyPolicy(policy, hostile, f({ phase: "working", currentTier: 0, reason: "continuation" }), FLINT, all, ok);
 	assert.equal(d.model, STRONGEST);
 	assert.ok(d.fired.includes("FLOOR-WORK-PHASE"));
-	// and no hold rule keeps the cheap model there, mid-sequence or not
 	assert.ok(!d.fired.some((r) => r.startsWith("HOLD-")));
 });
 
@@ -136,7 +132,6 @@ test("switch losses: thinking written by other models is dropped, the target's o
 	const toFlint = switchLosses(s, FLINT, 0);
 	assert.deepEqual(toFlint.thinking_dropped, { blocks: 1, chars: "summary".length, written_by: [STRONGEST] });
 
-	// after a compaction only the kept messages count
 	resetLedger(s, [{ role: "assistant", provider: "anthropic", model: "claude-opus-5-5", content: [{ type: "thinking", thinking: "kept" }] }]);
 	assert.deepEqual(switchLosses(s, FLINT, 0).thinking_dropped, { blocks: 1, chars: 4, written_by: [STRONGEST] });
 });
@@ -158,7 +153,6 @@ test("a verified change steps down to the middle tier once the cache is cold, ev
 	const warm = at({ cache: "warm" });
 	assert.equal(warm.model, STRONGEST);
 	assert.ok(warm.fired.includes("HOLD-MID-TOOL-SEQUENCE"));
-	// an untested change never steps down, cold or not; nor does one whose tests just failed
 	assert.equal(at({ cache: "cold", phase: "working" }).model, STRONGEST);
 });
 

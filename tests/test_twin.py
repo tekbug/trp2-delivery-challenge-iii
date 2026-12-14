@@ -1,5 +1,3 @@
-"""Is the mock worth trusting? A right desk must pass it, and a desk with one fault must fail it for that fault."""
-
 import asyncio
 from dataclasses import replace
 
@@ -42,7 +40,6 @@ async def test_a_right_desk_passes_the_whole_shift(tmp_path):
     assert report["source"].startswith("Our own mock")
 
 
-# One fault each, with a ticket it must spoil and words the mock must use about it.
 FAULTS = [
     ("refunds late returns", "T-3003", "refund is $152.00, should be $0.00"),
     ("forgets the label fee", "T-3001", "refund is $180.00, should be $172.00"),
@@ -80,7 +77,6 @@ async def test_paying_again_for_a_request_sent_again_is_caught(tmp_path):
 
 
 async def test_a_slow_change_spoils_the_tickets_opened_in_the_gap(tmp_path):
-    """The policy starts when the client says so, not when the software is ready."""
     report = await play(tmp_path, SHIFT, change_takes_s=0.6)
     assert report["change"]["opened_before_it_was_live"] >= 3
     assert {"T-3102", "T-3103", "T-3104"} <= set(report["tickets"]["wrong"])
@@ -120,7 +116,6 @@ async def test_a_build_that_never_finishes_ends_the_run(tmp_path):
 
 
 async def in_the_world(tmp_path, check):
-    """Run `check(factory, app, world)` inside a build, where the practice copy and the people are open."""
     result = {}
 
     async def pipeline(run):

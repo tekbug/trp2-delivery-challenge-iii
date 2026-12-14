@@ -1,5 +1,3 @@
-"""Call a front door as Sim Hours would: MCP over HTTP, with the bearer secret and a signature on every request."""
-
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -41,7 +39,6 @@ class Caller:
 
 @asynccontextmanager
 async def calling(url: str, secret: str, mode: str = "auto"):
-    """`mode="legacy"` opens the older handshake. We do not know yet which one Sim Hours uses."""
     async with httpx2.AsyncClient(auth=SimHoursAuth(secret), timeout=150) as http:
         async with Client(streamable_http_client(url, http_client=http), mode=mode) as client:
             yield Caller(client)

@@ -1,6 +1,3 @@
-// One decision record in plain words. Used by `/route` inside Pi and by scripts/explain_decision.ts
-// on saved traces, so an explanation given in the interview is the one the plugin itself prints.
-
 import type { CallEstimate } from "./cost.ts";
 
 type Rec = Record<string, any>;

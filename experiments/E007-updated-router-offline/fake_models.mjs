@@ -1,6 +1,3 @@
-// A stand-in for OpenRouter with scripted answers. It costs nothing. Usage is counted from what was really sent, and a
-// model "caches" what it saw in its last call.
-//   node fake_models.mjs <log> '{"fail": {"<model>": 429}, "reads": 2}'
 import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 

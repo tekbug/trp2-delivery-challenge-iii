@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""One small real build, routed and on Neon alone. Same order, same project, same hidden checks.
-
-    .venv/bin/python experiments/E008-small-real-build/run.py check              do the checks work? free
-    .venv/bin/python experiments/E008-small-real-build/run.py routed-1 routed    one build, at most $0.25
-    .venv/bin/python experiments/E008-small-real-build/run.py neon-1 neon
-
-Each build writes runs/<name>/: the result, the gateway's calls, the router's records, what was said, and the product's
-changes. The agent's container has no key and never sees check/.
-"""
 
 import json
 import os
@@ -38,7 +29,6 @@ def lines(path: Path) -> list[dict]:
 
 
 def check(work: Path) -> dict:
-    """The hidden checks, then the product's own tests, in a container without network."""
     run = docker("--network", "none", "-v", f"{work}:/work:ro", "-v", f"{HERE / 'check'}:/check:ro", "--entrypoint", "node", IMAGE,
                  "--test", "--test-reporter=tap", "/check/late.check.mjs", timeout=120)
     results = [line.strip() for line in run.stdout.splitlines() if line.startswith(("ok ", "not ok "))]

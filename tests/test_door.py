@@ -1,5 +1,3 @@
-"""The front door: who may call, and what happens to an order."""
-
 import asyncio
 import json
 import time
@@ -90,7 +88,6 @@ async def test_the_same_order_twice_is_one_order(tmp_path):
         await until_state(sim, "live")
         assert one["product_id"] == two["product_id"] and one["accepted"] and two["accepted"]
         assert started == ["run-1"]
-        # A second run of the scenario may use the same order id. It is a new order for a new product.
         other = await sim.call("submit_order", **order(run_id="run-2"))
         await until_state(sim, "live")
         assert other["product_id"] != one["product_id"]

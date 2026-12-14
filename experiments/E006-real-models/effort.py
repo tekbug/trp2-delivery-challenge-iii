@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Does changing Neon's effort lose its cache? Three long prompts, each asked at low, low, high, low. About 13 cents.
-
-The second low call is the control: if it is cached and the high one is not, the effort is the cause.
-"""
 
 import asyncio
 import json

@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def read_env_file(path: Path) -> None:
-    """What is already in the environment wins."""
     if not path.exists():
         return
     for line in path.read_text().splitlines():
@@ -49,7 +48,6 @@ async def serve(mode: str) -> None:
         sys.exit("SIMHOURS_REGISTRATION_SECRET is not set. Sim Hours shows it once, when you register the harness.")
     port = int(os.environ.get("PORT") or 8080)
     work = Path(os.environ.get("SIMHOURS_WORKDIR") or ROOT / "var")
-    # On our own machine traces are kept in git. In the sandbox everything goes to the folder it gives us.
     traces = work / "traces" if os.environ.get("SIMHOURS_WORKDIR") else ROOT / "traces" / "live"
     caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None))
     store = Store(work / "harness.db", traces)

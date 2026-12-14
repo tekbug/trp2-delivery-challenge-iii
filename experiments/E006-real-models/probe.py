@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""What do the real models do? Free GLM's reliability, Neon's cache, and Neon taking over a conversation GLM started.
-
-    .venv/bin/python experiments/E006-real-models/probe.py
-
-Costs about 5 cents. Keys are read from .env and never written to the result.
-"""
 
 import asyncio
 import json
@@ -72,7 +66,6 @@ async def main() -> None:
                     {"role": "user", "content": [{"type": "text", "text": "Say OK again."} | (MARK if marked else {})]}]
             result[name] = [one, await ask(http, NEON, more)]
 
-        # GLM's tool call, without GLM's hidden reasoning (Pi drops it at a switch), continued by Neon.
         source = next((r for r in [*first, *burst] if r.get("tool_calls")), None)
         if source:
             call = source["_message"]["tool_calls"][0]

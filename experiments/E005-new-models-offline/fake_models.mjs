@@ -1,5 +1,3 @@
-// A stand-in for the metered model service: the two kinds of address Sim Hours gives, with scripted answers. It costs nothing.
-// The scripted agent reads five times, writes the file, runs the test, then says it is done.
 import { createServer } from "node:http";
 import { appendFileSync } from "node:fs";
 

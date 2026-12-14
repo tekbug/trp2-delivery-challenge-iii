@@ -1,8 +1,3 @@
-"""Talk to the client's world: the MCP server whose address and tokens arrive with each order.
-
-The brief does not say how a token is sent. We send it as a bearer token, the same way Sim Hours calls us.
-"""
-
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -12,7 +7,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 
 class WorldError(Exception):
-    """The world refused a call or answered it with an error."""
+    pass
 
 
 class WorldClient:

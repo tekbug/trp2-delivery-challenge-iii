@@ -1,15 +1,5 @@
-// E1: hand-written rules over session features. No LLM, deterministic, microseconds per call.
-//
-// The shape follows what a switch loses (planning/SWITCH-QUALITY.md). Pi drops the old model's
-// thinking at a switch, so a step up (cheap -> strong) costs little quality: the strong model
-// re-reads the tool results. A step down after the strong model has planned loses the plan. So:
-// read the code on a cheap model, make every edit and diagnosis on the strongest one, and step
-// down only once the tests pass. Finishing a verified change (a last check, the summary) goes to the
-// middle tier, not the cheapest: it costs a fraction of a cent, and the free model is slow.
-
 import type { Advice, Engine, Features } from "./types.ts";
 
-/** Above any tier in the pool: the policy picks the strongest model it allows. */
 const STRONGEST = 99;
 
 export const rulesEngine: Engine = {

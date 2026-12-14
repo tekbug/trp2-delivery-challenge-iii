@@ -1,5 +1,3 @@
-"""Run an ASGI app on a free local port for as long as a block lasts."""
-
 import asyncio
 import socket
 from contextlib import asynccontextmanager

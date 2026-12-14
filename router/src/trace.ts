@@ -1,7 +1,3 @@
-// Decision records: one JSONL line per LLM call, plus compaction, cache-warming and receipt records.
-// Written outside the task workspace (default: $TMPDIR/copperline-router) so traces never show up
-// in the diff that a benchmark grades.
-
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 

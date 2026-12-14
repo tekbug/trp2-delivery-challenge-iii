@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Can Week 1's router run inside one of our stages? Real Pi 1.8.0 and the real router, in a container with no network.
-
-    python3 experiments/E004-router-inside-a-stage/run.py
-
-The model service is scripted, so this shows how the parts connect. It says nothing about how good a model's work is.
-"""
 
 import json
 import subprocess

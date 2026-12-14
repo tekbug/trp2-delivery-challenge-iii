@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Can Neon take over from GLM, does changing its effort lose its cache, and does Opus answer as judge? About 5 cents."""
 
 import asyncio
 import json

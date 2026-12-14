@@ -1,5 +1,3 @@
-"""Our version of the five-minute contract check: every tool once, and the promises the brief makes about repeats."""
-
 from dataclasses import replace
 from typing import Any
 
@@ -26,7 +24,7 @@ async def contract_check(door_url: str, secret: str, say=lambda text: None) -> d
         checks["an unsigned call is refused"] = (await http.post(door_url, json={})).status_code in (401, 403)
 
     def check(name: str, ok: bool) -> None:
-        checks[name] = checks.get(name, True) and ok  # both MCP versions must pass
+        checks[name] = checks.get(name, True) and ok
 
     for mode in ("auto", "legacy"):
         async with calling(door_url, secret, mode) as sim:

@@ -1,54 +1,33 @@
-// Policy: loads policy.yaml and turns engine advice into a decision. Floors are applied after the
-// engine, so no advice (and nothing in the task text) can push a decision below them.
-
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import type { Advice, Features } from "./engines/types.ts";
 import type { RestPolicy } from "./memory.ts";
 
 type TierRef = number | "strongest";
-/** `trouble: false`: the rule moves the work but says nothing about the model struggling, so it never raises effort. */
 interface Rule { id: string; why?: string; when?: Record<string, number | string>; by_tiers?: number; to_tier?: TierRef; trouble?: boolean }
-/** Per task and per call. LIMIT-COST-CEILING enforces the first; the second feeds `slow_calls_in_a_row`. */
 interface Limits {
 	cost_ceiling_per_task_usd: number;
-	/** At the ceiling: stop the session, or (the default, Week 1's way) go on with the cheapest model. */
 	at_ceiling?: "stop" | "cheapest";
-	/** With `stop`: the shortest reply worth paying a prompt for. */
 	least_reply_tokens?: number;
 	latency_target_per_call_s: number;
 	rules?: { id: string; why?: string }[];
 }
-/** A floor applies to paths the session touched, or to a phase of the work. */
 interface Floor { id: string; paths?: string[]; phase?: string; min_tier: TierRef; why?: string; re?: RegExp[] }
 interface EffortPolicy {
-	/** "session" = the level Pi was started with (configuration A's default effort). */
 	default: string;
-	/** UP-EFFORT: a step-up rule fired but the model is already the strongest allowed. */
 	on_step_up_at_strongest: string;
-	/** Raised effort stays raised while the model stays the same. For models whose cache is lost when effort changes. */
 	sticky?: boolean;
 	why?: string;
 }
-/** `when`: the rule holds only while this is true (for example, while the cache is warm). */
 interface NoSwitch { id: string; why?: string; when?: Record<string, number | string>; min_turns_between_switches?: number; max_switches_per_task?: number }
-/**
- * Level 2. A sub-task gets a fresh context and a written spec, never the parent's history.
- * `trigger: early_stop`: a model below `to_tier` ended its turn (no tool call; finished or cut off at
- * its output limit) in a phase not listed in `unless_phase`.
- */
 export interface SubtaskRule { id: string; trigger: "early_stop"; unless_phase?: string[]; to_tier: TierRef; effort: string; max_per_task: number; why?: string }
 
 export interface Policy {
 	version: string;
 	models: { id: string; tier: number; note?: string }[];
-	/** The model that judges the finished work. It may never be one of `models`. */
 	judge?: string;
-	/** How long a model that failed is left alone. Without it nothing is remembered (Week 1's way). */
 	rest?: RestPolicy;
-	/** `facts`: the router writes the summary itself, from what it saw happen. Otherwise a model writes it. */
 	compaction?: { summary: "facts" };
-	/** `strongest`: a weaker model's first change is refused, so the strongest model makes it. */
 	first_change?: "strongest";
 	when_routing_is_off: string;
 	limits?: Limits;
@@ -60,8 +39,6 @@ export interface Policy {
 	subtasks: SubtaskRule[];
 }
 
-// Placeholders first, so a later replacement cannot rewrite the regex an earlier one inserted.
-// (v0.1.0 replaced `*` after inserting `.*`, so `**/payments/**` missed nested paths; see OBS-4.)
 export function globToRegExp(glob: string): RegExp {
 	const re = glob
 		.replace(/[.+^${}()|[\]\\]/g, "\\$&")
@@ -104,11 +81,9 @@ export function loadPolicy(path: string): Policy {
 export interface Decision {
 	model: string;
 	tier: number;
-	/** "session" (keep the level Pi was given) or a raised level. Decided by the policy, not the engine. */
 	effort: string;
 	fired: string[];
 	unmet: string[];
-	/** True when the decision keeps the model that served the last call. */
 	stay: boolean;
 }
 
@@ -128,11 +103,6 @@ function counterMet(when: Record<string, number | string> | undefined, f: Featur
 	return Object.entries(when).every(([k, v]) => (typeof v === "number" ? Number(map[k] ?? 0) >= v : map[k] === v));
 }
 
-/**
- * advice + features -> decision. `available` = policy models that have credentials right now.
- * `payback` tells whether a switch from `current` to a candidate pays back before the task ends.
- * `callUsd` is the estimated cost of the next call on a candidate; without it the ceiling is not checked.
- */
 export function applyPolicy(
 	p: Policy,
 	advice: Advice,
@@ -154,12 +124,10 @@ export function applyPolicy(
 	let target = advice.tier;
 
 	let steppedUp = false;
-	// A trouble signal (failing tests, failed commands, no progress, same region): rules that move by
-	// tiers. Rules that name a tier (to_tier) move the work to a model; they are not trouble.
 	let troubled = false;
 	for (const r of p.step_up) {
 		if (counterMet(r.when, f)) {
-			if (r.trouble === false && curTier === strongest) continue; // nowhere to move, and not a reason to think harder
+			if (r.trouble === false && curTier === strongest) continue;
 			target = Math.max(target, r.to_tier !== undefined ? resolve(r.to_tier) : (curTier ?? 0) + (r.by_tiers ?? 1));
 			fired.push(r.id);
 			steppedUp = true;
@@ -176,9 +144,9 @@ export function applyPolicy(
 	}
 
 	let floorTier = -1;
-	let wanted = -1; // the tier the policy asks for, whether or not a model of that tier is available right now
+	let wanted = -1;
 	const strongestInPolicy = Math.max(...p.models.map((m) => m.tier));
-	let pathFloor = -1; // the part of it that protects sensitive code: no limit goes below this
+	let pathFloor = -1;
 	for (const fl of p.floors) {
 		const byPath = f.pathsTouched.some((path) => fl.re?.some((re) => re.test(path)));
 		const byPhase = fl.phase !== undefined && fl.phase === f.phase;
@@ -191,14 +159,9 @@ export function applyPolicy(
 	}
 	if (floorTier > target) target = floorTier;
 
-	// Lowest pool model at or above the target tier; the strongest one if none reaches it.
 	let pick = pool.find((m) => m.tier >= target) ?? pool[pool.length - 1];
 	if (pick.tier < wanted) unmet.push(`FLOOR-UNMET(min ${wanted}, best ${pick.tier})`);
 
-	// No-switch rules. They hold the current model, but never below a floor, never against a step-up
-	// rule, and never against any move to a stronger model, whoever advised it. A missed step up costs
-	// far more than an unneeded one (planning/PAPER-NOTES.md, D2), and a cost rule such as
-	// HOLD-NO-PAYBACK would otherwise keep a cheap model whenever the stronger one is dearer.
 	const switching = current !== undefined && pick.id !== current && available.has(current);
 	const currentMeetsFloor = curTier !== null && curTier >= floorTier;
 	const movingUp = curTier !== null && pick.tier > curTier;
@@ -216,9 +179,6 @@ export function applyPolicy(
 		else if (p.no_switch.some((r) => r.id === "HOLD-NO-PAYBACK") && !payback(pick.id)) hold("HOLD-NO-PAYBACK");
 	}
 
-	// Cost ceiling. If the next call on the chosen model would take the task past it, use the cheapest
-	// model that the sensitive-path floors allow. This beats FLOOR-WORK-PHASE and the holds: a ceiling
-	// that gives way whenever work is under way is not a ceiling. The task goes on, on a cheaper model.
 	const ceiling = p.limits?.cost_ceiling_per_task_usd;
 	const capped = p.limits?.at_ceiling !== "stop" && ceiling !== undefined && callUsd !== undefined && f.spentUsd + callUsd(pick.id) > ceiling;
 	if (capped) {
@@ -227,10 +187,6 @@ export function applyPolicy(
 		fired.push("LIMIT-COST-CEILING");
 	}
 
-	// Effort. Changing a model drops its cache and its thinking; on models that take a per-message
-	// effort marker (Opus 5.5 and Haiku 5.5 in Pi 1.8) changing effort keeps both (eval/smoke/observations/haiku_effort).
-	// So a step-up signal on the strongest model raises effort instead, and effort returns to the
-	// default as soon as no step-up rule fires.
 	let effort = p.effort?.default ?? "session";
 	if (p.effort && troubled && !capped && pick.tier === strongest && curTier === strongest) {
 		effort = p.effort.on_step_up_at_strongest;

@@ -1,6 +1,3 @@
-// Stands in for `pi --print --mode json` in the sub-task tests (ROUTER_PI_SCRIPT). It reads the
-// prompt on stdin, writes what it was given to FAKE_PI_OUT, and prints FAKE_PI_TURNS assistant
-// message_end events: tool calls, then a last answer in text.
 import { writeFileSync } from "node:fs";
 
 let input = "";

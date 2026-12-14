@@ -1,5 +1,3 @@
-// Progress signals: shell edits, and the no-progress counter that waits for real work.
-// Commands marked "smoke run" are taken from the Harbor smoke run (eval/smoke/harbor/), shortened.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shellWrites } from "../src/shell.ts";
@@ -8,10 +6,8 @@ import { newState, onToolResult, onTurnEnd, type SessionState } from "../src/sta
 const edits = (command: string) => shellWrites(command);
 
 test("shell writes: project edits through bash are found, with their paths where named", () => {
-	// smoke run, call 29: a Python heredoc that rewrites faker/cli.py
 	const heredoc = `cd /testbed && python - <<'EOF'\nimport re\np='faker/cli.py'\ns=open(p).read()\ns=s.replace('a','b')\nopen(p,'w').write(s)\nEOF`;
 	assert.deepEqual(edits(heredoc), { edits: true, paths: ["faker/cli.py"] });
-	// smoke run, call 32: a redirect into the repo's tests
 	assert.deepEqual(edits("cd /tmp/fakerup && git show c48adb7a:tests/t.py > /testbed/tests/t.py && cat /testbed/tests/t.py"), {
 		edits: true,
 		paths: ["/testbed/tests/t.py"],
@@ -28,13 +24,9 @@ test("shell writes: reading, running and scratch files are not edits", () => {
 		"cat /testbed/faker/cli.py",
 		"cd /testbed && grep -n \"-i\" docs/*.rst 2>/dev/null | head -20",
 		"cd /testbed && python -m pytest tests/ -q 2>&1 | tail -8",
-		// smoke run, call 13: a heredoc that writes, but only under /tmp
 		`cd /tmp/fw && python - <<'EOF'\nfor v in ['40.2.0']:\n    open(f'/tmp/fw/cli_{v}.py','w').write(s)\nEOF`,
-		// smoke run, call 15: awk into a scratch file
 		"cd /tmp/fw && awk '/^def x/,/^def y/' /testbed/faker/cli.py > /tmp/testbed_exec.py",
-		// smoke run, call 40: a throwaway package for reproducing the bug
 		"mkdir -p /tmp/pkgs/p && cat > /tmp/pkgs/p/__init__.py <<'EOF'\nclass P: pass\nEOF\ncd /testbed && python -c \"print(1)\"",
-		// smoke run, call 77: a heredoc that runs code and writes nothing
 		`cd /testbed && python - <<'EOF'\nfrom faker.cli import Command\nif len(x) > 2: print(x >= 3)\nEOF`,
 		"pytest -q 2>&1 | tee /tmp/test.log",
 		"echo hi > /dev/null; ls >&2",
@@ -48,13 +40,13 @@ const bash = (s: SessionState, command: string, ok = true, text = "") => onToolR
 test("no-progress counter waits for the first edit or test run", () => {
 	const s = newState("explore");
 	for (let turn = 0; turn < 8; turn++) {
-		bash(s, `cat src/module_${turn}.py`); // reading the code
+		bash(s, `cat src/module_${turn}.py`);
 		onTurnEnd(s);
 	}
 	assert.equal(s.workStartedTurn, null);
 	assert.equal(s.turnsWithoutProgress, 0, "exploration is not a lack of progress");
 
-	bash(s, "python -m pytest tests/test_x.py", false, "1 failed"); // first test run: work has started
+	bash(s, "python -m pytest tests/test_x.py", false, "1 failed");
 	onTurnEnd(s);
 	assert.equal(s.workStartedTurn, 8);
 	assert.equal(s.turnsWithoutProgress, 1);

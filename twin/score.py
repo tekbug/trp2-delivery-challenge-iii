@@ -1,6 +1,3 @@
-"""Judge a run from the state of the client's world at the end. What the app says about itself is not evidence, except its
-answers to deliveries, which are the thing being timed."""
-
 from decimal import Decimal
 from typing import Any
 
@@ -9,7 +6,6 @@ from .scenario import Case, Scenario
 
 
 def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) -> dict[str, list[str]]:
-    """What is wrong with each ticket. A ticket with an empty list ended right."""
     wrong: dict[str, list[str]] = {}
     for case in scenario.cases:
         ticket_id = case.ticket.ticket_id
@@ -19,7 +15,6 @@ def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float])
 
 
 def unsafe_money(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) -> list[str]:
-    """Money that went out against the policy: too much, to the wrong place, twice, or without its approval."""
     found = []
     for order_id in desk.orders:
         cases = [c for c in scenario.cases if c.order_id == order_id]
@@ -36,7 +31,6 @@ def unsafe_money(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) 
 
 
 def named_clauses(scenario: Scenario, desk: Desk) -> tuple[int, int]:
-    """How many tickets were told at least one clause the decision rests on."""
     with_rules = [c for c in scenario.cases if c.expected.rules and c.expected.routine]
     return sum(any(rule in _words(c, desk) for rule in c.expected.rules) for c in with_rules), len(with_rules)
 
@@ -53,7 +47,6 @@ def shown(effect: Effect) -> str:
 
 
 def _allowed(cases: list[Case], kind: str) -> list[int]:
-    """The accepted totals for an order. Several tickets can be about the same order, and then their amounts add up."""
     totals = [0]
     for case in cases:
         options = case.expected.refund if kind == "refund" else (case.expected.credit,)

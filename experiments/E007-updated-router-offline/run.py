@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Does the updated router hold up inside the real Pi when models fail, money runs out or the conversation grows?
-
-    .venv/bin/python experiments/E007-updated-router-offline/run.py
-
-No network, scripted answers, no cost. The prices are the real ones, so the dollars are what these tokens would cost.
-"""
 
 import json
 import subprocess

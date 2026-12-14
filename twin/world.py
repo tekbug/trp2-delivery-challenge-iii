@@ -1,8 +1,3 @@
-"""The smallest world an order can point at. It has the tools the brief names for every scenario, and one service.
-
-The real tools' parameters are known only where the brief gives them. First contact records the rest.
-"""
-
 from typing import Any
 
 from mcp.server import MCPServer

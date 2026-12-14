@@ -1,31 +1,12 @@
-// Which project files a bash command writes.
-//
-// Agents often edit through bash rather than Pi's edit and write tools: in the Harbor smoke run
-// (eval/README.md) Flint made all 78 of its tool calls with bash, the fix included (Python heredocs
-// that open a file for writing, and a `git show ... > file` redirect). The router needs those edits
-// to know when real work has started, to count them as progress, and to give the floors the paths.
-//
-// A heuristic, kept cheap (a few regexes per command) and on the side of "not an edit":
-// - writes under /tmp, /dev, /proc and /var/tmp are scratch, as are relative paths when the command
-//   starts by cd-ing into one of those (reproduction scripts usually live there);
-// - recognised writers: redirects (> and >>), tee, sed -i, perl -i, cp/mv destinations,
-//   patch, git apply/am/checkout/restore, and scripts (heredocs, python -c) that open a file for
-//   writing or call write_text/write_bytes/shutil.copy/move;
-// - paths quoted on the shell line are not seen; an edit whose path the heuristic cannot name still
-//   counts as an edit, with no path.
-
 const SCRATCH = /^\/(tmp|dev|proc|var\/tmp)(\/|$)/;
 const SCRIPT_WRITE = /\bopen\(\s*([^,()]+?)\s*,\s*['"](?:[wax]|r\+)b?\+?['"]|\.write_(?:text|bytes)\(|\bshutil\.(?:copy\w*|move)\(/;
 const OPEN_ARG = /\bopen\(\s*([^,()]+?)\s*,\s*['"](?:[wax]|r\+)b?\+?['"]/g;
 
 export interface ShellWrites {
-	/** True when the command changes at least one project (non-scratch) file. */
 	edits: boolean;
-	/** The project paths it writes, where the heuristic can name them. */
 	paths: string[];
 }
 
-/** Heredoc bodies out of the shell text, so their contents are not read as shell syntax. */
 function splitHeredocs(command: string): { shell: string; bodies: string[] } {
 	const lines = command.split("\n");
 	const shell: string[] = [];
@@ -56,7 +37,7 @@ export function shellWrites(command: string): ShellWrites {
 	let edits = false;
 	const wrote = (p: string | null) => {
 		if (p === null) {
-			if (!relScratch) edits = true; // a write whose target we cannot name, outside scratch
+			if (!relScratch) edits = true;
 			return;
 		}
 		if (p === "" || p.startsWith("&") || p === "-" || isScratch(p)) return;
@@ -64,7 +45,6 @@ export function shellWrites(command: string): ShellWrites {
 		paths.add(p.replace(/^\.\//, ""));
 	};
 
-	// Scripts: heredoc bodies and quoted strings (python -c "..."), checked before quotes are dropped.
 	const quoted = [...shell.matchAll(/(['"])((?:\\.|(?!\1)[^\\])*)\1/gs)].map((m) => m[2]);
 	for (const script of [...bodies, ...quoted]) {
 		if (!SCRIPT_WRITE.test(script)) continue;
@@ -79,7 +59,6 @@ export function shellWrites(command: string): ShellWrites {
 		if (!named) wrote(null);
 	}
 
-	// Shell syntax, with quoted strings blanked so a sed expression or an echo cannot look like one.
 	const bare = shell.replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/gs, "Q");
 	for (const m of bare.matchAll(/(?:^|[^\d&<>=])>>?\s*([^\s<>&|;()]+)/g)) wrote(m[1]);
 	for (const segment of bare.split(/&&|\|\||[;|\n]/)) {
