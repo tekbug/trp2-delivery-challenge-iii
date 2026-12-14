@@ -1,6 +1,6 @@
 # What we are building, and how we know
 
-Updated 14 December 2026. Three kinds of statement, kept apart: what the course **asks**, what we **understood**, and what we
+Updated 15 December 2026. Three kinds of statement, kept apart: what the course **asks**, what we **understood**, and what we
 **guess**. When a guess is settled, move it and say how.
 
 ## In one paragraph
