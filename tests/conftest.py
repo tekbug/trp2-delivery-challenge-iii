@@ -11,7 +11,7 @@ from harness.contract import Release
 from harness.door import FrontDoor
 from harness.store import Store
 from twin.caller import calling
-from twin.serve import serving
+from harness.serve import serving
 
 SECRET = "registration-secret-for-tests"
 NOW = "2026-12-14T09:00:00-07:00"

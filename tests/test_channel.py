@@ -6,7 +6,7 @@ import json
 import pytest
 
 from tests.conftest import NOW, Product, call_in, live_product, open_door, order, release, releasing, until, until_state
-from twin.serve import serving
+from harness.serve import serving
 
 pytestmark = pytest.mark.anyio
 

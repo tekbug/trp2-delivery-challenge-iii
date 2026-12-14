@@ -58,9 +58,16 @@ class OrderRunner:
                 await self.pipeline(run)
                 run.at("live", "done")
             except Exception as e:
-                message = without_secrets(f"{type(e).__name__}: {e}", order)
+                message = without_secrets("; ".join(causes(e)), order)
                 log.error("order %s failed: %s", order.order_id, message)
                 run.at("failed", self.store.order(order.run_id, order.order_id).stage, message[:500])
+
+
+def causes(e: BaseException) -> list[str]:
+    """The MCP client wraps its errors in groups, whose own message says only that something failed."""
+    if isinstance(e, BaseExceptionGroup):
+        return list(dict.fromkeys(c for inner in e.exceptions for c in causes(inner)))
+    return [f"{type(e).__name__}: {e}"]
 
 
 def without_secrets(text: str, order: Order) -> str:
