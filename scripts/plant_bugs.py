@@ -3,7 +3,8 @@
 
     .venv/bin/python scripts/plant_bugs.py
 
-A bug that no test catches means a missing test. Exit code 1 when any bug survives.
+A bug that no test catches means a missing test. Exit code 1 when any bug survives. An unchanged copy goes first and must
+pass: if it fails, every bug would look caught.
 """
 
 import shutil
@@ -44,40 +45,60 @@ BUGS = [
     ("the old version stays live after a switch", "harness/store.py",
      'self.db.execute("update releases set live = 0 where product_id = ?", (release["product_id"],))', "pass"),
 ]
+BUGS += [
+    ("the real cause of a failure is hidden", "harness/orders.py", "if isinstance(e, BaseExceptionGroup):", "if False:"),
+    ("the world's HTTP status is lost", "harness/world.py", "refusals.append(response.status_code)", "pass"),
+    ("tokens written to the contact record", "harness/contact.py",
+     "without_secrets(json.dumps(seen, indent=2, ensure_ascii=False), order)", "json.dumps([seen, order.world.model_dump()])"),
+    ("the stand-in claims it handled the request", "harness/contact.py", '"status": "deferred"', '"status": "handled"'),
+    ("the stand-in is released as a product", "harness/contact.py", "Contract check only. No product was built: this", "This"),
+    ("look does not wait", "harness/contact.py", "await asyncio.Event().wait()", "return"),
+    ("a change is reported as a new build", "harness/contact.py", "            if is_change:\n", "            if False:\n"),
+]
 # "Read once" needs a second edit, so that the fixed value is the one used.
 ALSO = {"the live version is read once": ("if live := self.store.live_release(product_id):", "if live := fixed:")}
 
 
-def try_bug(bug: tuple[str, str, str, str]) -> tuple[str, bool, str]:
-    name, file, right, wrong = bug
+def run_tests(edits: list[tuple[str, str, str]]) -> str | None:
+    """Apply the edits to a fresh copy and run the tests there. Returns the first failure, or None when all pass."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
-        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", ".venv", "var", "docs", "__pycache__", ".pytest_cache"))
-        source = (copy / file).read_text()
-        for old, new in [(right, wrong)] + ([ALSO[name]] if name in ALSO else []):
+        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".venv", "var", "docs", ".env", "__pycache__", ".pytest_cache"))
+        for file, old, new in edits:
+            source = (copy / file).read_text()
             if source.count(old) != 1:
-                sys.exit(f"{name}: the line to change is in {file} {source.count(old)} times, not once")
-            source = source.replace(old, new)
-        (copy / file).write_text(source)
-        compile(source, file, "exec")
+                sys.exit(f"the line to change is in {file} {source.count(old)} times, not once: {old}")
+            (copy / file).write_text(source.replace(old, new))
+        for file in {file for file, _, _ in edits}:
+            compile((copy / file).read_text(), file, "exec")
         try:
-            run = subprocess.run([sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", "tests/test_door.py", "tests/test_channel.py"], cwd=copy,
-                                 capture_output=True, text=True, timeout=60)
-            caught = run.returncode != 0
-            first = next((l for l in run.stdout.splitlines() if l.startswith("FAILED")), "").split(" - ")[0]
+            run = subprocess.run([sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", "tests"], cwd=copy,
+                                 capture_output=True, text=True, timeout=90)
         except subprocess.TimeoutExpired:
-            caught, first = True, "(the tests never finished)"
-        return name, caught, first.removeprefix("FAILED ")
+            return "(the tests never finished)"
+        if run.returncode == 0:
+            return None
+        failed = next((line for line in run.stdout.splitlines() if line.startswith("FAILED")), "(no test named)")
+        return failed.split(" - ")[0].removeprefix("FAILED ")
+
+
+def try_bug(bug: tuple[str, str, str, str]) -> str | None:
+    name, file, right, wrong = bug
+    return run_tests([(file, right, wrong)] + ([(file, *ALSO[name])] if name in ALSO else []))
 
 
 def main() -> int:
+    if failed := run_tests([]):
+        print(f"The unchanged copy fails too, so nothing can be learned: {failed}")
+        return 1
+    print("control   the unchanged copy passes")
     with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(try_bug, BUGS))
-    for name, caught, by in results:
-        print(f"{'caught  ' if caught else 'SURVIVED'}  {name:46} {by}")
-    survived = sum(not caught for _, caught, _ in results)
-    print(f"\n{len(results) - survived} of {len(results)} planted bugs caught")
-    return 1 if survived else 0
+        results = list(zip(BUGS, pool.map(try_bug, BUGS)))
+    for (name, *_), caught_by in results:
+        print(f"{'caught  ' if caught_by else 'SURVIVED'}  {name:46} {caught_by or ''}")
+    caught = sum(bool(by) for _, by in results)
+    print(f"\n{caught} of {len(results)} planted bugs caught")
+    return 0 if caught == len(results) else 1
 
 
 if __name__ == "__main__":
