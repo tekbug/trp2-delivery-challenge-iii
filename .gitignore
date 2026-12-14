@@ -1,0 +1,29 @@
+# briefs and course files stay local
+docs/
+
+# secrets
+.env
+*.env
+!.env.example
+*.pem
+*.key
+
+# python / node
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.pytest_cache/
+
+# harness runtime: databases, clones, raw model logs
+var/
+*.log
+*.db
+*.db-*
+
+# hidden checks live in their own repository, never here
+checks/
+holdout/
+
+.DS_Store
