@@ -9,6 +9,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E002](E002-public-address/) | Does the harness work behind a public address, and survive a kill? | Yes, if nobody looks the address up in its first minute |
 | [E003](E003-mock-baseline/) | What does the harness score on our mock with no app? | 50 of 50 answered, 0 of 46 right |
 | [E004](E004-router-inside-a-stage/) | Can Week 1's router run inside one of our stages? | Yes, unchanged, but it is not a hard budget and cannot replace a missing model |
+| [E005](E005-new-models-offline/) | Can the router run GLM 5.3 and Gemini 4 Neon? | Yes on our side. Caching and the switch between them need a paid call |
 
 ## E001: the front door
 
@@ -129,3 +130,28 @@ in the wrong format. Reading the list of calls showed it, not the pass or fail.
 
 **Not settled:** whether routing pays off when building a small new app. Week 1 measured fixes in existing projects. That needs real
 model calls.
+
+## E005: GLM 5.3 and Gemini 4 Neon in the router, offline
+
+**Question:** the pool changes to GLM 5.3 (weaker) and Gemini 4 Neon (stronger), with Opus as judge. Does the Week 1 router run them
+as it is, and what does Pi really send?
+
+Run on 14 December 2026 with Pi 1.8.0, the graded router and the settings in [routing/](../routing/), in a container with **no
+network** and scripted answers. It cost nothing. [result.json](E005-new-models-offline/result.json) has both cases, and
+[openrouter_prices.json](E005-new-models-offline/openrouter_prices.json) has every offer OpenRouter listed that evening.
+
+| Checked | Pi as it comes | With `routing/models.json` |
+| --- | --- | --- |
+| GLM reads 5 times, then Neon writes and tests | Yes | Yes |
+| Calls that ask Neon to cache its prompt | **0 of 3** | 3 of 3 |
+| GLM pinned to one provider | No | Yes, Z.AI |
+| The router's cost and Pi's cost agree | Yes | Yes |
+
+**What caching is worth.** The tokens Opus used in Week 1's five held-out builds, at Neon's price: **$0.14 a build if caching works,
+$0.56 if it does not.** This is a guess, because Neon counts and writes differently.
+
+**Not settled, and first tomorrow, for a few cents:**
+
+1. Does Neon's cache work when asked? OpenRouter lists no automatic caching for it.
+2. Does Neon accept a conversation that GLM started? Google's models can require their own hidden reasoning with each tool call.
+3. Does Z.AI's service answer at the price listed?

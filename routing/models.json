@@ -1,0 +1,29 @@
+{
+  "providers": {
+    "openrouter": {
+      "modelOverrides": {
+        "z-ai/glm-5.3": {
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cacheRead": 0.26,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "openRouterRouting": {
+              "only": [
+                "z-ai"
+              ],
+              "allow_fallbacks": false
+            }
+          }
+        },
+        "google/gemini-4-neon": {
+          "compat": {
+            "cacheControlFormat": "anthropic"
+          }
+        }
+      }
+    }
+  }
+}

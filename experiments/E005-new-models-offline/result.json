@@ -1,0 +1,116 @@
+{
+  "Pi as it comes": {
+    "product_tests": "passed",
+    "models_asked": [
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "google/gemini-4-neon",
+      "google/gemini-4-neon",
+      "google/gemini-4-neon"
+    ],
+    "cache_marks_per_call": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "provider_setting": {
+      "z-ai/glm-5.3": null,
+      "google/gemini-4-neon": null
+    },
+    "reasoning_setting": {
+      "z-ai/glm-5.3": {
+        "effort": "high"
+      },
+      "google/gemini-4-neon": {
+        "effort": "medium"
+      }
+    },
+    "rules_fired": [
+      "FLOOR-WORK-PHASE",
+      "UP-EXPLORED-ENOUGH"
+    ],
+    "cost_router_usd": 0.047794,
+    "cost_pi_usd": 0.047794,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "with routing/models.json": {
+    "product_tests": "passed",
+    "models_asked": [
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3",
+      "google/gemini-4-neon",
+      "google/gemini-4-neon",
+      "google/gemini-4-neon"
+    ],
+    "cache_marks_per_call": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      3,
+      3
+    ],
+    "provider_setting": {
+      "z-ai/glm-5.3": {
+        "only": [
+          "z-ai"
+        ],
+        "allow_fallbacks": false
+      },
+      "google/gemini-4-neon": null
+    },
+    "reasoning_setting": {
+      "z-ai/glm-5.3": {
+        "effort": "high"
+      },
+      "google/gemini-4-neon": {
+        "effort": "medium"
+      }
+    },
+    "rules_fired": [
+      "FLOOR-WORK-PHASE",
+      "UP-EXPLORED-ENOUGH"
+    ],
+    "cost_router_usd": 0.0774,
+    "cost_pi_usd": 0.0774,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "week 1's builds at the new prices": {
+    "opus_tokens": {
+      "input": 82,
+      "cacheRead": 748744,
+      "cacheWrite": 112345,
+      "output": 15590
+    },
+    "flint_tokens": {
+      "input": 44763,
+      "cacheRead": 51584,
+      "cacheWrite": 0,
+      "output": 2693
+    },
+    "glm_usd_per_task": 0.0176,
+    "neon_usd_per_task_if_caching_works": 0.1367,
+    "neon_usd_per_task_if_it_does_not": 0.5635
+  }
+}

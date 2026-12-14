@@ -1,0 +1,33 @@
+{
+  "_comment": "USD per million tokens. Facts with a source and a date, not policy.",
+  "models": {
+    "openrouter/z-ai/glm-5.3": {
+      "usd": {
+        "input": 1.4,
+        "output": 4.4,
+        "cacheRead": 0.26,
+        "cacheWrite": 1.4
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "note": "Lifetime unknown."
+      },
+      "source": "OpenRouter model endpoints, read 2026-12-14: provider Z.AI. Other providers of the same model cost from 0.07 to 2.10 for input."
+    },
+    "openrouter/google/gemini-4-neon": {
+      "usd": {
+        "input": 3,
+        "output": 15,
+        "cacheRead": 0.15,
+        "cacheWrite": 3
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "note": "Not seen working yet. OpenRouter lists no automatic caching for it. New tokens are priced as input: the listed 0.0833 cache-write price comes on top and is left out."
+      },
+      "source": "OpenRouter model endpoints, read 2026-12-14: standard Google service."
+    }
+  }
+}
