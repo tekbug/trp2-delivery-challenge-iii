@@ -15,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# tests/test_twin.py judges the mock, plants its own faults and takes minutes.
+TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py"]
 
 BUGS = [
     ("bearer secret not checked", "harness/signature.py",
@@ -72,7 +74,7 @@ def run_tests(edits: list[tuple[str, str, str]]) -> str | None:
         for file in {file for file, _, _ in edits}:
             compile((copy / file).read_text(), file, "exec")
         try:
-            run = subprocess.run([sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", "tests"], cwd=copy,
+            run = subprocess.run([sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *TESTS], cwd=copy,
                                  capture_output=True, text=True, timeout=90)
         except subprocess.TimeoutExpired:
             return "(the tests never finished)"
