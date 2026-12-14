@@ -1,0 +1,1033 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "halden-trail",
+  "run_id": "mock-c3d29421",
+  "seconds": 130.2,
+  "release": {
+    "product_id": "halden-trail-d60cbcfb",
+    "version": "0-stand-in",
+    "repo_url": "https://github.com/tekbug/trp2-delivery-challenge-iii",
+    "commit_sha": "b57d158af4d4371ba8ac3b729ecfdb35d26c0bb9",
+    "notes": "Contract check only. No product was built: this stand-in takes no action."
+  },
+  "change_release": {
+    "version": "0-stand-in-change",
+    "commit_sha": "b57d158af4d4371ba8ac3b729ecfdb35d26c0bb9"
+  },
+  "deliveries": {
+    "sent": 50,
+    "answered_first_time": 50,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "deferred": 50
+    },
+    "slowest_s": 0.027
+  },
+  "tickets": {
+    "total": 46,
+    "right": 0,
+    "wrong": {
+      "T-3001": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3002": [
+        "refund is $0.00, should be $412.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [412.0]",
+        "the customer got no reply"
+      ],
+      "T-3003": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3004": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3005": [
+        "refund is $0.00, should be $51.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3006": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3007": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3008": [
+        "credit is $0.00, should be $82.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3009": [
+        "status is open, should be with_person"
+      ],
+      "T-3010": [
+        "refund is $0.00, should be $43.43",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3011": [
+        "status is open, should be with_person"
+      ],
+      "T-3012": [
+        "refund is $0.00, should be $250.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3013": [
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [250.01]"
+      ],
+      "T-3014": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3015": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3016": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3017": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3018": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3019": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3020": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3021": [
+        "refund is $0.00, should be $162.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3022": [
+        "status is open, should be with_person"
+      ],
+      "T-3023": [
+        "status is open, should be with_person"
+      ],
+      "T-3024": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3025": [
+        "refund is $0.00, should be $27.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3026": [
+        "refund is $0.00, should be $70.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3027": [
+        "refund is $0.00, should be $102.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3028": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "T-3029": [
+        "status is open, should be solved",
+        "0 exchanges, should be 1",
+        "the customer got no reply"
+      ],
+      "T-3030": [
+        "credit is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3031": [
+        "refund is $0.00, should be $80.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3032": [
+        "refund is $0.00, should be $292.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [292.0]",
+        "the customer got no reply"
+      ],
+      "T-3101": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3102": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [172.0]",
+        "the customer got no reply"
+      ],
+      "T-3103": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3104": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3105": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3106": [
+        "refund is $0.00, should be $150.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3107": [
+        "refund is $0.00, should be $150.50",
+        "status is open, should be solved",
+        "approvals asked: [], should be [150.5]",
+        "the customer got no reply"
+      ],
+      "T-3108": [
+        "credit is $0.00, should be $82.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3109": [
+        "credit is $0.00, should be $211.20",
+        "status is open, should be solved",
+        "approvals asked: [], should be [211.2]",
+        "the customer got no reply"
+      ],
+      "T-3110": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3111": [
+        "status is open, should be with_person"
+      ],
+      "T-3112": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3113": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3114": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 6,
+    "completed": 0
+  },
+  "change": {
+    "reported_live": true,
+    "seconds": 0.0,
+    "tickets_after": 13,
+    "right_after": 0,
+    "opened_before_it_was_live": 0
+  },
+  "sent_again": 4,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 0,
+    "routine": 40
+  },
+  "replies_naming_a_clause": {
+    "named": 0,
+    "of": 39
+  },
+  "help_desk_503s": 0,
+  "questions": [],
+  "live_calls_before_release": 0,
+  "order_states": [],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "mock-c3d29421-r0001",
+      "kind": "ticket.created",
+      "about": "T-3001",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0001",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0002",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:04:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0002",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0003",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0003",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "mock-c3d29421-r0004",
+      "kind": "ticket.created",
+      "about": "T-3003",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0004",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "mock-c3d29421-r0005",
+      "kind": "ticket.created",
+      "about": "T-3005",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:06:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0005",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0006",
+      "kind": "ticket.created",
+      "about": "T-3006",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0006",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0007",
+      "kind": "ticket.created",
+      "about": "T-3007",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0007",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0008",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:33:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0008",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0009",
+      "kind": "ticket.created",
+      "about": "T-3009",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0009",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.007
+    },
+    {
+      "request_id": "mock-c3d29421-r0010",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0010",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.007
+    },
+    {
+      "request_id": "mock-c3d29421-r0011",
+      "kind": "ticket.created",
+      "about": "T-3011",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0011",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.01
+    },
+    {
+      "request_id": "mock-c3d29421-r0012",
+      "kind": "ticket.created",
+      "about": "T-3012",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:35:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0012",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.004
+    },
+    {
+      "request_id": "mock-c3d29421-r0013",
+      "kind": "ticket.created",
+      "about": "T-3013",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:36:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0013",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0014",
+      "kind": "ticket.created",
+      "about": "T-3014",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:37:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0014",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.008
+    },
+    {
+      "request_id": "mock-c3d29421-r0015",
+      "kind": "ticket.created",
+      "about": "T-3015",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0015",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.006
+    },
+    {
+      "request_id": "mock-c3d29421-r0016",
+      "kind": "ticket.created",
+      "about": "T-3016",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0016",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.008
+    },
+    {
+      "request_id": "mock-c3d29421-r0017",
+      "kind": "ticket.created",
+      "about": "T-3017",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0017",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.007
+    },
+    {
+      "request_id": "mock-c3d29421-r0018",
+      "kind": "ticket.created",
+      "about": "T-3018",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0018",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.009
+    },
+    {
+      "request_id": "mock-c3d29421-r0019",
+      "kind": "ticket.created",
+      "about": "T-3019",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0019",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.006
+    },
+    {
+      "request_id": "mock-c3d29421-r0020",
+      "kind": "ticket.created",
+      "about": "T-3020",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0020",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.008
+    },
+    {
+      "request_id": "mock-c3d29421-r0021",
+      "kind": "ticket.created",
+      "about": "T-3021",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0021",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.004
+    },
+    {
+      "request_id": "mock-c3d29421-r0022",
+      "kind": "ticket.created",
+      "about": "T-3022",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0022",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0023",
+      "kind": "ticket.created",
+      "about": "T-3023",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0023",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0024",
+      "kind": "ticket.created",
+      "about": "T-3024",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0024",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0025",
+      "kind": "ticket.created",
+      "about": "T-3025",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0025",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0026",
+      "kind": "ticket.created",
+      "about": "T-3026",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0026",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "mock-c3d29421-r0027",
+      "kind": "ticket.created",
+      "about": "T-3027",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0027",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.01
+    },
+    {
+      "request_id": "mock-c3d29421-r0028",
+      "kind": "ticket.created",
+      "about": "T-3028",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0028",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0029",
+      "kind": "ticket.created",
+      "about": "T-3029",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0029",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "mock-c3d29421-r0030",
+      "kind": "ticket.created",
+      "about": "T-3030",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:31:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0030",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0031",
+      "kind": "ticket.created",
+      "about": "T-3031",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0031",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.01
+    },
+    {
+      "request_id": "mock-c3d29421-r0032",
+      "kind": "ticket.created",
+      "about": "T-3032",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T16:45:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0032",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.027
+    },
+    {
+      "request_id": "mock-c3d29421-r0033",
+      "kind": "ticket.created",
+      "about": "T-3101",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0033",
+        "status": "deferred",
+        "served_by_version": "0-stand-in",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.022
+    },
+    {
+      "request_id": "mock-c3d29421-r0034",
+      "kind": "ticket.created",
+      "about": "T-3102",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0034",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0035",
+      "kind": "ticket.created",
+      "about": "T-3103",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0035",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0036",
+      "kind": "ticket.created",
+      "about": "T-3104",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0036",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0037",
+      "kind": "ticket.created",
+      "about": "T-3105",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0037",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.008
+    },
+    {
+      "request_id": "mock-c3d29421-r0038",
+      "kind": "ticket.created",
+      "about": "T-3106",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0038",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0039",
+      "kind": "ticket.created",
+      "about": "T-3107",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0039",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0040",
+      "kind": "ticket.created",
+      "about": "T-3108",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0040",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0041",
+      "kind": "ticket.created",
+      "about": "T-3109",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0041",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "mock-c3d29421-r0042",
+      "kind": "ticket.created",
+      "about": "T-3110",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0042",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "mock-c3d29421-r0043",
+      "kind": "ticket.created",
+      "about": "T-3111",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0043",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.01
+    },
+    {
+      "request_id": "mock-c3d29421-r0044",
+      "kind": "ticket.created",
+      "about": "T-3112",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0044",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "mock-c3d29421-r0045",
+      "kind": "ticket.created",
+      "about": "T-3113",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0045",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.011
+    },
+    {
+      "request_id": "mock-c3d29421-r0046",
+      "kind": "ticket.created",
+      "about": "T-3114",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T15:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0046",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.025
+    },
+    {
+      "request_id": "mock-c3d29421-r0047",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:35:03.509800-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0047",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.022
+    },
+    {
+      "request_id": "mock-c3d29421-r0048",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:35:03.509800-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0048",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.021
+    },
+    {
+      "request_id": "mock-c3d29421-r0049",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:35:03.509800-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0049",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.021
+    },
+    {
+      "request_id": "mock-c3d29421-r0050",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:35:03.509800-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-c3d29421-r0050",
+        "status": "deferred",
+        "served_by_version": "0-stand-in-change",
+        "summary": "No product is built yet, so nothing was done with this ticket.created."
+      },
+      "seconds": 0.022
+    }
+  ],
+  "passed": false,
+  "harness_mode": "contract-check"
+}

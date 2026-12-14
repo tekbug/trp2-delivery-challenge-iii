@@ -5,7 +5,7 @@
     python -m twin halden-trail                the whole shift, in 20 minutes like the real one
 
 The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. The full
-report goes to var/mock/<run>/report.json. Nothing here is a Sim Hours result.
+report and the harness's own trace are kept in traces/mock/<run>/. Nothing here is a Sim Hours result.
 """
 
 import argparse
@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import secrets
+import shutil
 import signal
 import socket
 import sys
@@ -91,8 +92,12 @@ async def main(args: argparse.Namespace) -> int:
             process.send_signal(signal.SIGINT)
             await process.wait()
     report["harness_mode"] = args.harness
-    (work / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
-    print(f"\nMOCK {args.scenario}: {'PASSED' if report['passed'] else 'NOT PASSED'}\n\n{summary(report)}\n\n{work / 'report.json'}")
+    kept = ROOT / "traces" / "mock" / work.name
+    kept.mkdir(parents=True)
+    (kept / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    for trace in (work / "traces").glob("*.jsonl"):
+        shutil.copy(trace, kept / f"harness-{trace.name}")
+    print(f"\nMOCK {args.scenario}: {'PASSED' if report['passed'] else 'NOT PASSED'}\n\n{summary(report)}\n\n{kept.relative_to(ROOT)}/")
     return 0 if report["passed"] else 1
 
 
