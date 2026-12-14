@@ -35,8 +35,8 @@ Each step ends in something we can run. A step starts only when the one above it
 | # | Step | Done when | By |
 | --- | --- | --- | --- |
 | 0 | Repo, research, E001 | Done on 14 Dec | Mon |
-| 1 | Front door with storage and background orders | Our tests pass, then the Sim Hours contract check passes | Tue midday |
-| 2 | Our copy of the Halden Trail world: services, people, approvals, repeats, 503s, the change order | It scores E1 to E10, and a deliberately wrong app fails | Tue evening |
+| 1 | Front door with storage and background orders | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (waits for the registration) | Tue midday |
+| 2 | Our copy of the Halden Trail world, with the tool names and fields recorded by step 1: services, people, approvals, repeats, 503s, the change order | It scores E1 to E10, and a deliberately wrong app fails | Tue evening |
 | 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic | E1 to E10 correct on our copy, no repeated payment | Wed morning |
 | 4 | Change while live | No delivery lost in the switch, and E1 and E3 follow the new policy | Wed midday |
 | 5 | Real Halden Trail runs, up to 3 | A run is marked, 3 hours before the deadline | Wed 20:00 |
@@ -67,7 +67,8 @@ it.
 
 ## What only the user can do
 
-1. Register the harness in Sim Hours under My agents, and put the secret in `.env`. Needed for step 1's contract check.
+1. Register the harness in Sim Hours under My agents, and put the secret in `.env`. Needed for step 1's contract check. The
+   order of steps is in the README.
 2. Create a GitHub App so product repositories are made under the harness's own name. Needed for step 3.
 3. Mark the run to submit.
 
@@ -78,5 +79,6 @@ it.
 | Building the change takes longer than the shift (Halden Trail's is about 20 minutes) | Keep rules in one small module, and time step 4 on our copy first |
 | Our copy of the world behaves differently from the real one | Treat run 1 as a test of the copy, and fix the copy before run 2 |
 | The Mac sleeps or the tunnel drops during a run | Keep it awake and plugged in; move to a fixed address for Friday |
+| A new tunnel name is looked up too early and stays unreachable (E002) | Wait a minute before giving the address to anyone |
 | Checks and app make the same mistake | Different models, and the ten solved examples as a fixed reference |
 | Little money left | Cap per order, recorded answers, the metered service |

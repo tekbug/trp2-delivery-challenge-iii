@@ -3,22 +3,51 @@
 TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for an app, asks the client's people what it needs
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
-**State on 14 December 2026:** planning. The only code is experiment E001. There is no harness to run yet.
+**State on 14 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
+switches versions without losing a delivery. It has not met Sim Hours yet. Discovery, builders, the examiner and the release gate
+do not exist, so it cannot build an app.
 
 | Where | What |
-|---|---|
+| --- | --- |
+| [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
+| [twin/](twin/) | Our stand-in for Sim Hours, for tests |
 | [planning/PLAN.md](planning/PLAN.md) | What we build, in what order, and the open decisions |
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
 
 `docs/` holds the course briefs and stays out of git. Keys go in `.env`; see `.env.example`.
 
-## Run the experiment
+## Set up and test
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python experiments/E001-front-door/probe.py
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+.venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
 ```
+
+## Connect it to Sim Hours
+
+1. Open the tunnel and leave it open. Its address lasts only as long as it runs.
+
+   ```bash
+   cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080
+   ```
+
+2. **Wait a minute before opening the address or giving it to anyone.** Looked up too early, it can stay unreachable (E002).
+3. In Sim Hours, under My agents, register a Harness (Factory contract v1) with that address followed by `/mcp`.
+4. Put the secret in `.env` as `SIMHOURS_REGISTRATION_SECRET`. Sim Hours shows it once.
+5. Start the harness. It can be stopped and started again while the tunnel stays open.
+
+   ```bash
+   caffeinate -is .venv/bin/python -m harness contract-check
+   ```
+
+6. Play the contract check. What the world offered is saved in `var/contact/`, without tokens.
+
+| Mode | What it does with an order |
+| --- | --- |
+| `contract-check` | Records the world's tools, then releases a stand-in that takes no action and answers `deferred`. Only for the contract check: on Halden Trail it would waste one of three runs |
+| `look` | Records the world's tools, then waits |
 
 ## Credits
 

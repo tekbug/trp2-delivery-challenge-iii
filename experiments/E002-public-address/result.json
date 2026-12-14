@@ -1,0 +1,21 @@
+{
+  "seconds until the new address answered": 0.7,
+  "unsigned call from outside": 401,
+  "describe, MCP 2026-07-28": "1",
+  "describe, MCP 2025-11-25": "1",
+  "submit_order seconds": 0.26,
+  "40 deliveries at once, answered": 40,
+  "their median and slowest seconds": [
+    0.32,
+    0.37
+  ],
+  "status while the harness is down": 502,
+  "seconds until the same address answered again": 0.2,
+  "order kept after a kill": true,
+  "first answer kept after a kill": true,
+  "version after the change": "0-stand-in-change",
+  "calls the world received": [
+    "mark_build_complete",
+    "report_change_live"
+  ]
+}

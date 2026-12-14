@@ -30,3 +30,36 @@ script now requires a real answer.
 
 **Not settled:** the 300-second limit on signature age is our guess, because the brief says only "fresh". A crash between
 claiming an id and storing its answer would leave a repeat waiting forever; the real front door needs a recovery rule.
+
+**Later the same day:** the front door in `harness/` has that recovery rule: a restart finishes what it had accepted. It also
+leaves the hostname check off, because every call is signed and the hostname changes with each tunnel.
+
+## E002: The harness behind a public https address
+
+**Question:** does the real harness process work through a public address, and does a restart keep the address and the order?
+
+Run on 14 December 2026 with `cloudflared` 2026.12.0, a quick tunnel and a throwaway secret. The caller, the world and the harness
+were all on this machine, with the calls going out and back through Cloudflare. Sim Hours was not involved. It ran twice with the
+same outcome; [result.json](E002-public-address/result.json) holds the second run.
+
+| Tested | Result |
+| --- | --- |
+| An unsigned call from outside | Refused with 401 |
+| Both MCP versions | Both work |
+| `submit_order` | Answered in 0.26 s |
+| 40 deliveries at once | All answered, the slowest in 0.37 s |
+| The harness killed and started again, tunnel left open | Same address, order and first answer kept, a change still goes live |
+
+**The finding that matters: never look up a new tunnel address at once.** The name reaches DNS servers unevenly. A lookup that
+came too early got "no such name", and this network then kept that answer.
+
+| First lookup | Result on this network |
+| --- | --- |
+| At once | Still unreachable 240 s later |
+| After 15 s | Worked, 3 times out of 3 |
+
+So open the tunnel, wait a minute, and only then open the address or give it to Sim Hours. Those lookups were done by hand and only
+these numbers were kept.
+
+**Not settled:** the stand-in answers at once, so this says nothing about slow deliveries. The caller was on the same machine, so
+the times will differ from Sim Hours' own.
