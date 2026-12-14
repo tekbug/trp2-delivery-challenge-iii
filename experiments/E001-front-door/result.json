@@ -1,0 +1,32 @@
+{
+  "client_auto": {
+    "protocol": "2026-07-28",
+    "ok": true
+  },
+  "client_legacy": {
+    "protocol": "2025-11-25",
+    "ok": true
+  },
+  "bare_dict_has_structured_content": false,
+  "retry_while_running": {
+    "side_effects": 1,
+    "same_answer": true
+  },
+  "control_naive": {
+    "side_effects": 2,
+    "same_answer": false
+  },
+  "status_codes": {
+    "good": 200,
+    "no_bearer": 401,
+    "no_signature": 401,
+    "wrong_secret": 401,
+    "changed_body": 401,
+    "stale_by_10_min": 401,
+    "public_host_listed": 200,
+    "public_host_not_listed": 421
+  },
+  "post_content_types": [
+    "application/json"
+  ]
+}
