@@ -3,23 +3,38 @@
 import asyncio
 import logging
 from collections import defaultdict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 
 from .contract import OrderState, Release
-from .store import Order, Store
+from .store import Caps, Order, StageWork, Store, secrets_of
 
 log = logging.getLogger("harness.orders")
 
 
 class OrderRun:
-    """What a pipeline may do to its order: say where it is, and put a release live."""
+    """What a pipeline may do to its order: say where it is, run a stage, and put a release live."""
 
-    def __init__(self, order: Order, store: Store):
+    def __init__(self, order: Order, store: Store, caps: Caps = Caps()):
         self.order = order
         self._store = store
+        self._caps = caps
 
     def at(self, state: OrderState, stage: str = "", note: str = "") -> None:
         self._store.set_order_state(self.order, state, stage, note)
+
+    @contextmanager
+    def stage(self, stage: str, *, harness: str, model: str, most_usd: float) -> Iterator[StageWork]:
+        """The only way to spend model money. It refuses to start when the stage could take the order over its cap."""
+        row = self._store.begin_stage(self.order, stage, harness, model, most_usd, self._caps)
+        work = StageWork()
+        try:
+            yield work
+        except BaseException as e:
+            work.outcome, work.note = "failed", work.note or type(e).__name__
+            raise
+        finally:
+            self._store.finish_stage(self.order, row, work)
 
     def go_live(self, release: Release, url: str) -> None:
         self._store.switch_live(self.order, release, url)
@@ -30,9 +45,10 @@ Pipeline = Callable[[OrderRun], Awaitable[None]]
 
 
 class OrderRunner:
-    def __init__(self, store: Store, pipeline: Pipeline):
+    def __init__(self, store: Store, pipeline: Pipeline, caps: Caps = Caps()):
         self.store = store
         self.pipeline = pipeline
+        self.caps = caps
         self._tasks: set[asyncio.Task[None]] = set()
         self._turn: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
@@ -53,7 +69,7 @@ class OrderRunner:
 
     async def _run(self, order: Order) -> None:
         async with self._turn[order.product_id]:
-            run = OrderRun(order, self.store)
+            run = OrderRun(order, self.store, self.caps)
             try:
                 await self.pipeline(run)
                 run.at("live", "done")
@@ -71,8 +87,6 @@ def causes(e: BaseException) -> list[str]:
 
 
 def without_secrets(text: str, order: Order) -> str:
-    secrets = [order.world.factory_token, order.world.app_token]
-    secrets += [v for k, v in (order.model_gateway or {}).items() if isinstance(v, str) and ("key" in k or "token" in k)]
-    for secret in filter(None, secrets):
+    for secret in filter(None, secrets_of(order)):
         text = text.replace(secret, "[hidden]")
     return text

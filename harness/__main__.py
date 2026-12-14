@@ -18,7 +18,7 @@ import uvicorn
 from .contact import contract_check, look, stand_in
 from .door import FrontDoor
 from .serve import serving
-from .store import Store
+from .store import Caps, Store
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -33,16 +33,29 @@ def read_env_file(path: Path) -> None:
             os.environ.setdefault(name.strip(), value.strip().strip("'\""))
 
 
+def dollars(name: str, default: float | None) -> float | None:
+    text = os.environ.get(name, "").strip()
+    if not text:
+        return default
+    value = float(text)
+    if not 0 < value < float("inf"):
+        sys.exit(f"{name} must be more than zero, not {text}")
+    return value
+
+
 async def serve(mode: str) -> None:
     secret = os.environ.get("SIMHOURS_REGISTRATION_SECRET", "")
     if not secret:
         sys.exit("SIMHOURS_REGISTRATION_SECRET is not set. Sim Hours shows it once, when you register the harness.")
     port = int(os.environ.get("PORT") or 8080)
     work = Path(os.environ.get("SIMHOURS_WORKDIR") or ROOT / "var")
-    store = Store(work / "harness.db")
+    # On our own machine traces are kept in git. In the sandbox everything goes to the folder it gives us.
+    traces = work / "traces" if os.environ.get("SIMHOURS_WORKDIR") else ROOT / "traces" / "live"
+    caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None))
+    store = Store(work / "harness.db", traces)
     async with serving(stand_in) as stand_in_url:
         pipeline = look(work / "contact") if mode == "look" else contract_check(work / "contact", stand_in_url)
-        door = FrontDoor(secret=secret, store=store, pipeline=pipeline)
+        door = FrontDoor(secret=secret, store=store, pipeline=pipeline, caps=caps)
         server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
                                                log_level="info"))
         async with door.working():

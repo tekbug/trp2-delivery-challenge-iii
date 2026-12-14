@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # tests/test_twin.py judges the mock, plants its own faults and takes minutes.
-TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py"]
+TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py"]
 
 BUGS = [
     ("bearer secret not checked", "harness/signature.py",
@@ -37,7 +37,7 @@ BUGS = [
     ("the stored answer is ignored", "harness/channel.py", 'if row["answer"]:', "if False:"),
     ("each caller starts its own work", "harness/channel.py", "if key not in self._working:", "if True:"),
     ("the deadline is ignored", "harness/channel.py", "timeout=self.answer_within_s)", "timeout=None)"),
-    ("the first answer can change", "harness/store.py", '" and answer is null", ', '"", '),
+    ("the first answer can change", "harness/store.py", ' and answer is null",', '",'),
     ("a failing product is not tried again", "harness/channel.py", "if time.monotonic() + pause > give_up_at:", "if True:"),
     ("unfinished deliveries forgotten on restart", "harness/door.py", "        self.channel.resume()\n", ""),
     ("the live version is read once", "harness/channel.py",
@@ -56,6 +56,16 @@ BUGS += [
     ("the stand-in is released as a product", "harness/contact.py", "Contract check only. No product was built: this", "This"),
     ("look does not wait", "harness/contact.py", "await asyncio.Event().wait()", "return"),
     ("a change is reported as a new build", "harness/contact.py", "            if is_change:\n", "            if False:\n"),
+]
+BUGS += [
+    ("an order may pass its cap", "harness/store.py", "if left is not None and most_usd > left:", "if False:"),
+    ("a stage that hides its cost is free", "harness/store.py", "coalesce(cost_usd, most_usd)", "coalesce(cost_usd, 0)"),
+    ("the run's budget is ignored", "harness/store.py", '("run", caps.run_usd, (order.run_id,))', '("run", None, (order.run_id,))'),
+    ("a failed stage is recorded as passed", "harness/orders.py", 'work.outcome, work.note = "failed", work.note or type(e).__name__', "pass"),
+    ("secrets written to the trace", "harness/trace.py", 'line = line.replace(secret, "[hidden]")', "pass"),
+    ("secrets forgotten after a restart", "harness/store.py", "            self.trace.hide(*secrets_of(self._order(row)))\n", "            pass\n"),
+    ("failed attempts left out of the trace", "harness/store.py", "        if error:\n", "        if False:\n"),
+    ("a client's name inside the harness", "harness/channel.py", "import asyncio\n", "import asyncio\nCLIENT = 'Halden Trail'\n"),
 ]
 # "Read once" needs a second edit, so that the fixed value is the one used.
 ALSO = {"the live version is read once": ("if live := self.store.live_release(product_id):", "if live := fixed:")}

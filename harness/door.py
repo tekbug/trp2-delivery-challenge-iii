@@ -16,7 +16,7 @@ from .channel import Channel
 from .contract import Delivered, Described, OrderKind, OrderStatus, Submitted, World
 from .orders import OrderRunner, Pipeline
 from .signature import SignatureGate
-from .store import Store
+from .store import Caps, Store
 
 
 @dataclass(frozen=True)
@@ -31,11 +31,11 @@ class Identity:
 
 class FrontDoor:
     def __init__(self, *, secret: str, store: Store, pipeline: Pipeline, identity: Identity = Identity(),
-                 channel: Channel | None = None):
+                 channel: Channel | None = None, caps: Caps = Caps()):
         self.store = store
         self.identity = identity
         self.channel = channel or Channel(store)
-        self.orders = OrderRunner(store, pipeline)
+        self.orders = OrderRunner(store, pipeline, caps)
         mcp = MCPServer("factory", version=__version__)
         for tool in (self.describe, self.submit_order, self.order_status, self.deliver):
             mcp.tool()(tool)

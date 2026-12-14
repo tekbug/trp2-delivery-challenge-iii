@@ -9,7 +9,7 @@ from starlette.routing import Route
 from harness.channel import Channel
 from harness.contract import Release
 from harness.door import FrontDoor
-from harness.store import Store
+from harness.store import Caps, Store
 from twin.caller import calling
 from harness.serve import serving
 
@@ -59,9 +59,9 @@ def releasing(url: str, version: str = "1"):
 
 
 @asynccontextmanager
-async def open_door(tmp_path, pipeline, **channel_options):
-    store = Store(tmp_path / "harness.db")
-    door = FrontDoor(secret=SECRET, store=store, pipeline=pipeline,
+async def open_door(tmp_path, pipeline, caps=Caps(), **channel_options):
+    store = Store(tmp_path / "harness.db", tmp_path / "traces")
+    door = FrontDoor(secret=SECRET, store=store, pipeline=pipeline, caps=caps,
                      channel=Channel(store, **{"first_pause_s": 0.02, "longest_pause_s": 0.1} | channel_options))
     async with serving(door.app) as url, door.working():
         door.url = f"{url}/mcp"
