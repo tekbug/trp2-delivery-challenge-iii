@@ -57,6 +57,9 @@ flowchart LR
    `deferred`, and the work goes on.
 7. The first answer is written once and never changes.
 
+**What every product must offer:** `POST /deliver` takes `{request_id, kind, virtual_now, payload}` and returns `{status, summary}`, where
+`status` is `handled`, `deferred` or `rejected`. The channel may send the same request again, so a repeat must be safe.
+
 ## One order, from request to live
 
 1. `submit_order` stores the order and answers at once. The work runs behind it.
