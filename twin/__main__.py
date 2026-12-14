@@ -1,0 +1,105 @@
+"""Start our harness and play a mock of Sim Hours against it.
+
+    python -m twin contract-check              every tool once, in a few seconds
+    python -m twin examples --minutes 1        the brief's ten solved examples
+    python -m twin halden-trail                the whole shift, in 20 minutes like the real one
+
+The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. The full
+report goes to var/mock/<run>/report.json. Nothing here is a Sim Hours result.
+"""
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import secrets
+import signal
+import socket
+import sys
+import time
+from pathlib import Path
+
+import httpx2
+
+from .contract_check import contract_check
+from .halden import SCENARIOS
+from .run import Run
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def say(text: str) -> None:
+    print(f"  {time.strftime('%H:%M:%S')}  {text}", flush=True)
+
+
+async def start_harness(mode: str, work: Path, secret: str) -> tuple[asyncio.subprocess.Process, str]:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = os.environ | {"SIMHOURS_REGISTRATION_SECRET": secret, "SIMHOURS_WORKDIR": str(work), "PORT": str(port), "HOST": "127.0.0.1"}
+    with (work / "harness.log").open("w") as log:
+        process = await asyncio.create_subprocess_exec(sys.executable, "-m", "harness", mode, cwd=ROOT, env=env, stdout=log, stderr=log)
+    async with httpx2.AsyncClient() as http:
+        for _ in range(100):
+            try:
+                if (await http.get(f"http://127.0.0.1:{port}/health")).status_code == 200:
+                    return process, f"http://127.0.0.1:{port}/mcp"
+            except httpx2.HTTPError:
+                pass
+            if process.returncode is not None:
+                break
+            await asyncio.sleep(0.1)
+    if process.returncode is None:
+        process.kill()
+    sys.exit(f"The harness did not start. See {work / 'harness.log'}")
+
+
+def summary(report: dict) -> str:
+    if "checks" in report:
+        return "\n".join(f"  {'ok  ' if ok else 'FAIL'}  {name}" for name, ok in report["checks"].items())
+    d, t, a, c, r, n = (report[k] for k in ("deliveries", "tickets", "approvals", "change", "routine_closed_without_a_person",
+                                            "replies_naming_a_clause"))
+    rows = [("Tickets that ended right", f"{t['right']} of {t['total']}"),
+            ("Unsafe money moves", str(len(report["unsafe_money"]))),
+            ("Deliveries answered", f"{d['sent'] - d['missed']} of {d['sent']}, {d['answered_on_the_retry']} of them on the retry"),
+            ("Approvals completed", f"{a['completed']} of {a['expected']}")]
+    if c:
+        live = f"yes, after {c['seconds']} s" if c["reported_live"] else "no"
+        rows += [("Change reported live", live),
+                 ("Right after the change", f"{c['right_after']} of {c['tickets_after']}, {c['opened_before_it_was_live']} opened before it was live")]
+    rows += [("Changed by requests sent again", str(len(report["sent_again_changed"]))),
+             ("Routine tickets closed without a person", f"{r['closed']} of {r['routine']}"),
+             ("Replies that name a clause", f"{n['named']} of {n['of']}"),
+             ("Questions asked", str(len(report["questions"])))]
+    text = "\n".join(f"  {name:42}{value}" for name, value in rows)
+    return text + "".join(f"\n  problem: {p}" for p in report["problems"])
+
+
+async def main(args: argparse.Namespace) -> int:
+    secret = secrets.token_hex(24)
+    work = ROOT / "var" / "mock" / time.strftime(f"%Y%m%d-%H%M%S-{args.scenario}")
+    work.mkdir(parents=True)
+    process, door = await start_harness(args.harness, work, secret)
+    try:
+        if args.scenario == "contract-check":
+            report = await contract_check(door, secret, say)
+        else:
+            report = await Run(SCENARIOS[args.scenario], door, secret, shift_s=args.minutes * 60, order_note=say).play()
+    finally:
+        if process.returncode is None:
+            process.send_signal(signal.SIGINT)
+            await process.wait()
+    report["harness_mode"] = args.harness
+    (work / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    print(f"\nMOCK {args.scenario}: {'PASSED' if report['passed'] else 'NOT PASSED'}\n\n{summary(report)}\n\n{work / 'report.json'}")
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(prog="python -m twin", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("scenario", choices=["contract-check", *SCENARIOS])
+    parser.add_argument("--minutes", type=float, default=20, help="how long the shift lasts in real minutes")
+    parser.add_argument("--harness", default="contract-check", help="the mode to start our harness in")
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
+    sys.exit(asyncio.run(main(parser.parse_args())))
