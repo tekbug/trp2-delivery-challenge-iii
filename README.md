@@ -8,13 +8,19 @@ switches versions without losing a delivery. It passes our own mock of the contr
 Week 2 is not open to our account yet. Discovery, builders, the examiner and the release gate
 do not exist, so it cannot build an app.
 
+It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
+the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page.
+
 | Where | What |
 | --- | --- |
 | [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
 | [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
-| [planning/PLAN.md](planning/PLAN.md) | What we build, in what order, and the open decisions |
+| [planning/](planning/) | `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `FAILURES` and `DISCOVERY` |
+| [traces/](traces/) | What happened in each run, one line per event |
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
+
+Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that could pass it does not start.
 
 `docs/` holds the course briefs and stays out of git. Keys go in `.env`; see `.env.example`.
 

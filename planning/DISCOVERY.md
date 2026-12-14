@@ -1,0 +1,41 @@
+# What we discovered
+
+New and surprising things only, newest first. Each has what we expected, what happened, and why it matters. The full runs are in
+[experiments/](../experiments/README.md). The stand-up slides and interview notes are taken from here, so add an entry the day it
+happens. ★ marks the ones worth telling people.
+
+## 14 December 2026
+
+**★ D9. An agent can fail and still say "success".** We expected a failed model call to end Pi with an error code. The model service
+refused the first call, Pi did nothing, and it exited with code 0. *So:* a stage is finished when its last message ended normally
+and its commit exists, never because the program ended well. (E004)
+
+**D8. Our router's spending limit does not stop spending.** At the limit it moves to a cheaper model and carries on. In Week 1 that
+was right, because the task should finish. As a $1 cap it is wrong. *So:* the cap is in the harness. (E004)
+
+**★ D7. 100% answered, 0% solved.** On our mock shift the harness answered all 50 deliveries in time and solved 0 of 46 tickets,
+because there is no app behind it. *So:* "everything answered" is never a result on its own. (E003)
+
+**★ D6. A new rule starts when the client says so, not when our software is ready.** The old version is still healthy after the
+change arrives, and it keeps giving yesterday's answer. *So:* tickets opened after a change order wait for the new version. (E003)
+
+**D5. Write "done" after the work, not before.** Our hand-written desk marked a ticket done first. After a crash, the retry would
+have reported success with nothing done. (E003)
+
+**★ D4. Our bug test said 28 of 28, and it was empty.** We plant bugs to see whether the tests catch them. Every copy was broken
+before any bug went in, so every bug looked caught. An unchanged copy now has to pass first. The honest score was 27 of 28, and it
+found a missing test. (`scripts/plant_bugs.py`)
+
+**D3. Tests that pass the first time prove little.** The first tests all passed. Planted bugs showed they caught 17 of 20.
+(Counted during the work. The output was not kept, which is why runs now leave a trace.)
+
+**★ D2. Asking too early can break an address for minutes.** We opened a new public address and looked it up at once. The network
+remembered "no such name" and it was still dead 240 seconds later. Waiting 15 seconds first worked 3 times out of 3. (E002)
+
+**D1. Our first "pass" compared nothing with nothing.** A check that two answers were equal passed because both were empty. *So:* a
+check must first show that there is something to compare. (E001)
+
+## The pattern
+
+D1, D3, D4, D7 and D9 are one lesson: **a green result can come from nothing having happened.** Before trusting a pass, make the
+same check fail on purpose.

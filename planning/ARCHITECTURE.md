@@ -1,0 +1,85 @@
+# Architecture: the parts and how they connect
+
+Updated 14 December 2026. Solid boxes exist and are tested. Dashed boxes are planned. Why it is this way is in
+[DESIGN.md](DESIGN.md).
+
+```mermaid
+flowchart LR
+  SH["Sim Hours<br/>(or our mock)"]
+  subgraph box["One container"]
+    GATE["Signature check<br/>signature.py"] --> DOOR["Front door<br/>door.py"]
+    DOOR --> RUN["Order runner<br/>orders.py"]
+    DOOR --> CH["Traffic channel<br/>channel.py"]
+    RUN --> PIPE["Stages: discover, plan,<br/>build, examine, gate"]
+    RUN --> DB[("Store and ledger<br/>store.py")]
+    CH --> DB
+    DB --> TR["Trace<br/>trace.py"]
+    CH --> V1["Product, version 1"]
+    CH -. after the switch .-> V2["Product, version 2"]
+    V1 --- PDB[("Product database")]
+    V2 --- PDB
+  end
+  SH -- "orders and deliveries" --> GATE
+  PIPE -- "factory token:<br/>people, practice services" --> SH
+  V1 -- "app token:<br/>live services" --> SH
+  PIPE --> GIT["Product repository<br/>and checks repository"]
+  classDef planned stroke-dasharray: 5 5
+  class PIPE,V1,V2,PDB,GIT planned
+```
+
+## The files
+
+| File | Its one job |
+| --- | --- |
+| `signature.py` | Refuse any call that is not signed by Sim Hours or is older than 5 minutes |
+| `door.py` | The four contract tools: `describe`, `submit_order`, `order_status`, `deliver` |
+| `orders.py` | Run each order in the background, one at a time per product. Restart it after a crash. The only way to spend model money |
+| `channel.py` | Pass a delivery to the live version, try again on failure, answer by 45 seconds |
+| `store.py` | What must survive a restart: orders, stages with their cost, releases, deliveries |
+| `trace.py` | Write down every event in order, with secrets hidden |
+| `world.py` | Talk to the client's world with one of the two tokens |
+| `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
+
+## One delivery, from Sim Hours and back
+
+1. Sim Hours calls `deliver` with a `request_id`. The signature is checked.
+2. The delivery is **stored** before anything else happens.
+3. If this `request_id` already has an answer, that answer goes back and nothing else happens.
+4. The channel reads which version is live and sends it the delivery. On a failure it waits, reads the live version **again** and
+   retries, for up to 15 minutes.
+5. The product acts on the client's services, using the app token and a key that stops a repeat from acting twice. *Planned.*
+6. Finished in time: the answer is `handled`, with the version that served it. Still working at 45 seconds: the answer is
+   `deferred`, and the work goes on.
+7. The first answer is written once and never changes.
+
+## One order, from request to live
+
+1. `submit_order` stores the order and answers at once. The work runs behind it.
+2. Stages run in order, each with money set aside from the order's $1. *The cap is built. The stages are not.*
+3. The gate releases a version only when the hidden checks pass. *Planned.*
+4. The new version starts beside the old one and is checked for health. *Planned.*
+5. One database transaction makes it live. The next delivery attempt reads the new version. Built.
+6. The harness reports to Sim Hours: `mark_build_complete` for a first build, `report_change_live` for a change.
+
+## Who may see what
+
+| | Factory token | App token | Hidden checks | Other orders |
+| --- | --- | --- | --- | --- |
+| Harness | yes | yes | yes | yes |
+| Builder agent | no | no | **no** | no |
+| Examiner agent | no | no | yes | no |
+| Product, once live | no | yes | no | no |
+
+*Planned.* Today there are no agents, so nothing enforces this yet. `twin/` and `traces/` hold the practice client's answers, so a
+builder must not be able to read them either.
+
+## Where the records go
+
+| Record | Where | In git |
+| --- | --- | --- |
+| How things are now | `var/harness.db` | No |
+| How they got there, one line per event | `traces/live/<product>.jsonl` for real runs, `traces/mock/<run>/` for our mock | Yes |
+| The score of a mock run | `traces/mock/<run>/report.json` | Yes |
+| In Sim Hours' sandbox | The folder it gives in `SIMHOURS_WORKDIR` | Only what we push |
+
+For Saturday, `ledger/`, `deliveries/` and `RELEASES.md` will be written by a script from the store.

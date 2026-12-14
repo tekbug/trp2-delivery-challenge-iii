@@ -1,0 +1,47 @@
+# Failures: what can go wrong, and what happens then
+
+Updated 14 December 2026. Handled means a test or an experiment shows it. Everything else is listed as open, with where it gets
+fixed. Open items that are still open on Saturday go into `CLAIMS.md`: a gap that grading finds and we did not write down caps
+every row at 3.
+
+## Handled
+
+| What goes wrong | What happens | Shown by |
+| --- | --- | --- |
+| A stranger calls the front door | Refused with 401 | `test_door.py` |
+| The same order or request comes twice | One order, one action, the same answer | `test_door.py`, `test_channel.py` |
+| The harness is killed in the middle | It finishes what it had accepted and keeps its first answers | `test_channel.py`, E002 |
+| The product is down or gives nonsense | Tried again with longer pauses, for 15 minutes | `test_channel.py` |
+| The product is slow | Answer `deferred` at 45 seconds, and finish the work | `test_channel.py` |
+| The version changes during a delivery | The next attempt goes to the new version | `test_channel.py` |
+| An order would cost more than $1 | The stage does not start, and the order says why | `test_records.py` |
+| A stage fails | Its record and cost are kept | `test_records.py` |
+| A secret appears in an error message | Hidden in notes and traces, also after a restart | `test_door.py`, `test_records.py` |
+
+## Open
+
+| # | What goes wrong | What it would cost us | Fixed in plan step |
+| --- | --- | --- | --- |
+| F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
+| F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
+| F3 | **A stage passes its own maximum while running** | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
+| F4 | **An agent fails but its program reports success** (E004) | An empty build treated as finished | 3 |
+| F5 | **The model service does not have a model in the router's list** (E004). The router does not try another one | The stage does nothing | 3 |
+| F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
+| F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
+| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1 | 3, then proved in 6 |
+| F9 | **Builder and examiner misread the same rule the same way** | A wrong app passes the gate | 6 |
+| F10 | **A customer's message gives the app orders** | Money moved against the rules | 3, with a check for it |
+| F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
+| F12 | **Nobody can stop a run halfway** | No kill switch, which the brief asks for | 3 |
+| F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
+| F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
+
+## How we think agents will fail
+
+Predictions, written before the first build, so that we can say later which were right.
+
+1. The builder gets a boundary wrong: day 30 or 31, exactly $250 or one cent more.
+2. The builder fits the solved examples instead of the rule, so a new case breaks it.
+3. Discovery stops too early. People answer only what they are asked, and the missed rule looks like a wrong decision later.
+4. The examiner writes checks for the rules that are easy to check, and leaves one without any.

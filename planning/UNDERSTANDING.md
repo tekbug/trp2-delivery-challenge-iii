@@ -1,0 +1,77 @@
+# What we are building, and how we know
+
+Updated 14 December 2026. Three kinds of statement, kept apart: what the course **asks**, what we **understood**, and what we
+**guess**. When a guess is settled, move it and say how.
+
+## In one paragraph
+
+A system that builds and runs small business apps for clients it has never met. An order comes in. The system asks the client's
+people what they know, writes the rules down, has AI agents build the app, releases it only when hidden checks pass, then passes
+live requests to it. When the client changes a rule, it ships a new version without stopping.
+
+**The product is that system, not a refund desk.** Halden Trail is a practice client. Friday's client is unknown, and the brief
+says it wants something "that the refund desk does not cover".
+
+## Asked, understood, done
+
+| The course asks | What we understood | Where it is |
+| --- | --- | --- |
+| A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, tested on our mock |
+| Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Not built |
+| A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | Not built |
+| Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Records and cap built. No stage exists yet |
+| Checks the builder cannot read, and a gate | The examiner is a different agent. Hiding is done by file permission, not by asking | Not built |
+| Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Built, except starting a product's process |
+| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost | The switch is built. Building the change is not |
+| Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap built. Kill switch not built |
+| To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |
+
+## A system, not a task
+
+| The same for every client | Different for each client |
+| --- | --- |
+| Front door, stored orders, traffic, the version switch | The mold: rules, reasons, defaults |
+| Discovery's way of asking | The answers |
+| Stages, ledger, cap, gate | The checks written from that mold |
+| The base every product starts from: retries, repeat protection, step record | The app's rules and which services it calls |
+
+**Proof so far:** a test fails if any name or term from the practice client appears in `harness/`
+([tests/test_records.py](../tests/test_records.py), `test_the_harness_knows_no_client`). Everything about Halden Trail is in
+`twin/halden.py` and the tests.
+
+**Where it is not general yet:**
+
+1. **The deadline.** We always answer within 45 seconds. The brief allows a scenario to set a deadline shorter than 60 seconds, and
+   then we could miss every slow delivery.
+2. **One practice client.** A system tried on one client is not shown to be a system. A second, invented client with no tickets and
+   no refunds comes before Friday (plan step 7).
+3. **Services.** Products must learn the client's services from the world's tool list, not from a list we wrote.
+
+## How Week 1's router fits
+
+**It does link, and the brief makes it optional:** each stage is routed to a coding agent and a model, and "Week 1's plugin can
+route models inside".
+
+| Level | Who decides | What it picks |
+| --- | --- | --- |
+| This week | Our harness | Which coding agent and which model setting runs each **stage** |
+| Week 1 | The router, inside Pi | Which model answers each **call** within that stage |
+
+We ran the real router in real Pi with a scripted model service ([E004](../experiments/README.md)). It plugs in unchanged, and
+three things need care: it is not a hard budget, it cannot recover when a model is missing, and Pi reports success after a
+failed call. [DESIGN.md](DESIGN.md) says where we use it.
+
+## What we guess, and why
+
+| Guess | Reason | How we will know |
+| --- | --- | --- |
+| Friday's app is again "rules, approvals and messages" in another trade | The contract, the approval events and the scoring are shared by every scenario. Public benchmarks of the same kind moved from [retail and airline to telecom and banking](https://github.com/sierra-research/tau2-bench) | Friday 09:00 |
+| Some work arrives as `schedule.<name>`, not from a customer | The brief lists that kind, and Friday's page promises "work that is not a customer message" | Friday's brief |
+| Saying an unclear point aloud gets more out of people than a broad question | In [34 recorded interviews](https://openportal.isti.cnr.it/data/2016/353983/2016_353983.postprint.pdf), naming an ambiguity often led people to say what they had left out. We read a summary, not the paper | Compare questions by what each one taught, in our conversation logs |
+| A rule counts from the moment the client sends the change | The brief scores "how soon after the change order decisions follow the new rule" | The first real run |
+| Requests sent again at the end carry the same ticket id | Nothing says so. We store both ids | The first real run |
+
+## Not known
+
+Which models the metered service offers, the sandbox's limits, the real deadline, and why Week 2 shows no scenario in our account.
+More in [research/factory-contract.md](../research/factory-contract.md).
