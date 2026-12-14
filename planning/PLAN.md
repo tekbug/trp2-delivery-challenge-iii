@@ -8,22 +8,12 @@ Written 14 December 2026, updated 15 December. Times are EAT.
 | Fri 18 Dec, 09:00 | The new client opens |
 | **Sat 19 Dec, 23:00** | Friday run, sandbox run, code |
 
+**What to do next is in [TRACKER.md](TRACKER.md).** This page is the whole week.
+
 **The other documents here:** [UNDERSTANDING.md](UNDERSTANDING.md) says what is asked and what we guess. [DESIGN.md](DESIGN.md) says what we
 chose and why. [ARCHITECTURE.md](ARCHITECTURE.md) shows the parts. [FAILURES.md](FAILURES.md) lists what can go wrong.
-[DISCOVERY.md](DISCOVERY.md) keeps what surprised us. [ROUTER.md](ROUTER.md) covers the model router. Each is updated in the same commit as the work that changes it.
-
-## Tuesday 15 December, in order
-
-| # | What | Why here |
-| --- | --- | --- |
-| 1 | **Done.** Working keys in `.env` (the user) | Nothing below can start without them |
-| 2 | **Done.** Small paid calls to the real models (E006) | They decided what the router needed |
-| 2b | **Done.** The router updated and tried on a small real build (E007, E008) | Asked for by the user on 15 December |
-| 3 | Stage runner: starts Pi, watches its cost, stops it at its share, judges it by its last message and its commit | F3, F4 and F12. Nothing paid runs without it |
-| 4 | Discovery and the mold, on our mock | The builder and the judge both need it |
-| 5 | The product base, then one build | The first real app |
-| 6 | Opus writes the checks from the conversation, and code runs them as the gate | No release without it |
-| 7 | One full shift on the mock | E1 to E10 right, nothing paid twice, under $1 |
+[DISCOVERY.md](DISCOVERY.md) keeps what surprised us. [ROUTER.md](ROUTER.md) covers the
+model router. Each is updated in the same commit as the work that changes it.
 
 ## Order of work
 
@@ -32,6 +22,7 @@ Each step ends in something we can run. A step starts only when the one above it
 | # | Step | Done when | By |
 | --- | --- | --- | --- |
 | 0 | Repo, research, E001 | Done on 14 Dec | Mon |
+| 0b | The model router, updated and tried on small real builds (E006 to E008) | Done on 15 Dec. Asked for by the user | Tue |
 | 1 | Front door with storage and background orders | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (our mock of it passes; the real one waits for Sim Hours to open) | Tue midday |
 | 2 | Our mock of Sim Hours: people, services, approvals, repeats, 503s, the change order, the scoring | Done on 14 Dec: a right desk passes, and 16 desks with one fault each fail | Mon |
 | 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Includes F3 to F6, F8, F10 and F12 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |

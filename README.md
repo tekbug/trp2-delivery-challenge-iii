@@ -9,13 +9,14 @@ Week 2 is not open to our account yet. The model router is ready and has made sm
 examiner, the release gate and the stages that join them do not exist, so the harness cannot build an app yet.
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
-the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page.
+the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page, and
+[planning/TRACKER.md](planning/TRACKER.md) says where we are and what comes next.
 
 | Where | What |
 | --- | --- |
-| [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
+| [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact, memory of the models |
 | [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
-| [planning/](planning/) | `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `ROUTER`, `FAILURES` and `DISCOVERY` |
+| [planning/](planning/) | `TRACKER`, `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `ROUTER`, `FAILURES` and `DISCOVERY` |
 | [router/](router/) | The model router for the build stage: which model answers each call, at what price, and when to stop. Explained in [planning/ROUTER.md](planning/ROUTER.md) |
 | [traces/](traces/) | What happened in each run, one line per event |
 | [research/](research/) | Notes from primary sources, each with its links |
