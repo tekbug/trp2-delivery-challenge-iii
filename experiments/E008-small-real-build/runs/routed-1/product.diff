@@ -1,0 +1,88 @@
+diff --git a/src/html.mjs b/src/html.mjs
+index 6cd9016..4a7714a 100644
+--- a/src/html.mjs
++++ b/src/html.mjs
+@@ -6,7 +6,7 @@ nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}th,td{text-ali
+ 
+ export const page = (title, body) => `<!doctype html>
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} · Tool library</title><style>${STYLE}</style></head>
+-<body><nav><a href="/">Home</a><a href="/tools">Tools</a></nav><main><h1>${esc(title)}</h1>
++<body><nav><a href="/">Home</a><a href="/tools">Tools</a><a href="/late">Late</a></nav><main><h1>${esc(title)}</h1>
+ ${body}
+ </main></body></html>`;
+ 
+diff --git a/src/pages/late.mjs b/src/pages/late.mjs
+new file mode 100644
+index 0000000..655e3d0
+--- /dev/null
++++ b/src/pages/late.mjs
+@@ -0,0 +1,24 @@
++import { esc, page, table } from "../html.mjs";
++
++export function late(store, { today }) {
++	const items = store.lateLoans(today);
++	if (items.length === 0) return page("Late", table([], [], "Nothing is late."));
++
++	const counts = new Map();
++	for (const item of items) counts.set(item.member.number, (counts.get(item.member.number) ?? 0) + 1);
++
++	const summary = `<p>${counts.size} ${counts.size === 1 ? "member has" : "members have"} late tools.</p>`;
++	const rows = items.map(({ member, tools, due, daysLate }) => {
++		const blocked = counts.get(member.number) >= 3 ? ` <span class="late">No more loans</span>` : "";
++		const names = tools.map((t) => t.name).join(", ");
++		return [
++			esc(member.number),
++			`${esc(member.name)}${blocked}`,
++			esc(names),
++			esc(due),
++			`<span class="late">${esc(daysLate)} ${daysLate === 1 ? "day" : "days"}</span>`,
++		];
++	});
++
++	return page("Late", `${summary}\n${table(["Number", "Member", "Tools", "Due", "Days late"], rows, "Nothing is late.")}`);
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index e0e57c7..9bafb93 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -2,10 +2,11 @@ import { createServer } from "node:http";
+ import { isDay, todayIs } from "./dates.mjs";
+ import { esc, page } from "./html.mjs";
+ import { home } from "./pages/home.mjs";
++import { late } from "./pages/late.mjs";
+ import { tools } from "./pages/tools.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const PAGES = { "/": home, "/tools": tools };
++const PAGES = { "/": home, "/tools": tools, "/late": late };
+ 
+ /** An address such as "/tools?today=2026-05-09" in, { status, html } out. */
+ export function handle(url, store = openStore()) {
+diff --git a/src/store.mjs b/src/store.mjs
+index e8dafa3..bc57bfc 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,4 +1,5 @@
+ import { readFileSync } from "node:fs";
++import { addDays, daysBetween } from "./dates.mjs";
+ 
+ const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+ 
+@@ -13,5 +14,17 @@ export function openStore(data = { members: read("members"), tools: read("tools"
+ 		tool: (number) => tool.get(number),
+ 		/** The tools that are out of the shed now. */
+ 		toolsOut: () => new Set(data.loans.filter((l) => !l.returned).flatMap((l) => l.tools)),
++		/** Unreturned loans that are past their due date on `today`, most overdue first. */
++		lateLoans: (today) =>
++			data.loans
++				.filter((l) => !l.returned)
++				.map((l) => {
++					const m = member.get(l.member);
++					const due = addDays(l.from, m.volunteer ? 28 : 14);
++					const daysLate = daysBetween(due, today);
++					return { member: m, tools: l.tools.map((n) => tool.get(n)), due, daysLate };
++				})
++				.filter((l) => l.daysLate > 0)
++				.sort((a, b) => b.daysLate - a.daysLate || a.member.number - b.member.number),
+ 	};
+ }

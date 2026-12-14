@@ -1,0 +1,47 @@
+{
+  "_comment": "USD per million tokens. Facts with a source and a date, not policy.",
+  "models": {
+    "openrouter/z-ai/glm-5.3:free": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null
+      },
+      "source": "OpenRouter model endpoints, read 2026-12-14: one provider, Decart."
+    },
+    "openrouter/z-ai/glm-5.3": {
+      "usd": {
+        "input": 1.4,
+        "output": 4.4,
+        "cacheRead": 0.26,
+        "cacheWrite": 1.4
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "note": "Lifetime unknown."
+      },
+      "source": "OpenRouter model endpoints, read 2026-12-14: provider Z.AI. Other providers of the same model cost from 0.07 to 2.10 for input."
+    },
+    "openrouter/google/gemini-4-neon": {
+      "usd": {
+        "input": 3,
+        "output": 15,
+        "cacheRead": 0.15,
+        "cacheWrite": 3
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "lost_on_effort_change": true,
+        "note": "Works without asking for it: 3,468 of 5,541 tokens were read from the cache on the second call (E006). Lifetime unknown. New tokens are priced as input."
+      },
+      "source": "OpenRouter model endpoints, read 2026-12-14: standard Google service."
+    }
+  }
+}

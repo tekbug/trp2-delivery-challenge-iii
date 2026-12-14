@@ -1,6 +1,6 @@
 # Failures: what can go wrong, and what happens then
 
-Updated 14 December 2026. Handled means a test or an experiment shows it. Everything else is listed as open, with where it gets
+Updated 15 December 2026. Handled means a test or an experiment shows it. Everything else is listed as open, with where it gets
 fixed. Open items that are still open on Saturday go into `CLAIMS.md`: a gap that grading finds and we did not write down caps
 every row at 3.
 
@@ -17,6 +17,10 @@ every row at 3.
 | An order would cost more than $1 | The stage does not start, and the order says why | `test_records.py` |
 | A stage fails | Its record and cost are kept | `test_records.py` |
 | A secret appears in an error message | Hidden in notes and traces, also after a restart | `test_door.py`, `test_records.py` |
+| A model is busy, slow or not offered (was F5) | Its backup takes over in the same session, and the next build knows | Router tests R1 to R3, E007 |
+| A routed build runs out of money | It stops before a call it cannot pay for | Router tests R5, E007 |
+| The judge is added to the builders | The router does not start | Router test R8 |
+| A build writes something false, or a client's data, into the memory of the models | Only well-formed facts come back, and they cannot loosen a rule | `test_memory.py`, router tests R2 |
 
 ## Open
 
@@ -24,21 +28,20 @@ every row at 3.
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
 | F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
-| F3 | **A stage passes its own maximum while running** | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
+| F3 | **A stage passes its own maximum while running.** Solved for the routed build (15 Dec), open for discovery and the judge | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
 | F4 | **An agent fails but its program reports success** (E004) | An empty build treated as finished | 3 |
-| F5 | **The model service does not have a model in the router's list** (E004). The router does not try another one. Certain to matter in Saturday's sandbox, which cannot reach OpenRouter | The stage does nothing | 3, then 9 |
+| F5 | **None of our models is offered in Saturday's sandbox.** The router replaces a missing model only from its own list | The stage does nothing | 9: fill the roles from the service's list |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
-| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1 | 3, then proved in 6 |
+| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1. In E008 the agent's container could reach the internet, so a real build must reach only the model gateway | 3, then proved in 6 |
 | F9 | **Builder and judge misread the same rule the same way** | A wrong app passes the gate | 3: the judge reads the conversation, not only the mold. Proved in 6 |
 | F10 | **A customer's message gives the app orders** | Money moved against the rules | 3, with a check for it |
 | F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
 | F12 | **Nobody can stop a run halfway** | No kill switch, which the brief asks for | 3 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
-| F15 | **The model keys do not work.** Both keys in Week 1's `.env` were refused on 14 December, and this repo has none | No build at all | Before 3. Only the user can fix it |
-| F16 | **Neon's prompts are not cached** (E005) | A build costs four times as much and does not fit in $1 | First thing in 3 |
-| F17 | **Neon refuses a conversation GLM started.** Google's models can ask for their own hidden reasoning back with each tool call, and GLM's calls have none | The build dies at the switch from GLM to Neon | First thing in 3 |
+| F15 | **Neon is down.** It is the only model allowed to write, so it has no backup | The build fails after four retries, and the order must be tried again | 3: the stage runner starts the stage again |
+| F16 | **A first app costs more than $0.50 to build.** One small page cost $0.12 to $0.15 (E008) | The build stops unfinished | 3: the base does the hard parts, then measure |
 
 ## How we think agents will fail
 

@@ -1,0 +1,7 @@
+{"at":1797283544229,"model":"openrouter/z-ai/glm-5.3:free","why":"busy","s":0.8}
+{"at":1797283547722,"model":"openrouter/z-ai/glm-5.3","could":0,"cached":1024,"s":2.5}
+{"at":1797283550438,"model":"openrouter/z-ai/glm-5.3","could":1552,"cached":1536,"s":2.7}
+{"at":1797283555439,"model":"openrouter/z-ai/glm-5.3","could":1581,"cached":1536,"s":5}
+{"at":1797283557838,"model":"openrouter/z-ai/glm-5.3","could":2097,"cached":2048,"s":2.4}
+{"at":1797283563053,"model":"openrouter/google/gemini-4-neon","could":0,"cached":0,"s":5.2}
+{"at":1797283624131,"model":"openrouter/google/gemini-4-neon","could":5473,"cached":3424,"s":60.9}

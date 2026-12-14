@@ -1,0 +1,317 @@
+{
+  "everything works": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [],
+    "refused": [
+      "glm-5.3:free write"
+    ],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      9400,
+      18197,
+      18305,
+      18390,
+      18484
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0.065456,
+    "cost_pi_usd": 0.065456,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "free GLM is busy, first task": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 429",
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [
+      "RETRY-BACKUP"
+    ],
+    "refused": [
+      "glm-5.3 write"
+    ],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      603,
+      9400,
+      18197,
+      18305,
+      18390,
+      18483
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0.09485,
+    "cost_pi_usd": 0.09485,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "free GLM is busy, second task with the same memory": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [],
+    "refused": [
+      "glm-5.3 write"
+    ],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      9400,
+      18197,
+      18305,
+      18390,
+      18484
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0.094853,
+    "cost_pi_usd": 0.094853,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "free GLM does not exist": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 404",
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "glm-5.3 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [
+      "RETRY-BACKUP"
+    ],
+    "refused": [
+      "glm-5.3 write"
+    ],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      603,
+      9400,
+      18197,
+      18305,
+      18390,
+      18484
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0.094853,
+    "cost_pi_usd": 0.094853,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "both GLMs are down": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 429",
+      "glm-5.3 503",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [
+      "RETRY-BACKUP",
+      "RETRY-UP-TIER"
+    ],
+    "refused": [],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      603,
+      603,
+      9400,
+      18197,
+      18282,
+      18375
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0.069597,
+    "cost_pi_usd": 0.069597,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  },
+  "Neon is down": {
+    "product_tests": "failed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "gemini-4-neon 503",
+      "gemini-4-neon 503",
+      "gemini-4-neon 503",
+      "gemini-4-neon 503",
+      "gemini-4-neon 503"
+    ],
+    "rules": [
+      "RETRY-SAME-MODEL",
+      "RETRY-SAME-MODEL",
+      "RETRY-SAME-MODEL",
+      "RETRY-SAME-MODEL"
+    ],
+    "refused": [
+      "glm-5.3:free write"
+    ],
+    "stopped": [],
+    "compactions": [],
+    "prompt_sizes": [
+      603,
+      9400,
+      18197,
+      18305,
+      18305,
+      18305,
+      18305,
+      18305
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0,
+    "cost_pi_usd": 0,
+    "last_message": {
+      "stopReason": "error",
+      "errorMessage": "503 {\"code\":503}"
+    },
+    "stderr": ""
+  },
+  "only 3 cents left of the order": {
+    "product_tests": "failed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200"
+    ],
+    "rules": [],
+    "refused": [
+      "glm-5.3:free write"
+    ],
+    "stopped": [
+      {
+        "by": "LIMIT-COST-CEILING",
+        "spent_usd": 0,
+        "prompt_usd": 0.081285,
+        "ceiling_usd": 0.03
+      }
+    ],
+    "compactions": [
+      {
+        "tokens_before": 27127,
+        "written_by": "router",
+        "usd": 0
+      }
+    ],
+    "prompt_sizes": [
+      603,
+      9400,
+      18197,
+      26995
+    ],
+    "after_compaction_the_model_sees": null,
+    "cost_router_usd": 0,
+    "cost_pi_usd": 0,
+    "last_message": {
+      "stopReason": "error",
+      "errorMessage": "out of budget: LIMIT-COST-CEILING, $0.0000 spent of $0.03; after the next prompt, what is left buys less than 4000 tokens of reply"
+    },
+    "stderr": ""
+  },
+  "a long conversation, shortened at 40,000 tokens": {
+    "product_tests": "passed",
+    "pi_exit": 0,
+    "asked": [
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "glm-5.3:free 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200",
+      "gemini-4-neon 200"
+    ],
+    "rules": [],
+    "refused": [],
+    "stopped": [],
+    "compactions": [
+      {
+        "tokens_before": 44452,
+        "written_by": "router",
+        "usd": 0
+      }
+    ],
+    "prompt_sizes": [
+      603,
+      9400,
+      18197,
+      26995,
+      35792,
+      9540,
+      18337,
+      27134,
+      35931,
+      36016,
+      36111
+    ],
+    "after_compaction_the_model_sees": "[{\"type\":\"text\",\"text\":\"The conversation history before this point was compacted into the following summary:\\n\\n<summary>\\nMake add() return the sum, then run the tests.\\n\\n---\\nWork on this task has already started in this workspace. What has been done so far:\\n- Files read: /work/rules0.txt, /work/rules1.txt, /work/rules2.txt, /work/rules3.txt, /work/rules4.txt\\n- Said along the way:\\n  - Step 1: the stock rules say items are kept 30 days.\\n  - Step 2: the stock rules say items are kept 30 days.\\n  - Step 3: the stock rules say items are kept 30 days.\\n  - Step 4: the stock rules say items are kept 30 days.\\n</summary>\"}]",
+    "cost_router_usd": 0.136377,
+    "cost_pi_usd": 0.136377,
+    "last_message": {
+      "stopReason": "stop",
+      "errorMessage": null
+    },
+    "stderr": ""
+  }
+}

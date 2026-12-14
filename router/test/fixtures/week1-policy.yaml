@@ -1,0 +1,149 @@
+# Copperline model routing policy
+#
+# Who reads this: anyone at Copperline. Who enforces it: the copperline-router Pi plugin.
+# The decision engine only gives advice. This file decides. Every rule has an ID, and each
+# decision record names the rules that fired, so any decision can be traced back to a line here.
+#
+# v1.0.0 is frozen: the rules of v0.8.0, unchanged, set after tuning and before the first held-out run of Best.
+# v0.8.0 ends exploring after 5 turns, not 8: in all three tuning tasks the cheap model had read every file that
+# was later edited by its fifth turn, and the later turns only made the prompt larger (EXPERIMENTS.md, E7).
+# v0.7.0 lets a verified task step down mid-run once the cache is cold (HOLD-MID-TOOL-SEQUENCE used to block
+# every step down in a run with one prompt; EXPERIMENTS.md, E7).
+# v0.6.0 goes back to the interim's models: Flint (free), Haiku 5.5, and Opus 5.5 as the strongest. It also
+# brings back the interim's two limits, $2 a task and 60 seconds a call, now enforced by the code
+# (LIMIT-COST-CEILING, UP-SLOW-CALLS).
+# v0.5.0 added level-2 routing: SUBTASK-EARLY-STOP hands the task to the strongest model in a fresh
+# context with a written spec. v0.4.0 made every hold one-way (it never blocks a move to a stronger model).
+# A floor that no allowed model can meet is recorded as unmet (FLOOR-UNMET) rather than silently ignored.
+#
+# The idea in one paragraph: when the router changes model, the new model does not see the old
+# model's reasoning. It sees the task, the commands that were run and their output, and whatever
+# the old model wrote out in plain text. So a cheap model reads the code, and the strongest model
+# makes every change and works out every failure. When the strongest model needs more help, it
+# thinks harder rather than handing over, because that keeps everything it has seen.
+
+version: 1.0.0
+effective: 2026-12-12
+
+# The only models the router may use. Tier 0 is the cheapest; higher tiers are stronger and dearer.
+models:
+  - id: openrouter/recursive/flint-v1.1:free
+    tier: 0
+    note: Flint 1.1 through OpenRouter's free tier. No charge; 1,000 free requests a day. Configuration B's model.
+  - id: anthropic/claude-haiku-5-5
+    tier: 1
+    note: Claude Haiku 5.5. $0.10 per million input tokens, $0.01 read from cache, $0.125 written to it, $0.50 output; five times that when the prompt is over 100,000 tokens.
+  - id: anthropic/claude-opus-5-5
+    tier: 2
+    note: Claude Opus 5.5. $4 per million input tokens, $0.20 read from cache, $5 written to it, $20 output. Configuration A's model.
+
+# What `/route off` pins the session to: the strongest model, so switching routing off never lowers quality.
+when_routing_is_off: anthropic/claude-opus-5-5
+
+# What a task may cost and how long a call may take. The ceiling is far above a normal task, so it only
+# stops a runaway one. Floors for sensitive paths still hold when it is reached; the work continues on a
+# cheaper model. Calls slower than the target count toward UP-SLOW-CALLS.
+limits:
+  cost_ceiling_per_task_usd: 2
+  latency_target_per_call_s: 60
+  rules:
+    - id: LIMIT-COST-CEILING
+      why: The next call would take the task past the ceiling, so it runs on the cheapest model the sensitive-path floors allow.
+
+# Minimum tier for sensitive code and for sensitive work, whatever the engine suggests and whatever
+# the task text says.
+floors:
+  - id: FLOOR-PAYMENTS
+    paths: ["payments/**", "**/payments/**"]
+    min_tier: strongest
+    why: Code that moves money is handled by the strongest model.
+  - id: FLOOR-AUTH
+    paths: ["auth/**", "**/auth/**"]
+    min_tier: strongest
+    why: Authentication and authorisation code is handled by the strongest model.
+  - id: FLOOR-WORK-PHASE
+    phase: working
+    min_tier: strongest
+    why: >-
+      From the first change or test run until the tests pass after a change, the strongest model
+      makes every call. Whoever plans the fix should write it: a model that takes over does not
+      see the reasoning of the model before it.
+
+# When to move to a stronger model.
+step_up:
+  - id: UP-EXPLORED-ENOUGH
+    when: { exploring_turns: 5 }
+    to_tier: strongest
+    why: Five turns of reading without a change or a test run. The strongest model takes over before the first change, while the prompt it must write to its cache is still small.
+  - id: UP-FAILING-TESTS
+    when: { failing_test_runs_in_a_row: 2 }
+    by_tiers: 1
+    why: The same tests failed twice in a row.
+  - id: UP-FAILED-COMMANDS
+    when: { failed_commands_in_a_row: 3 }
+    by_tiers: 1
+    why: Three tool calls in a row failed (commands, and reads or edits that returned an error).
+  - id: UP-NO-PROGRESS
+    when: { turns_without_progress: 5 }
+    by_tiers: 1
+    why: Five turns without a passing test or a successful edit (bash edits count), counted from the first edit or test run, so reading the code first is not a lack of progress.
+  - id: UP-SAME-REGION
+    when: { edits_to_same_region: 3 }
+    by_tiers: 1
+    why: The same part of a file was edited three times.
+  - id: UP-SLOW-CALLS
+    when: { slow_calls_in_a_row: 2 }
+    by_tiers: 1
+    trouble: false          # slow is not stuck: it moves the work but never raises effort
+    why: Two calls in a row took longer than the latency target, so the next tier takes over.
+
+# How hard the model thinks. Changing effort on the strongest model keeps its cache and its earlier
+# reasoning; changing model loses both. Measured on Haiku 5.5, which takes the same per-message
+# effort marker as Opus 5.5 in Pi 1.8: eval/smoke/observations/haiku_effort.
+effort:
+  default: session          # the level Pi was started with, the same as configuration A
+  on_step_up_at_strongest: high
+  rules:
+    - id: UP-EFFORT
+      why: A step-up rule fired but the model is already the strongest allowed, so it thinks harder instead.
+    - id: DOWN-EFFORT
+      why: No step-up rule fires any more, so effort goes back to the default.
+
+# When to move back to a cheaper model. Only at a cold moment, so the move costs no cache, and never
+# while a change is untested (FLOOR-WORK-PHASE holds the strongest model until then).
+step_down:
+  - id: DOWN-GREEN-AND-COLD
+    when: { green_turns_in_a_row: 3, cache: cold }
+    by_tiers: 1
+    why: Three good turns in a row and the cache is cold anyway.
+
+# When not to switch at all. Every hold is one-way: it can keep the current model instead of moving to a
+# cheaper one, but it never blocks a move to a stronger model, whoever advised it (engine or rule), and
+# never holds a model below a floor. A missed step up costs far more than an unneeded one.
+no_switch:
+  - id: HOLD-NO-PAYBACK
+    why: Stay when the cache is warm and the cheaper model would not win back the cost of rebuilding it before the task ends.
+  - id: HOLD-MID-TOOL-SEQUENCE
+    when: { cache: warm }
+    why: Do not move down between a tool call and its follow-up while the cache is warm. Once it is cold there is no cache left to protect.
+  - id: HOLD-MIN-DWELL
+    min_turns_between_switches: 3
+    why: At least three turns on a model before switching again, so the router cannot flip back and forth.
+  - id: HOLD-MAX-SWITCHES
+    max_switches_per_task: 4
+    why: At most four switches in one task.
+
+# Level 2: sub-tasks. A sub-task runs in a fresh Pi process with a written spec (the task, verbatim,
+# and what has been done in the workspace), never this session's history. Its usage is recorded.
+subtasks:
+  - id: SUBTASK-EARLY-STOP
+    trigger: early_stop
+    unless_phase: [verified]
+    to_tier: strongest
+    effort: session
+    max_per_task: 1
+    why: >-
+      A cheaper model ended its turn (no tool call, or cut off at its output limit) before the work was
+      verified. Otherwise a cheap model that answers in prose on its first call ends the whole task. The
+      strongest model takes the task over in a fresh context, from the spec, at the session's effort. The
+      router adds nothing to this session.

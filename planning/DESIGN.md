@@ -1,6 +1,6 @@
 # Design: what we chose, and why
 
-Updated 14 December 2026. This is the reasoning. [ARCHITECTURE.md](ARCHITECTURE.md) has the parts and [PLAN.md](PLAN.md) the order
+Updated 15 December 2026. This is the reasoning. [ARCHITECTURE.md](ARCHITECTURE.md) has the parts and [PLAN.md](PLAN.md) the order
 of work. The one- or two-page `DESIGN.md` we hand in is written from this on Saturday. **Built** and **planned** are marked,
 because most of this does not exist yet.
 
@@ -29,16 +29,17 @@ actions. Code can be checked before release.
 
 ## Models and routing
 
-Set by the user on 14 December 2026: **three models from three makers.**
+Set by the user on 14 and 15 December 2026: **three models from three makers.**
 
 | Role | Model | Price per million tokens, in and out | Reached through |
 | --- | --- | --- | --- |
-| Weaker: reads | GLM 5.3 (`z-ai/glm-5.3`) | $1.40 and $4.40 | OpenRouter, pinned to Z.AI |
+| Weaker: reads | GLM 5.3, free (`z-ai/glm-5.3:free`) | $0 | OpenRouter, one shared provider |
+| Its backup | GLM 5.3, paid (`z-ai/glm-5.3`) | $1.40 and $4.40 | OpenRouter, pinned to Z.AI |
 | Stronger: writes and debugs | Gemini 4 Neon (`google/gemini-4-neon`) | $3 and $15 | OpenRouter |
 | Judge: never builds | Claude Opus 5.5 | $4 and $20 | Anthropic, with a key the builder never gets |
 
-Two levels choose between them. Our harness picks who runs each **stage**. Inside the build stage, Week 1's router picks GLM or Neon
-for each **call**.
+Two levels choose between them. Our harness picks who runs each **stage**. Inside the build stage, the router picks GLM or Neon for
+each **call**. It is Week 1's router with nine changes, listed in [ROUTER.md](ROUTER.md).
 
 | Stage | Who | Share of the $1 | Why |
 | --- | --- | --- | --- |
@@ -48,23 +49,24 @@ for each **call**.
 | Kept back | | $0.05 | |
 | Read one live message | GLM first | Not part of an order | One small call per delivery. Measured on our mock's 46 tickets, and Neon takes over if GLM misreads |
 
-The shares and the two unassigned stages (discovery, live messages) are our proposal. The first real build replaces the guesses.
+The shares and the two unassigned stages (discovery, live messages) are our proposal. The first whole app replaces the guesses.
 
-**The settings are files, not code:** [routing/policy.yaml](../routing/policy.yaml) (Week 1's rules with the new models, not yet tuned),
-[routing/prices.json](../routing/prices.json) and [routing/models.json](../routing/models.json). The router's code in
-`delivery-challenge-ii` stays as it was graded. Tested offline in E005.
+**The settings are files, not code:** [policy.yaml](../router/policy.yaml) (the rules), [prices.json](../router/prices.json),
+[models.json](../router/models.json) and [settings.json](../router/settings.json) (how Pi reaches and uses the models).
 
-**Two settings matter more than they look:**
+**Four choices matter more than they look:**
 
-- **GLM is pinned to one provider.** 50 offers of "GLM 5.3" cost from $0.07 to $2.10 for the same input, many of them shrunk to 4 bits.
-  Unpinned, both the price and the quality could change between calls. We chose its maker's own service: one price, 8 bits.
-  On Week 1's usage, even that price is under two cents a build.
-- **Neon is asked to cache.** Pi does not ask by default. With Week 1's token counts, a build costs about $0.14 if caching works and
-  $0.56 if it does not. Nobody has seen it work yet.
+- **The free model has a backup.** It refused all 31 calls on the night we tried it (E006). Paid GLM takes over at about a cent a
+  build, not Neon.
+- **Paid GLM is pinned to one provider.** 50 offers of "GLM 5.3" cost from $0.07 to $2.10 for the same input, many of them shrunk to 4
+  bits. Unpinned, both the price and the quality could change between calls.
+- **A build starts at low effort.** At medium, Neon's thinking was 41% and 66% of the cost of two builds, and neither finished under
+  $0.25 (E008).
+- **The agent never holds a key.** In Week 1 an agent printed its own keys. In E008 a small gateway outside the container held the key,
+  allowed only our models and stopped at a limit. The stage runner will work the same way.
 
-**What Week 1's numbers do not tell us.** They were measured on Flint, Haiku and Opus fixing bugs in existing projects. New models and
-new work, so "the router saves 29%" does not carry over. We run one build routed and one on Neon alone, and record both. That
-measured change is also what the Routing row asks for.
+**Does routing pay on new work?** A first sign says yes. One small page cost $0.137 routed and $0.213 on Neon alone, with the same 11
+hidden checks passed every time (E008). That is two runs each, on one easy task.
 
 **In Saturday's sandbox** there is no OpenRouter, only Sim Hours' own model service. So the harness reads which models that service
 offers and fills the three roles from its list. The rule that stays: the judge is never one of the builders.
@@ -75,8 +77,8 @@ A stage says the most it could cost **before it starts**. That amount is set asi
 order over $1. A stage that never reports its cost is counted at its maximum. Built: `OrderRun.stage` in
 [orders.py](../harness/orders.py) and `begin_stage` in [store.py](../harness/store.py).
 
-**The half that is missing:** nothing stops a stage that is already running and goes past its own maximum. That comes with the
-first real stage, which watches Pi's reported cost and stops it.
+**Inside the build stage** the router keeps the limit itself: no reply may be longer than the money left can pay for, and it stops when
+too little is left. **Still missing:** the same for discovery and the judge, which do not use the router.
 
-**Is $1 enough?** It depends on Neon's caching. With it, the build's $0.50 buys about three pieces of work the size of a Week 1 fix.
-Without it, it does not buy one. Either way the base must do the hard parts, so that agents write only the client's rules.
+**Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app we do not know yet. The base must do the hard parts,
+so that agents write only the client's rules.

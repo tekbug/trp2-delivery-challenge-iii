@@ -7,6 +7,8 @@ What happened in each run, kept so that any number or claim can be followed back
 | `live/<product>.jsonl` | Runs against the real Sim Hours |
 | `mock/<run>/` | Runs against our own mock: the harness's trace, and `report.json` with the score. **Not Sim Hours results** |
 
+The builds of E008 keep their traces beside their results, in `experiments/E008-small-real-build/runs/<build>/`.
+
 Tokens and keys are replaced with `[hidden]` before a line is written. To read one:
 
 ```bash

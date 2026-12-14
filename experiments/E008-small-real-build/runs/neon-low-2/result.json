@@ -1,0 +1,32 @@
+{
+  "arm": "neon-low",
+  "limit_usd": 0.25,
+  "at": "2026-12-15 00:34 EAT",
+  "usd": 0.211776,
+  "seconds": 107,
+  "hidden_checks": {
+    "passed": 11,
+    "of": 11,
+    "failed": [],
+    "own_tests": {
+      "pass": 11,
+      "fail": 0
+    }
+  },
+  "usd_by_the_router": 0.211776,
+  "by_model": {
+    "google/gemini-4-neon": {
+      "calls": 12,
+      "refused": 0,
+      "prompt": 83908,
+      "cached": 48838,
+      "output": 6616,
+      "usd": 0.211776
+    }
+  },
+  "events": [],
+  "pi_exit": 0,
+  "last_stop": "stop",
+  "last_error": "",
+  "stderr": ""
+}

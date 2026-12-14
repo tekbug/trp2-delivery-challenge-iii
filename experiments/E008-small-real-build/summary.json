@@ -1,0 +1,69 @@
+{
+  "builds": {
+    "neon-1": {
+      "arm": "neon",
+      "usd": 0.281938,
+      "finished": false,
+      "seconds": 134,
+      "hidden_checks": "11 of 11",
+      "own_tests": 11,
+      "neon_thinking_tokens": 7628,
+      "share_of_cost_spent_on_neon_thinking": 0.41
+    },
+    "neon-low-1": {
+      "arm": "neon-low",
+      "usd": 0.213388,
+      "finished": true,
+      "seconds": 96,
+      "hidden_checks": "11 of 11",
+      "own_tests": 8,
+      "neon_thinking_tokens": 2301,
+      "share_of_cost_spent_on_neon_thinking": 0.16
+    },
+    "neon-low-2": {
+      "arm": "neon-low",
+      "usd": 0.211776,
+      "finished": true,
+      "seconds": 107,
+      "hidden_checks": "11 of 11",
+      "own_tests": 11,
+      "neon_thinking_tokens": 3242,
+      "share_of_cost_spent_on_neon_thinking": 0.23
+    },
+    "routed-1": {
+      "arm": "routed",
+      "usd": 0.130361,
+      "finished": false,
+      "seconds": 82,
+      "hidden_checks": "11 of 11",
+      "own_tests": 4,
+      "neon_thinking_tokens": 5718,
+      "share_of_cost_spent_on_neon_thinking": 0.66
+    },
+    "routed-low-1": {
+      "arm": "routed-low",
+      "usd": 0.148849,
+      "finished": true,
+      "seconds": 74,
+      "hidden_checks": "11 of 11",
+      "own_tests": 7,
+      "neon_thinking_tokens": 0,
+      "share_of_cost_spent_on_neon_thinking": 0.0
+    },
+    "routed-low-2": {
+      "arm": "routed-low",
+      "usd": 0.124465,
+      "finished": true,
+      "seconds": 86,
+      "hidden_checks": "11 of 11",
+      "own_tests": 8,
+      "neon_thinking_tokens": 1212,
+      "share_of_cost_spent_on_neon_thinking": 0.15
+    }
+  },
+  "average_usd_of_finished_builds": {
+    "routed-low": 0.1367,
+    "neon-low": 0.2126
+  },
+  "routed_costs_less_by": 0.36
+}

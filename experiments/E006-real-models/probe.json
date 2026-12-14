@@ -1,0 +1,143 @@
+{
+ "run_at": "2026-12-15 00:08 EAT",
+ "free GLM, one at a time": [
+  {
+   "status": 429,
+   "seconds": 2.0,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.5,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 0.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 0.7,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.5,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 0.7,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  }
+ ],
+ "free GLM, 8 at once": [
+  {
+   "status": 429,
+   "seconds": 0.9,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 0.9,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  },
+  {
+   "status": 429,
+   "seconds": 1.8,
+   "provider": null,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"provider_error_code\": \"overloaded\", \"limit_source\": \"upstream_provider_shared_pool\", \"remedy_hint\": \"R"
+  }
+ ],
+ "Neon, no cache marks": [
+  {
+   "status": 200,
+   "seconds": 4.7,
+   "provider": "Google",
+   "prompt": 5525,
+   "cached": 0,
+   "cache_written": 0,
+   "output": 20,
+   "usd": 0.016875,
+   "finish": "stop",
+   "tool_calls": 0
+  },
+  {
+   "status": 200,
+   "seconds": 4.7,
+   "provider": "Google",
+   "prompt": 5541,
+   "cached": 3468,
+   "cache_written": 0,
+   "output": 13,
+   "usd": 0.0069342,
+   "finish": "stop",
+   "tool_calls": 0
+  }
+ ],
+ "Neon, cache marks as Pi sends them": [
+  {
+   "status": 200,
+   "seconds": 5.9,
+   "provider": "Google",
+   "prompt": 5527,
+   "cached": 0,
+   "cache_written": 0,
+   "output": 19,
+   "usd": 0.016866,
+   "finish": "stop",
+   "tool_calls": 0
+  },
+  {
+   "status": 200,
+   "seconds": 7.3,
+   "provider": "Google",
+   "prompt": 5543,
+   "cached": 3470,
+   "cache_written": 0,
+   "output": 18,
+   "usd": 0.0070095,
+   "finish": "stop",
+   "tool_calls": 0
+  }
+ ]
+}

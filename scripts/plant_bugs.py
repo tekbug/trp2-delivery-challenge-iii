@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Put one bug at a time into a copy of the code and see whether the tests notice.
 
-    .venv/bin/python scripts/plant_bugs.py
+    .venv/bin/python scripts/plant_bugs.py            everything
+    .venv/bin/python scripts/plant_bugs.py router/    only the bugs in the router
 
 A bug that no test catches means a missing test. Exit code 1 when any bug survives. An unchanged copy goes first and must
 pass: if it fails, every bug would look caught.
@@ -16,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # tests/test_twin.py judges the mock, plants its own faults and takes minutes.
-TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py"]
+TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
     ("bearer secret not checked", "harness/signature.py",
@@ -67,12 +68,52 @@ BUGS += [
     ("failed attempts left out of the trace", "harness/store.py", "        if error:\n", "        if False:\n"),
     ("a client's name inside the harness", "harness/channel.py", "import asyncio\n", "import asyncio\nCLIENT = 'Halden Trail'\n"),
 ]
+BUGS += [
+    ("a build may teach about any model", "harness/memory.py", 'fact.get("model") not in self.models', "False"),
+    ("a build may write words into the memory", "harness/memory.py", 'if not fact.keys() <= {"model", "why", *NUMBERS} or', "if"),
+    ("a build may name its own reasons", "harness/memory.py", 'fact.get("why", WHY[0]) not in WHY', "False"),
+    ("a build may make a model rest for ever", "harness/memory.py", " <= time.time() * 1000", ""),
+    ("the same lesson is learned twice", "harness/memory.py", "lent_at * 1000 <= ", "0 < "),
+]
+ROUTER_BUGS = [
+    ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),
+    ("R2: failures are forgotten between tasks", "router/src/memory.ts", "if (!file || !existsSync(file)) return;", "return;"),
+    ("R2: a resting model is asked anyway", "router/src/index.ts", "const creds = awake(all, now);", "const creds = all;"),
+    ("R2: rest may lower a floor", "router/src/index.ts", "models.filter((m) => !resting(m.id, now) || !models.some((o) => o.id !== m.id && o.tier >= m.tier && !resting(o.id, now)))", "models.filter((m) => !resting(m.id, now))"),
+    ("R2: rest never grows", "router/src/memory.ts", "first_s * 2 ** (k.inARow - 1)", "first_s"),
+    ("R2: rest has no limit", "router/src/memory.ts", "Math.min(first_s * 2 ** (k.inARow - 1), most_s)", "first_s * 2 ** (k.inARow - 1)"),
+    ("R2: a success does not end the rest", "router/src/memory.ts", "{ inARow: 0, restUntil: 0, why: null }", "{}"),
+    ("R2: lines from the future are believed", "router/src/memory.ts", "if (e.at <= now) this.learn(e);", "this.learn(e);"),
+    ("R2: slow models are never rested", "router/src/index.ts", "s.slowCallsInARow >= policy.rest.after_slow_calls", "false"),
+    ("R2: the cache is taken to be perfect", "router/src/index.ts", "Math.round(P * (memory?.cacheShare(id) ?? 1))", "P"),
+    ("R3: a missing model ends the session", "router/src/index.ts", 'if (memory && why === "missing" &&', "if (false &&"),
+    ("R3: a refused key rests the model", "router/src/index.ts", r"!/\b40[123]\b|", "!/"),
+    ("R4: a clean exit counts as a pass", "router/src/state.ts", "else if (TEST_PASS.test(text)) {", "else {"),
+    ("R4: no tests to run counts as a pass", "router/src/state.ts", "(?!.*no tests to run)", ""),
+    ("R5: the build goes on past its ceiling", "router/src/index.ts", 'if (limit?.at_ceiling !== "stop") return;', "return;"),
+    ("R5: replies have no limit", "router/src/index.ts", "Math.min(payload[key] ?? Number.POSITIVE_INFINITY, replyLimit)", "payload[key]"),
+    ("R5: a useless reply is paid for", "router/src/index.ts", "const least = limit.least_reply_tokens ?? 1;", "const least = 1;"),
+    ("R5: Pi retries after the stop", "router/src/index.ts", "`out of budget: LIMIT-COST-CEILING, ", "`LIMIT-COST-CEILING, "),
+    ("R5: the order's share is ignored", "router/src/index.ts", "Math.min(policy.limits.cost_ceiling_per_task_usd, Number(share))", "policy.limits.cost_ceiling_per_task_usd"),
+    ("R5: the order's share can raise the ceiling", "router/src/index.ts", "Math.min(policy.limits.cost_ceiling_per_task_usd, Number(share))", "Number(share)"),
+    ("R5: a handed-over build has no limit", "router/src/subtask.ts", "r.usage.usd >= opts.maxUsd", "false"),
+    ("R5: a refusal is counted as a call", "router/src/index.ts", ' || m.provider === "router") return;', ") return;"),
+    ("R6: effort goes back down", "router/src/policy.ts", "} else if (p.effort?.sticky &&", "} else if (false &&"),
+    ("R6: the lost cache is not priced", "router/src/index.ts", "prices[d.model]?.cache.lost_on_effort_change === true", "false"),
+    ("R7: a model writes the summary", "router/src/index.ts", 'if (policy.compaction?.summary !== "facts" ||', "if (true ||"),
+    ("R7: later requests are lost", "router/src/subtask.ts", 'asked: texts("user").join("\\n\\n")', 'asked: texts("user")[0]'),
+    ("R7: failing tests are lost", "router/src/index.ts", "commandsFailed: s.work.failed };", "commandsFailed: 0, commands: [] };"),
+    ("R9: the reading model makes the first change", "router/src/index.ts", 'if (policy.first_change !== "strongest" ||', "if (true ||"),
+    ("R9: the refused model is asked again", "router/src/index.ts", "s.workStartedTurn ??= s.turnIndex;", ""),
+    ("R8: the judge may build", "router/src/policy.ts", "if (builder) throw", "if (false) throw"),
+    ("R8: the judge hides behind another name", "router/src/policy.ts", "return bare(a) === bare(b);", "return a === b;"),
+]
 # "Read once" needs a second edit, so that the fixed value is the one used.
 ALSO = {"the live version is read once": ("if live := self.store.live_release(product_id):", "if live := fixed:")}
 
 
-def run_tests(edits: list[tuple[str, str, str]]) -> str | None:
-    """Apply the edits to a fresh copy and run the tests there. Returns the first failure, or None when all pass."""
+def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | None:
+    """Apply the edits to a fresh copy and run the tests of the part they change. Returns the first failure, or None when all pass."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / "repo"
         shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".venv", "var", "docs", ".env", "__pycache__", ".pytest_cache"))
@@ -81,17 +122,19 @@ def run_tests(edits: list[tuple[str, str, str]]) -> str | None:
             if source.count(old) != 1:
                 sys.exit(f"the line to change is in {file} {source.count(old)} times, not once: {old}")
             (copy / file).write_text(source.replace(old, new))
-        for file in {file for file, _, _ in edits}:
+        for file in {file for file, _, _ in edits if file.endswith(".py")}:
             compile((copy / file).read_text(), file, "exec")
+        command, where = [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *TESTS], copy
+        if router or any(file.startswith("router/") for file, _, _ in edits):
+            command, where = ["sh", "-c", "node --test test/*.test.ts"], copy / "router"
         try:
-            run = subprocess.run([sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *TESTS], cwd=copy,
-                                 capture_output=True, text=True, timeout=90)
+            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=90)
         except subprocess.TimeoutExpired:
             return "(the tests never finished)"
         if run.returncode == 0:
             return None
-        failed = next((line for line in run.stdout.splitlines() if line.startswith("FAILED")), "(no test named)")
-        return failed.split(" - ")[0].removeprefix("FAILED ")
+        failed = next((line for line in run.stdout.splitlines() if line.startswith(("FAILED", "✖"))), "(no test named)")
+        return failed.split(" - ")[0].removeprefix("FAILED ").removeprefix("✖ ")[:90]
 
 
 def try_bug(bug: tuple[str, str, str, str]) -> str | None:
@@ -100,12 +143,13 @@ def try_bug(bug: tuple[str, str, str, str]) -> str | None:
 
 
 def main() -> int:
-    if failed := run_tests([]):
+    bugs = [b for b in BUGS + ROUTER_BUGS if b[1].startswith(tuple(sys.argv[1:]) or "")]
+    if failed := run_tests([]) or run_tests([], router=True):
         print(f"The unchanged copy fails too, so nothing can be learned: {failed}")
         return 1
     print("control   the unchanged copy passes")
     with ThreadPoolExecutor(4) as pool:
-        results = list(zip(BUGS, pool.map(try_bug, BUGS)))
+        results = list(zip(bugs, pool.map(try_bug, bugs)))
     for (name, *_), caught_by in results:
         print(f"{'caught  ' if caught_by else 'SURVIVED'}  {name:46} {caught_by or ''}")
     caught = sum(bool(by) for _, by in results)

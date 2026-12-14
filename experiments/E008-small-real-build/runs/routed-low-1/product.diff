@@ -1,0 +1,191 @@
+diff --git a/src/html.mjs b/src/html.mjs
+index 6cd9016..4a7714a 100644
+--- a/src/html.mjs
++++ b/src/html.mjs
+@@ -6,7 +6,7 @@ nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}th,td{text-ali
+ 
+ export const page = (title, body) => `<!doctype html>
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} · Tool library</title><style>${STYLE}</style></head>
+-<body><nav><a href="/">Home</a><a href="/tools">Tools</a></nav><main><h1>${esc(title)}</h1>
++<body><nav><a href="/">Home</a><a href="/tools">Tools</a><a href="/late">Late</a></nav><main><h1>${esc(title)}</h1>
+ ${body}
+ </main></body></html>`;
+ 
+diff --git a/src/pages/late.mjs b/src/pages/late.mjs
+new file mode 100644
+index 0000000..06bb0e0
+--- /dev/null
++++ b/src/pages/late.mjs
+@@ -0,0 +1,25 @@
++import { esc, page, table } from "../html.mjs";
++
++export function late(store, { today }) {
++	const loans = store.lateLoans(today);
++	const counts = new Map();
++	for (const l of loans) counts.set(l.member.number, (counts.get(l.member.number) ?? 0) + 1);
++
++	const rows = loans.map((l) => {
++		const blocked = counts.get(l.member.number) >= 3 ? ` <span class="late">No more loans</span>` : "";
++		return [
++			esc(l.member.number),
++			`${esc(l.member.name)}${blocked}`,
++			l.tools.map((t) => esc(t.name)).join(", "),
++			esc(l.due),
++			esc(l.daysLate),
++		];
++	});
++
++	const summary =
++		loans.length === 0
++			? ""
++			: `<p>${counts.size} ${counts.size === 1 ? "member has" : "members have"} something late.</p>\n`;
++
++	return page("Late", summary + table(["Number", "Member", "Tools", "Due", "Days late"], rows, "Nothing is late."));
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index e0e57c7..9bafb93 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -2,10 +2,11 @@ import { createServer } from "node:http";
+ import { isDay, todayIs } from "./dates.mjs";
+ import { esc, page } from "./html.mjs";
+ import { home } from "./pages/home.mjs";
++import { late } from "./pages/late.mjs";
+ import { tools } from "./pages/tools.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const PAGES = { "/": home, "/tools": tools };
++const PAGES = { "/": home, "/tools": tools, "/late": late };
+ 
+ /** An address such as "/tools?today=2026-05-09" in, { status, html } out. */
+ export function handle(url, store = openStore()) {
+diff --git a/src/store.mjs b/src/store.mjs
+index e8dafa3..9c1fc2b 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,4 +1,5 @@
+ import { readFileSync } from "node:fs";
++import { addDays, daysBetween } from "./dates.mjs";
+ 
+ const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+ 
+@@ -13,5 +14,23 @@ export function openStore(data = { members: read("members"), tools: read("tools"
+ 		tool: (number) => tool.get(number),
+ 		/** The tools that are out of the shed now. */
+ 		toolsOut: () => new Set(data.loans.filter((l) => !l.returned).flatMap((l) => l.tools)),
++		/** Unreturned loans whose due date has passed on `today`. */
++		lateLoans: (today) => {
++			const late = [];
++			for (const loan of data.loans) {
++				if (loan.returned) continue;
++				const m = member.get(loan.member);
++				const due = addDays(loan.from, m.volunteer ? 28 : 14);
++				const daysLate = daysBetween(due, today);
++				if (daysLate <= 0) continue;
++				late.push({
++					member: m,
++					tools: loan.tools.map((n) => tool.get(n)),
++					due,
++					daysLate,
++				});
++			}
++			return late.sort((a, b) => b.daysLate - a.daysLate || a.member.number - b.member.number);
++		},
+ 	};
+ }
+diff --git a/test/pages.test.mjs b/test/pages.test.mjs
+index 69d3928..e70625b 100644
+--- a/test/pages.test.mjs
++++ b/test/pages.test.mjs
+@@ -1,8 +1,91 @@
+ import assert from "node:assert/strict";
+ import { test } from "node:test";
+ import { handle } from "../src/server.mjs";
++import { openStore } from "../src/store.mjs";
++
++const rowsOf = (html) => [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].flatMap((m) => [...m[1].matchAll(/<tr>(.*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<td>(.*?)<\/td>/g)].map((c) => c[1])));
+ 
+ test("the home page counts the tools", () => assert.match(handle("/").html, /\d+ tools, \d+ of them out/));
+ test("the tools page says where a tool is", () => assert.match(handle("/tools").html, /In the shed/));
+ test("an unknown page is not found", () => assert.equal(handle("/nothing").status, 404));
+ test("a day that does not exist is refused", () => assert.equal(handle("/?today=2026-02-30").status, 400));
++
++test("the menu links to the late page", () => {
++	assert.match(handle("/").html, /<a href="\/late">Late<\/a>/);
++});
++
++test("nothing is late when every loan is on time or returned", () => {
++	const store = openStore({
++		members: [
++			{ number: 1, name: "A", volunteer: false },
++			{ number: 2, name: "B", volunteer: true },
++		],
++		tools: [{ number: 1, name: "Spade", kind: "Garden" }],
++		loans: [
++			{ member: 1, tools: [1], from: "2026-04-25" }, // due 2026-05-09 (14th day = on time)
++			{ member: 2, tools: [1], from: "2026-04-11", returned: null }, // due 2026-05-09 (28th day = on time)
++			{ member: 1, tools: [1], from: "2026-03-01", returned: "2026-04-01" }, // returned
++		],
++	});
++	const { status, html } = handle("/late?today=2026-05-09", store);
++	assert.equal(status, 200);
++	assert.match(html, /Nothing is late\./);
++	assert.doesNotMatch(html, /<table>/);
++});
++
++test("late page applies member/volunteer terms, sorts, counts members, flags 3+ late loans, and escapes names", () => {
++	const store = openStore({
++		members: [
++			{ number: 101, name: "Ana Pires", phone: "555-0110", volunteer: false },
++			{ number: 103, name: "Chidi Okafor", phone: "555-0112", volunteer: true },
++			{ number: 104, name: "Dora Weiss", phone: "555-0113", volunteer: false },
++			{ number: 111, name: "Ana Pires", phone: "555-0120", volunteer: false },
++			{ number: 112, name: "Lena <3 Holt", phone: "555-0121", volunteer: false },
++		],
++		tools: [
++			{ number: 3, name: "Hedge trimmer", kind: "Garden" },
++			{ number: 4, name: "Wheelbarrow", kind: "Garden" },
++			{ number: 5, name: "Loppers", kind: "Garden" },
++			{ number: 7, name: "Jigsaw", kind: "Wood" },
++			{ number: 9, name: "Orbital sander", kind: "Wood" },
++			{ number: 13, name: "Clamp set", kind: "Wood" },
++			{ number: 15, name: "Heat gun", kind: "House" },
++			{ number: 16, name: "Ladder, 3 m", kind: "House" },
++		],
++		loans: [
++			{ member: 111, tools: [15], from: "2026-04-18", returned: null }, // 7 days late
++			{ member: 101, tools: [7, 13], from: "2026-04-18", returned: null }, // 7 days late (tie: lower number first)
++			{ member: 103, tools: [9], from: "2026-04-04", returned: null }, // volunteer: due 2026-05-02, 7 days late
++			{ member: 104, tools: [3], from: "2026-04-11", returned: null }, // 14 days late
++			{ member: 104, tools: [4], from: "2026-04-18", returned: null }, // 7 days late
++			{ member: 104, tools: [5], from: "2026-04-04" }, // 21 days late
++			{ member: 112, tools: [16], from: "2026-04-17", returned: null }, // 8 days late
++		],
++	});
++
++	const { status, html } = handle("/late?today=2026-05-09", store);
++	assert.equal(status, 200);
++	assert.match(html, /5 members have something late\./);
++	assert.doesNotMatch(html, /555-01/);
++	assert.match(html, /Lena &lt;3 Holt/);
++
++	const rows = rowsOf(html);
++	assert.deepEqual(
++		rows.map((r) => [r[0], r[2], r[3], r[4]]),
++		[
++			["104", "Loppers", "2026-04-18", "21"],
++			["104", "Hedge trimmer", "2026-04-25", "14"],
++			["112", "Ladder, 3 m", "2026-05-01", "8"],
++			["101", "Jigsaw, Clamp set", "2026-05-02", "7"],
++			["103", "Orbital sander", "2026-05-02", "7"],
++			["104", "Wheelbarrow", "2026-05-02", "7"],
++			["111", "Heat gun", "2026-05-02", "7"],
++		],
++	);
++
++	// Dora (104) has 3 late loans: every one of her rows says "No more loans"; no one else does.
++	for (const r of rows) {
++		if (r[0] === "104") assert.match(r[1], /No more loans/);
++		else assert.doesNotMatch(r[1], /No more loans/);
++	}
++});

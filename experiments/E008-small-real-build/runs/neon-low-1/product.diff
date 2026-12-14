@@ -1,0 +1,182 @@
+diff --git a/src/html.mjs b/src/html.mjs
+index 6cd9016..4a7714a 100644
+--- a/src/html.mjs
++++ b/src/html.mjs
+@@ -6,7 +6,7 @@ nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}th,td{text-ali
+ 
+ export const page = (title, body) => `<!doctype html>
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} · Tool library</title><style>${STYLE}</style></head>
+-<body><nav><a href="/">Home</a><a href="/tools">Tools</a></nav><main><h1>${esc(title)}</h1>
++<body><nav><a href="/">Home</a><a href="/tools">Tools</a><a href="/late">Late</a></nav><main><h1>${esc(title)}</h1>
+ ${body}
+ </main></body></html>`;
+ 
+diff --git a/src/pages/late.mjs b/src/pages/late.mjs
+new file mode 100644
+index 0000000..7696bba
+--- /dev/null
++++ b/src/pages/late.mjs
+@@ -0,0 +1,21 @@
++import { esc, page, table } from "../html.mjs";
++
++export function late(store, { today }) {
++	const items = store.lateLoans(today);
++	const counts = new Map();
++	for (const { member } of items) {
++		counts.set(member.number, (counts.get(member.number) ?? 0) + 1);
++	}
++	const rows = items.map(({ member, tools, due, daysLate }) => [
++		esc(member.number),
++		`${esc(member.name)}${counts.get(member.number) >= 3 ? ' <span class="late">No more loans</span>' : ""}`,
++		esc(tools.map((t) => t.name).join(", ")),
++		esc(due),
++		`<span class="late">${daysLate}</span>`,
++	]);
++	const summary =
++		counts.size === 0
++			? ""
++			: `<p>${counts.size} ${counts.size === 1 ? "member has" : "members have"} something late.</p>\n`;
++	return page("Late", summary + table(["Number", "Member", "Tools", "Due", "Days late"], rows, "Nothing is late."));
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index e0e57c7..9bafb93 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -2,10 +2,11 @@ import { createServer } from "node:http";
+ import { isDay, todayIs } from "./dates.mjs";
+ import { esc, page } from "./html.mjs";
+ import { home } from "./pages/home.mjs";
++import { late } from "./pages/late.mjs";
+ import { tools } from "./pages/tools.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const PAGES = { "/": home, "/tools": tools };
++const PAGES = { "/": home, "/tools": tools, "/late": late };
+ 
+ /** An address such as "/tools?today=2026-05-09" in, { status, html } out. */
+ export function handle(url, store = openStore()) {
+diff --git a/src/store.mjs b/src/store.mjs
+index e8dafa3..e281b45 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,4 +1,5 @@
+ import { readFileSync } from "node:fs";
++import { addDays, daysBetween } from "./dates.mjs";
+ 
+ const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+ 
+@@ -13,5 +14,17 @@ export function openStore(data = { members: read("members"), tools: read("tools"
+ 		tool: (number) => tool.get(number),
+ 		/** The tools that are out of the shed now. */
+ 		toolsOut: () => new Set(data.loans.filter((l) => !l.returned).flatMap((l) => l.tools)),
++		/** Out loans that are past their due day on `today`, most overdue first. */
++		lateLoans: (today) =>
++			data.loans
++				.filter((l) => !l.returned)
++				.map((loan) => {
++					const m = member.get(loan.member);
++					const due = addDays(loan.from, m.volunteer ? 28 : 14);
++					const daysLate = daysBetween(due, today);
++					return { loan, member: m, tools: loan.tools.map((n) => tool.get(n)), due, daysLate };
++				})
++				.filter((item) => item.daysLate > 0)
++				.sort((a, b) => b.daysLate - a.daysLate || a.member.number - b.member.number),
+ 	};
+ }
+diff --git a/test/pages.test.mjs b/test/pages.test.mjs
+index 69d3928..51aa1f6 100644
+--- a/test/pages.test.mjs
++++ b/test/pages.test.mjs
+@@ -1,8 +1,92 @@
+ import assert from "node:assert/strict";
+ import { test } from "node:test";
+ import { handle } from "../src/server.mjs";
++import { openStore } from "../src/store.mjs";
+ 
+ test("the home page counts the tools", () => assert.match(handle("/").html, /\d+ tools, \d+ of them out/));
+ test("the tools page says where a tool is", () => assert.match(handle("/tools").html, /In the shed/));
+ test("an unknown page is not found", () => assert.equal(handle("/nothing").status, 404));
+ test("a day that does not exist is refused", () => assert.equal(handle("/?today=2026-02-30").status, 400));
++
++test("the menu links to the late page", () => {
++	assert.match(handle("/").html, /<nav>.*<a href="\/late">.*<\/nav>/);
++});
++
++test("the late page says when nothing is late", () => {
++	const { status, html } = handle("/late?today=2026-04-01");
++	assert.equal(status, 200);
++	assert.match(html, /Nothing is late\./);
++	assert.doesNotMatch(html, /<table>/);
++});
++
++test("members get 14 days, volunteers get 28 days, and the last day is on time", () => {
++	const store = openStore({
++		members: [
++			{ number: 1, name: "Regular Member", phone: "555-0001", volunteer: false },
++			{ number: 2, name: "Volunteer Member", phone: "555-0002", volunteer: true },
++		],
++		tools: [
++			{ number: 1, name: "Spade", kind: "Garden" },
++			{ number: 2, name: "Fork", kind: "Garden" },
++		],
++		loans: [
++			{ member: 1, tools: [1], from: "2026-04-01", returned: null },
++			{ member: 2, tools: [2], from: "2026-04-01" },
++		],
++	});
++
++	// Day 14 for regular member: still on time
++	assert.match(handle("/late?today=2026-04-15", store).html, /Nothing is late\./);
++
++	// Day 15 for regular member: 1 day late; volunteer still on time
++	const day15 = handle("/late?today=2026-04-16", store).html;
++	assert.match(day15, /1 member has something late\./);
++	assert.match(day15, /Regular Member/);
++	assert.match(day15, /2026-04-15/);
++	assert.doesNotMatch(day15, /Volunteer Member/);
++
++	// Day 28 for volunteer: still on time
++	assert.doesNotMatch(handle("/late?today=2026-04-29", store).html, /Volunteer Member/);
++
++	// Day 29 for volunteer: 1 day late
++	const day29 = handle("/late?today=2026-04-30", store).html;
++	assert.match(day29, /2 members have something late\./);
++	assert.match(day29, /Volunteer Member/);
++	assert.match(day29, /2026-04-29/);
++});
++
++test("late loans are ordered most overdue first, then lower member number, and mark 3+ late loans", () => {
++	const { status, html } = handle("/late?today=2026-05-09");
++	assert.equal(status, 200);
++
++	// On 2026-05-09 in data/:
++	// 104 Dora Weiss (member): 2026-04-04 -> due 2026-04-18 (21d), 2026-04-11 -> due 2026-04-25 (14d), 2026-04-18 -> due 2026-05-02 (7d) [3 late -> No more loans]
++	// 112 Lena <3 Holt (member): 2026-04-17 -> due 2026-05-01 (8d)
++	// 101 Ana Pires (member): 2026-04-18 -> due 2026-05-02 (7d), tools [7, 13] -> Jigsaw, Clamp set
++	// 103 Chidi Okafor (volunteer): 2026-04-04 -> due 2026-05-02 (7d), 2026-04-11 -> due 2026-05-09 (0d, on time!)
++	// 111 Ana Pires (member): 2026-04-18 -> due 2026-05-02 (7d)
++	// 108 Hana Sato (member): 2026-04-24 -> due 2026-05-08 (1d)
++	// 102 Bo Lindqvist (member): 2026-04-25 -> due 2026-05-09 (0d, on time!)
++	// 107 Gil O'Brien (volunteer): 2026-04-11 -> due 2026-05-09 (0d, on time!)
++	// 106 Fatou Diallo: returned 2026-05-09 (not late)
++	assert.match(html, /6 members have something late\./);
++	assert.match(html, /Jigsaw, Clamp set/);
++	assert.match(html, /Lena &lt;3 Holt/);
++	assert.doesNotMatch(html, /555-/);
++	assert.doesNotMatch(html, /Bo Lindqvist/);
++	assert.doesNotMatch(html, /Gil O&#39;Brien/);
++	assert.doesNotMatch(html, /Fatou Diallo/);
++
++	const rows = [...html.matchAll(/<tbody>([\s\S]*)<\/tbody>/g)][0][1]
++		.match(/<tr>[\s\S]*?<\/tr>/g);
++	assert.equal(rows.length, 8);
++
++	// Check ordering: (104, 21), (104, 14), (112, 8), (101, 7), (103, 7), (104, 7), (111, 7), (108, 1)
++	const numbers = rows.map((r) => Number(r.match(/<td>(\d+)<\/td>/)[1]));
++	assert.deepEqual(numbers, [104, 104, 112, 101, 103, 104, 111, 108]);
++
++	// Dora Weiss (104) has 3 late loans -> "No more loans" on every one of her 3 rows, and nowhere else
++	const blockedRows = rows.filter((r) => r.includes("No more loans"));
++	assert.equal(blockedRows.length, 3);
++	assert.ok(blockedRows.every((r) => r.includes("Dora Weiss")));
++});

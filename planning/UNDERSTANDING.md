@@ -57,11 +57,11 @@ route models inside".
 | This week | Our harness | Which coding agent and which model setting runs each **stage** |
 | Week 1 | The router, inside Pi | Which model answers each **call** within that stage |
 
-We ran the real router in real Pi with a scripted model service ([E004](../experiments/README.md)). It plugs in unchanged, and
-three things need care: it is not a hard budget, it cannot recover when a model is missing, and Pi reports success after a
-failed call.
+We ran the Week 1 router in real Pi with a scripted model service ([E004](../experiments/README.md)) and found three gaps: it was
+not a hard budget, it could not recover when a model was missing, and Pi reports success after a failed call. On 15 December we made
+our own copy and closed the first two ([ROUTER.md](ROUTER.md)). The third belongs to the stage runner.
 
-For this week the router chooses between **GLM 5.3** (weaker, reads) and **Gemini 4 Neon** (stronger, writes). **Claude Opus 5.5** is
+For this week the router chooses between **free GLM 5.3** (weaker, reads, with paid GLM as its backup) and **Gemini 4 Neon** (stronger, writes). **Claude Opus 5.5** is
 the judge and never builds. [DESIGN.md](DESIGN.md) has the reasons and the prices.
 
 ## What we guess, and why

@@ -10,6 +10,9 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E003](E003-mock-baseline/) | What does the harness score on our mock with no app? | 50 of 50 answered, 0 of 46 right |
 | [E004](E004-router-inside-a-stage/) | Can Week 1's router run inside one of our stages? | Yes, unchanged, but it is not a hard budget and cannot replace a missing model |
 | [E005](E005-new-models-offline/) | Can the router run GLM 5.3 and Gemini 4 Neon? | Yes on our side. Caching and the switch between them need a paid call |
+| [E006](E006-real-models/) | What do the real models do? | Free GLM refused all 31 calls. Neon caches by itself and can take over from GLM |
+| [E007](E007-updated-router-offline/) | Does the updated router hold when models fail or money runs out? | Yes, in all 8 cases |
+| [E008](E008-small-real-build/) | Does routing save money on a real build? | About a third on one small page, two runs each |
 
 ## E001: the front door
 
@@ -136,11 +139,11 @@ model calls.
 **Question:** the pool changes to GLM 5.3 (weaker) and Gemini 4 Neon (stronger), with Opus as judge. Does the Week 1 router run them
 as it is, and what does Pi really send?
 
-Run on 14 December 2026 with Pi 1.8.0, the graded router and the settings in [routing/](../routing/), in a container with **no
+Run on 14 December 2026 with Pi 1.8.0, the graded router and the settings in [settings/](E005-new-models-offline/settings/), in a container with **no
 network** and scripted answers. It cost nothing. [result.json](E005-new-models-offline/result.json) has both cases, and
 [openrouter_prices.json](E005-new-models-offline/openrouter_prices.json) has every offer OpenRouter listed that evening.
 
-| Checked | Pi as it comes | With `routing/models.json` |
+| Checked | Pi as it comes | With `settings/models.json` |
 | --- | --- | --- |
 | GLM reads 5 times, then Neon writes and tests | Yes | Yes |
 | Calls that ask Neon to cache its prompt | **0 of 3** | 3 of 3 |
@@ -148,10 +151,75 @@ network** and scripted answers. It cost nothing. [result.json](E005-new-models-o
 | The router's cost and Pi's cost agree | Yes | Yes |
 
 **What caching is worth.** The tokens Opus used in Week 1's five held-out builds, at Neon's price: **$0.14 a build if caching works,
-$0.56 if it does not.** This is a guess, because Neon counts and writes differently.
+$0.56 if it does not.** This is a guess, because Neon counts and writes differently. *E006 settled it: caching works, also without
+the setting.*
 
-**Not settled, and first tomorrow, for a few cents:**
+**Not settled here, and answered in E006:**
 
 1. Does Neon's cache work when asked? OpenRouter lists no automatic caching for it.
 2. Does Neon accept a conversation that GLM started? Google's models can require their own hidden reasoning with each tool call.
 3. Does Z.AI's service answer at the price listed?
+
+## E006: the real models, in small calls
+
+**Question:** can free GLM be relied on, does Neon reuse prompts, and can the two share a conversation?
+
+Run on 15 December 2026, just after midnight EAT, for $0.23. `probe.py`, `switch.py`, `effort.py` and `watch_free.py` each write
+their own result file.
+
+| Asked | Answer |
+| --- | --- |
+| Does free GLM answer? | **0 of 31 calls** between 00:08 and 00:42. Every one was refused as rate-limited by its only provider, also when asked once every two minutes |
+| Does Neon reuse a prompt? | Yes: 3,468 of 5,541 tokens on the second call. The same with and without the setting from E005, so we took the setting out |
+| Can Neon go on from GLM's tool call, and GLM from Neon's? | Yes, both ways |
+| What does a change of effort do to Neon's cache? | It loses all of it, 3 times out of 3. Going back to the first effort finds the old cache again |
+| Does Opus answer as judge? | Yes |
+
+**Limit:** one half hour on one night. OpenRouter's own figure for the free model was 33% uptime over the day, so other hours are
+better.
+
+## E007: the updated router against failing models
+
+**Question:** does the router in [router/](../router/) hold up inside the real Pi when things go wrong?
+
+Run on 15 December 2026 with Pi 1.8.0 in a container with **no network** and scripted answers. It cost nothing.
+[result.json](E007-updated-router-offline/result.json) has every case.
+
+| Case | What happened |
+| --- | --- |
+| Everything works | GLM reads, its attempt to write is refused, Neon writes. Tests pass |
+| Free GLM is busy | Paid GLM takes over after one refused call. **The next task, with the same memory, makes no refused call** |
+| Free GLM does not exist | The same. In E004 this ended the session |
+| Both GLMs are down | Neon reads too |
+| Neon is down | Five tries, then the build fails. GLM does not write in its place |
+| Only 3 cents left | The session stops before Neon's first call |
+| A long conversation | Shortened once, for $0. The next prompt fell from 35,792 to 9,540 tokens |
+
+**What only this run could show.** Both were missed by the unit tests, and both are fixed: Pi looks up the shortening limit under the
+router's name, not the real model's, so ours did nothing. And the reading model made the first change itself.
+
+## E008: one small real build, routed and on Neon alone
+
+**Question:** does routing save money when building something new?
+
+Run on 15 December 2026 for $1.11 in all. One order: add a page of late loans to a small tool library, with its rules in the client's
+words. Eleven hidden checks, which a reference answer passes and the untouched project does not. The agent's container had no key:
+`gateway.mjs` held it outside, with a limit of $0.25 a build.
+
+| Build | Cost | Time | Hidden checks | Finished |
+| --- | --- | --- | --- | --- |
+| Neon alone, medium effort | $0.282 | 134 s | 11 of 11 | No, stopped by the gateway |
+| Routed, medium effort | $0.130 | 82 s | 11 of 11 | No, stopped too early by our own rule |
+| Neon alone, low effort | $0.213 and $0.212 | 96 and 107 s | 11 of 11, twice | Yes |
+| **Routed, low effort** | **$0.149 and $0.124** | 74 and 86 s | 11 of 11, twice | Yes |
+
+Free GLM was down for all three routed builds, so paid GLM did the reading. [summary.json](E008-small-real-build/summary.json) is written by
+`summary.py` from the runs.
+
+- **Routing cost 36% less** than Neon alone at the same effort.
+- **Effort matters as much.** At medium, Neon's thinking was 41% and 66% of the cost. At low it was 0% to 23%.
+- **Our stopping rule was wrong.** It expected the next reply to be as long as the last one, and stopped a build with almost half its
+  money left. A reply is now limited to what the money left can buy.
+
+**Limits:** one easy page, two runs each, one night. A whole first app will cost more, and nobody has measured it. The agent's
+container could also reach the internet, which a real build must not (F8).

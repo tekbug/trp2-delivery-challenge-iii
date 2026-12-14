@@ -1,6 +1,6 @@
 # Architecture: the parts and how they connect
 
-Updated 14 December 2026. Solid boxes exist and are tested. Dashed boxes are planned. Why it is this way is in
+Updated 15 December 2026. Solid boxes exist and are tested. Dashed boxes are planned. Why it is this way is in
 [DESIGN.md](DESIGN.md).
 
 ```mermaid
@@ -11,7 +11,7 @@ flowchart LR
     DOOR --> RUN["Order runner<br/>orders.py"]
     DOOR --> CH["Traffic channel<br/>channel.py"]
     RUN --> PIPE["Stages"]
-    PIPE --> D["Discover<br/>Neon"] --> B["Build<br/>Week 1 router:<br/>GLM reads, Neon writes"] --> J["Judge<br/>Opus writes hidden checks"] --> G["Gate<br/>code runs the checks"]
+    PIPE --> D["Discover<br/>Neon"] --> B["Build<br/>our router:<br/>GLM reads, Neon writes"] --> J["Judge<br/>Opus writes hidden checks"] --> G["Gate<br/>code runs the checks"]
     G -- "what failed, never the check" --> B
     RUN --> DB[("Store and ledger<br/>store.py")]
     CH --> DB
@@ -42,7 +42,8 @@ flowchart LR
 | `trace.py` | Write down every event in order, with secrets hidden |
 | `world.py` | Talk to the client's world with one of the two tokens |
 | `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
-| `routing/` | Which models the router may use, their prices, and how Pi reaches them |
+| `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
+| `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |
 
 ## One delivery, from Sim Hours and back
 

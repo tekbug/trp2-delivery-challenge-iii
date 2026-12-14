@@ -1,0 +1,92 @@
+[
+ [
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5525,
+   "cached": 0,
+   "usd": 0.016875
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5525,
+   "cached": 3468,
+   "usd": 0.0069912
+  },
+  {
+   "effort": "high",
+   "status": 200,
+   "prompt": 5525,
+   "cached": 0,
+   "usd": 0.016875
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5525,
+   "cached": 3468,
+   "usd": 0.0069912
+  }
+ ],
+ [
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 0,
+   "usd": 0.016878
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 3469,
+   "usd": 0.00699135
+  },
+  {
+   "effort": "high",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 0,
+   "usd": 0.016893
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 3469,
+   "usd": 0.00699135
+  }
+ ],
+ [
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 0,
+   "usd": 0.016893
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 3469,
+   "usd": 0.00699135
+  },
+  {
+   "effort": "high",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 0,
+   "usd": 0.016878
+  },
+  {
+   "effort": "low",
+   "status": 200,
+   "prompt": 5526,
+   "cached": 3469,
+   "usd": 0.00699135
+  }
+ ]
+]

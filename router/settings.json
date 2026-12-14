@@ -1,0 +1,10 @@
+{
+  "retry": {
+    "maxRetries": 4,
+    "baseDelayMs": 1000
+  },
+  "compaction": {
+    "reserveTokens": 100000,
+    "keepRecentTokens": 15000
+  }
+}

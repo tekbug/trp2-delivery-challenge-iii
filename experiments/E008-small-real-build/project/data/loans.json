@@ -1,0 +1,17 @@
+[
+  {"member":101,"tools":[1],"from":"2026-03-07","returned":"2026-03-14"},
+  {"member":101,"tools":[7,13],"from":"2026-04-18","returned":null},
+  {"member":102,"tools":[2],"from":"2026-04-25"},
+  {"member":103,"tools":[8],"from":"2026-04-11","returned":null},
+  {"member":103,"tools":[9],"from":"2026-04-04","returned":null},
+  {"member":104,"tools":[3],"from":"2026-04-11","returned":null},
+  {"member":104,"tools":[4],"from":"2026-04-18","returned":null},
+  {"member":104,"tools":[5],"from":"2026-04-04"},
+  {"member":105,"tools":[10],"from":"2026-05-02","returned":null},
+  {"member":106,"tools":[11],"from":"2026-04-18","returned":"2026-05-09"},
+  {"member":107,"tools":[12],"from":"2026-04-11","returned":null},
+  {"member":108,"tools":[14],"from":"2026-04-24","returned":null},
+  {"member":111,"tools":[15],"from":"2026-04-18","returned":null},
+  {"member":112,"tools":[16],"from":"2026-04-17","returned":null},
+  {"member":113,"tools":[6],"from":"2026-02-07","returned":"2026-02-28"}
+]

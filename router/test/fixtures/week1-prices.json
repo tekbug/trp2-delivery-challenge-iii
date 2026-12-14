@@ -1,0 +1,174 @@
+{
+  "_comment": "Prices are facts, not policy. USD per million tokens. Each entry names its source and the date it was read. Local latency figures are measured on this machine (M4 Pro, 24 GB) by probes/; null means not measured yet.",
+  "models": {
+    "local/hf.co/unsloth/flint-v1.1-gguf:ud-iq2_xxs": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "kv-prefix",
+        "ttl_s": null,
+        "note": "llama.cpp prompt cache in Docker Model Runner; kept across interleaved sessions in probe P1"
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "self-hosted; latency to be measured by probes/p1 once the model is pulled"
+    },
+    "local/hf.co/unsloth/qwen3-0.6b-gguf:q4_k_m": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "kv-prefix",
+        "ttl_s": null
+      },
+      "latency": {
+        "prefill_tps": 2063,
+        "decode_tps": 300,
+        "load_s": 2.0
+      },
+      "source": "probe model only; measured 2026-12-08 by probes/p1_kv_cache.mjs (interim/observations/p1b_kv_cache_ctx32k.jsonl)"
+    },
+    "localb/hf.co/unsloth/qwen3-0.6b-gguf:q4_k_m": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "kv-prefix",
+        "ttl_s": null
+      },
+      "latency": {
+        "prefill_tps": 2063,
+        "decode_tps": 300,
+        "load_s": 2.0
+      },
+      "source": "same weights as local/qwen3-0.6b under a second provider name (probes only)"
+    },
+    "anthropic/claude-haiku-5-5": {
+      "usd": {
+        "input": 0.1,
+        "output": 0.5,
+        "cacheRead": 0.01,
+        "cacheWrite": 0.125
+      },
+      "cache": {
+        "kind": "explicit",
+        "ttl_s": 300,
+        "note": "5-minute cache written by Pi's cache_control markers; minimum cacheable prefix 512 tokens. Prompts over 100K tokens cost 5x every price (long_context); Pi 1.8.0's catalogue has the same tiers. The router's estimates apply the step (router/src/cost.ts)."
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "Anthropic list prices (claude-api skill table, cached 2026-11-03), matching Pi 1.8.0's catalogue entry; read 2026-12-10. Probe: eval/smoke/observations/haiku (call 0 wrote 1288 tokens for $0.000198).",
+      "long_context": {
+        "above_tokens": 100000,
+        "multiplier": 5
+      },
+      "tokenizer": {
+        "chars_per_token": 2.5,
+        "prompt_ratio": 1.8,
+        "note": "Assumed the same as Opus 5.5; not measured."
+      }
+    },
+    "openrouter/recursive/flint-v1.1:free": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "note": "Provider-side prefix cache; reported cacheRead 640 of 661 prompt tokens on the second call (eval/smoke/observations/flint_free). Lifetime unknown."
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "OpenRouter :free variant, $0; free-tier limits 50 requests a day, 1,000 with at least $10 of credit. Read 2026-12-09.",
+      "tokenizer": {
+        "chars_per_token": 3.6,
+        "prompt_ratio": 1,
+        "note": "Measured on 123 calls in our tuning runs, 12 Dec 2026."
+      }
+    },
+    "openrouter/meta/muse-ember-1.1:free": {
+      "usd": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "cache": {
+        "kind": "implicit",
+        "ttl_s": null,
+        "note": "Provider-side prefix cache; reported 116 cached tokens even on the first call (eval/smoke/observations/muse_ember_free). Lifetime unknown."
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "OpenRouter :free variant, $0; added to Pi through docker/pi-dev/agent/models.json. Read 2026-12-09."
+    },
+    "anthropic/claude-sonnet-5-5": {
+      "usd": {
+        "input": 2,
+        "output": 10,
+        "cacheRead": 0.1,
+        "cacheWrite": 2.5
+      },
+      "cache": {
+        "kind": "explicit",
+        "ttl_s": 300,
+        "note": "5-minute cache written by Pi's cache_control markers; minimum cacheable prefix 512 tokens. No long-context price step (1M context at one price)."
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "Anthropic list prices (claude-api skill: models.md and model-migration.md, Migrating to Claude Sonnet 5.5), matching Pi 1.8.0's catalogue entry; read 2026-12-10."
+    },
+    "anthropic/claude-opus-5-5": {
+      "usd": {
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.2,
+        "cacheWrite": 5
+      },
+      "cache": {
+        "kind": "explicit",
+        "ttl_s": 300,
+        "note": "5-minute cache written by Pi's cache_control markers. No long-context price step (1M context at one price)."
+      },
+      "latency": {
+        "prefill_tps": null,
+        "decode_tps": null,
+        "load_s": null
+      },
+      "source": "Anthropic list prices, matching Pi 1.8.0's catalogue entry and OpenRouter's models list; read 2026-12-12.",
+      "tokenizer": {
+        "chars_per_token": 2.5,
+        "prompt_ratio": 1.8,
+        "note": "Measured on 68 Opus 5.5 calls and 6 switches from Flint in our tuning runs (12 Dec 2026): 2.5 characters of tool output per token; 1.68 to 1.94 times Flint's count for a whole prompt, once the dropped thinking is taken out."
+      }
+    }
+  }
+}

@@ -1,0 +1,146 @@
+# What the router may do while a product is being built. planning/ROUTER.md explains every change from Week 1's policy.
+#
+# The step-up, step-down and hold numbers are still Week 1's. Nothing has been tuned for these models, so each one is a
+# starting guess here.
+
+version: 2.2.0
+effective: 2026-12-15
+
+# Judges the finished work, so it may never be one of the models below. The router refuses to start if it is.
+judge: anthropic/claude-opus-5-5
+
+# The only models the router may use. Tier 0 reads, tier 1 writes and debugs. On one tier, the first that is awake is
+# used and the others are its backup.
+models:
+  - id: openrouter/z-ai/glm-5.3:free
+    tier: 0
+    note: Free, from one shared provider. It refused every call on the night we first tried it, so it must have a backup.
+  - id: openrouter/z-ai/glm-5.3
+    tier: 0
+    note: The same model, paid. Pinned to its maker's own service in models.json, so price and quality stay the same.
+  - id: openrouter/google/gemini-4-neon
+    tier: 1
+    note: Writes the code and debugs it.
+
+# How long a model is left alone after a call fails. The time doubles with every failure in a row, up to the most. A
+# model is passed over only while one at least as strong is awake, so this can never move work to a weaker model.
+rest:
+  first_s: 60
+  most_s: 900
+  missing_s: 3600           # the service does not offer it
+  after_slow_calls: 2       # this many calls in a row past the latency target count as a failure
+
+# When Pi shortens a long conversation, the router writes the summary itself from what it saw. It happens at 100,000 tokens:
+# models.json gives every model a window of 200,000, and settings.json keeps 100,000 of it free.
+compaction:
+  summary: facts
+
+# The first change. FLOOR-WORK-PHASE begins once there is a change, so without this the model that was reading would make it.
+# Its attempt is refused, and the strongest model decides for itself on the next call.
+first_change: strongest
+
+# What `/route off` pins the session to: the strongest model, so switching routing off never lowers quality.
+when_routing_is_off: openrouter/google/gemini-4-neon
+
+# What one build may cost. ROUTER_CEILING_USD can lower it to what is left of the order, never raise it. Week 1's router
+# went on with its cheapest model here; this one stops, because a weak model finishing a build is worse than no build.
+limits:
+  cost_ceiling_per_task_usd: 0.5
+  at_ceiling: stop
+  least_reply_tokens: 4000  # Neon's replies with code in them were 3,900 to 7,200 tokens long (E008)
+  latency_target_per_call_s: 60
+  rules:
+    - id: LIMIT-COST-CEILING
+      why: A reply may be as long as the money left allows. When that is under 4,000 tokens, the call is not made and the session ends with an error.
+
+# Minimum tier for sensitive code and for sensitive work, whatever the engine suggests and whatever
+# the task text says.
+floors:
+  - id: FLOOR-PAYMENTS
+    paths: ["payments/**", "**/payments/**"]
+    min_tier: strongest
+    why: Code that moves money is handled by the strongest model.
+  - id: FLOOR-AUTH
+    paths: ["auth/**", "**/auth/**"]
+    min_tier: strongest
+    why: Authentication and authorisation code is handled by the strongest model.
+  - id: FLOOR-WORK-PHASE
+    phase: working
+    min_tier: strongest
+    why: >-
+      From the first change or test run until the tests pass after a change, the strongest model
+      makes every call. Whoever plans the fix should write it: a model that takes over does not
+      see the reasoning of the model before it.
+
+# When to move to a stronger model.
+step_up:
+  - id: UP-EXPLORED-ENOUGH
+    when: { exploring_turns: 5 }
+    to_tier: strongest
+    why: Five turns of reading without a change or a test run. The strongest model takes over before the first change, while the prompt it must write to its cache is still small.
+  - id: UP-FAILING-TESTS
+    when: { failing_test_runs_in_a_row: 2 }
+    by_tiers: 1
+    why: The same tests failed twice in a row.
+  - id: UP-FAILED-COMMANDS
+    when: { failed_commands_in_a_row: 3 }
+    by_tiers: 1
+    why: Three tool calls in a row failed (commands, and reads or edits that returned an error).
+  - id: UP-NO-PROGRESS
+    when: { turns_without_progress: 5 }
+    by_tiers: 1
+    why: Five turns without a passing test or a successful edit (bash edits count), counted from the first edit or test run, so reading the code first is not a lack of progress.
+  - id: UP-SAME-REGION
+    when: { edits_to_same_region: 3 }
+    by_tiers: 1
+    why: The same part of a file was edited three times.
+
+# How hard the model thinks. At medium, 41% and 66% of two builds' money went on Neon thinking, and neither finished under
+# $0.25. At low, four builds finished and passed the same 11 hidden checks (E008). So a build starts at low. On Neon a change
+# of effort loses the whole cache (3 times out of 3, E006), so it goes up once and stays up.
+effort:
+  default: session          # the level Pi was started with: --thinking low
+  on_step_up_at_strongest: medium
+  sticky: true
+  rules:
+    - id: UP-EFFORT
+      why: A step-up rule fired but the model is already the strongest allowed, so it thinks harder instead.
+
+# When to move back to a cheaper model. Only at a cold moment, so the move costs no cache, and never
+# while a change is untested (FLOOR-WORK-PHASE holds the strongest model until then).
+step_down:
+  - id: DOWN-GREEN-AND-COLD
+    when: { green_turns_in_a_row: 3, cache: cold }
+    by_tiers: 1
+    why: Three good turns in a row and the cache is cold anyway.
+
+# When not to switch at all. Every hold is one-way: it can keep the current model instead of moving to a
+# cheaper one, but it never blocks a move to a stronger model, whoever advised it (engine or rule), and
+# never holds a model below a floor. A missed step up costs far more than an unneeded one.
+no_switch:
+  - id: HOLD-NO-PAYBACK
+    why: Stay when the cache is warm and the cheaper model would not win back the cost of rebuilding it before the task ends.
+  - id: HOLD-MID-TOOL-SEQUENCE
+    when: { cache: warm }
+    why: Do not move down between a tool call and its follow-up while the cache is warm. Once it is cold there is no cache left to protect.
+  - id: HOLD-MIN-DWELL
+    min_turns_between_switches: 3
+    why: At least three turns on a model before switching again, so the router cannot flip back and forth.
+  - id: HOLD-MAX-SWITCHES
+    max_switches_per_task: 4
+    why: At most four switches in one task.
+
+# Level 2: sub-tasks. A sub-task runs in a fresh Pi process with a written spec (the task, verbatim,
+# and what has been done in the workspace), never this session's history. Its usage is recorded.
+subtasks:
+  - id: SUBTASK-EARLY-STOP
+    trigger: early_stop
+    unless_phase: [verified]
+    to_tier: strongest
+    effort: session
+    max_per_task: 1
+    why: >-
+      A cheaper model ended its turn (no tool call, or cut off at its output limit) before the work was
+      verified. Otherwise a cheap model that answers in prose on its first call ends the whole task. The
+      strongest model takes the task over in a fresh context, from the spec, at the session's effort. The
+      router adds nothing to this session.

@@ -1,0 +1,10 @@
+{"model":"z-ai/glm-5.3:free","effort":"low","status":429,"seconds":1.297}
+{"model":"z-ai/glm-5.3","effort":"low","status":200,"provider":"Z.AI","prompt":1552,"cached":1536,"output":28,"usd":0.00054496,"seconds":2.854}
+{"model":"z-ai/glm-5.3","effort":"low","status":200,"provider":"Z.AI","prompt":1975,"cached":1536,"output":47,"usd":0.00122076,"seconds":5.62}
+{"model":"z-ai/glm-5.3","effort":"low","status":200,"provider":"Z.AI","prompt":3155,"cached":1792,"output":62,"usd":0.00264692,"seconds":1.761}
+{"model":"z-ai/glm-5.3","effort":"low","status":200,"provider":"Z.AI","prompt":4754,"cached":3072,"output":390,"usd":0.00486952,"seconds":9.209}
+{"model":"google/gemini-4-neon","effort":"low","status":200,"provider":"Google","prompt":5645,"cached":0,"output":1611,"usd":0.0411,"seconds":16.212}
+{"model":"google/gemini-4-neon","effort":"low","status":200,"provider":"Google","prompt":7353,"cached":3596,"output":57,"usd":0.0126654,"seconds":5.097}
+{"model":"google/gemini-4-neon","effort":"low","status":200,"provider":"Google","prompt":7564,"cached":5304,"output":2165,"usd":0.0400506,"seconds":22.971}
+{"model":"google/gemini-4-neon","effort":"low","status":200,"provider":"Google","prompt":9767,"cached":7565,"output":28,"usd":0.00816075,"seconds":9.295}
+{"model":"google/gemini-4-neon","effort":"low","status":200,"provider":"Google","prompt":10059,"cached":7718,"output":335,"usd":0.0132057,"seconds":8.53}

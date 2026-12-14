@@ -4,9 +4,27 @@ New and surprising things only, newest first. Each has what we expected, what ha
 [experiments/](../experiments/README.md). The stand-up slides and interview notes are taken from here, so add an entry the day it
 happens. ★ marks the ones worth telling people.
 
+## 15 December 2026
+
+**★ D16. Thinking costs more than reading.** We built a router to make reading cheap. In the first real builds, reading was a few
+cents, and Neon's thinking was up to 66% of the bill. One word, `low` in place of `medium`, saved at least a quarter, and the product
+still passed every hidden check. *So:* choose how hard a model thinks before choosing which model thinks. (E008)
+
+**★ D15. A careful limit stopped good work.** Our spending limit guessed that the next reply would be as long as the last one. It ended
+a build with almost half its money left. *So:* don't guess the size of a reply, limit it. (E008)
+
+**D14. Tests of the parts passed while the whole did not work.** 77 tests were green, and shortening a long conversation did nothing:
+Pi looked for our setting under another name. Only a run in the real Pi showed it. (E007)
+
+**★ D13. Free can be the most expensive price.** The free model refused all 31 calls in half an hour. Without a backup, each refusal
+would have sent the reading to our dearest model. (E006)
+
+**D12. We were wrong about D11.** Neon reuses prompts by itself. Our setting changes nothing, and it is gone. A few cents of real calls
+settled what an evening of reading could not. (E006)
+
 ## 14 December 2026
 
-**★ D11. One missing setting can make the same work cost four times more.** We expected the coding agent to reuse Neon's earlier
+**D11. One missing setting can make the same work cost four times more.** *Wrong: see D12.* We expected the coding agent to reuse Neon's earlier
 prompts, as it did with Opus. It never asks for that. With Week 1's token counts, a build would cost $0.56 in place of $0.14. The
 setting exists and is now on. Whether it works is tomorrow's first test. (E005)
 

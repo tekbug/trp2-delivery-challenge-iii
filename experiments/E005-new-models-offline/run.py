@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do this week's models work in the Week 1 router with the settings in routing/? No network, scripted answers, no cost.
+"""Do this week's models work in the Week 1 router with the settings in settings/? No network, scripted answers, no cost.
 
     python3 experiments/E005-new-models-offline/run.py
 
@@ -24,7 +24,7 @@ def run(settings: dict) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp).resolve()
         (out / "models.json").write_text(json.dumps(settings))
-        subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{ROUTER}:/router:ro", "-v", f"{ROOT / 'routing'}:/routing:ro",
+        subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{ROUTER}:/router:ro", "-v", f"{HERE / 'settings'}:/routing:ro",
                         "-v", f"{HERE}:/e:ro", "-v", f"{out}:/out", "--entrypoint", "sh", "copperline/pi-dev:1.8.0",
                         "/e/stage.sh", "/out/models.json"], check=True, timeout=180)
         requests = lines(out / "requests.jsonl")
@@ -55,7 +55,7 @@ def week_1_at_new_prices() -> dict:
                 into = used if "opus" in r["decision"]["model"] else read if "flint" in r["decision"]["model"] else None
             for k in into or ():
                 into[k] += r["actual"][k]
-    prices = json.loads((ROOT / "routing" / "prices.json").read_text())["models"]
+    prices = json.loads((HERE / "settings" / "prices.json").read_text())["models"]
     price, glm = prices["openrouter/google/gemini-4-neon"]["usd"], prices["openrouter/z-ai/glm-5.3"]["usd"]
     new = used["input"] + used["cacheWrite"]
     output = used["output"] * price["output"]
@@ -68,7 +68,7 @@ def week_1_at_new_prices() -> dict:
 if __name__ == "__main__":
     result = {
         "Pi as it comes": run({"providers": {"openrouter": {}}}),
-        "with routing/models.json": run(json.loads((ROOT / "routing" / "models.json").read_text())),
+        "with settings/models.json": run(json.loads((HERE / "settings" / "models.json").read_text())),
         "week 1's builds at the new prices": week_1_at_new_prices(),
     }
     (HERE / "result.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -1,0 +1,93 @@
+{
+ "paid GLM reads": {
+  "status": 200,
+  "seconds": 2.9,
+  "provider": "Z.AI",
+  "prompt": 177,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 12,
+  "usd": 0.0003006,
+  "finish": "tool_calls",
+  "tool_calls": 1
+ },
+ "Neon takes over from GLM": {
+  "status": 200,
+  "seconds": 3.4,
+  "provider": "Google",
+  "prompt": 157,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 20,
+  "usd": 0.000771,
+  "finish": "stop",
+  "tool_calls": 0
+ },
+ "GLM goes on by itself": {
+  "status": 200,
+  "seconds": 2.8,
+  "provider": "Z.AI",
+  "prompt": 208,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 94,
+  "usd": 0.0007048,
+  "finish": "stop",
+  "tool_calls": 0
+ },
+ "Neon reads": {
+  "status": 200,
+  "seconds": 5.4,
+  "provider": "Google",
+  "prompt": 106,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 55,
+  "usd": 0.001143,
+  "finish": "tool_calls",
+  "tool_calls": 1
+ },
+ "GLM takes over from Neon": {
+  "status": 200,
+  "seconds": 1.6,
+  "provider": "Z.AI",
+  "prompt": 208,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 40,
+  "usd": 0.0004672,
+  "finish": "stop",
+  "tool_calls": 0
+ },
+ "effort low": {
+  "status": 200,
+  "seconds": 2.6,
+  "provider": "Google",
+  "prompt": 5527,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 20,
+  "usd": 0.016881,
+  "finish": "stop",
+  "tool_calls": 0
+ },
+ "same prompt, effort high": {
+  "status": 200,
+  "seconds": 5.8,
+  "provider": "Google",
+  "prompt": 5527,
+  "cached": 0,
+  "cache_written": 0,
+  "output": 50,
+  "usd": 0.017331,
+  "finish": "stop",
+  "tool_calls": 0
+ },
+ "Opus, the judge": {
+  "status": 200,
+  "usage": {
+   "input_tokens": 17,
+   "output_tokens": 6
+  }
+ }
+}

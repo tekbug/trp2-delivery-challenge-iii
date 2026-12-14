@@ -1,0 +1,61 @@
+{
+  "providers": {
+    "openrouter": {
+      "models": [
+        {
+          "id": "z-ai/glm-5.3:free",
+          "name": "GLM 5.3 (free)",
+          "api": "openai-completions",
+          "baseUrl": "https://openrouter.ai/api/v1",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": "max"
+          },
+          "input": [
+            "text"
+          ],
+          "contextWindow": 200000,
+          "maxTokens": 131072,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "thinkingFormat": "openrouter",
+            "supportsStrictMode": true
+          }
+        }
+      ],
+      "modelOverrides": {
+        "z-ai/glm-5.3": {
+          "contextWindow": 200000,
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cacheRead": 0.26,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "openRouterRouting": {
+              "only": [
+                "z-ai"
+              ],
+              "allow_fallbacks": false
+            }
+          }
+        },
+        "google/gemini-4-neon": {
+          "contextWindow": 200000
+        }
+      }
+    }
+  }
+}

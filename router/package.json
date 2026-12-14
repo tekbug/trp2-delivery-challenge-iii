@@ -1,0 +1,15 @@
+{
+  "name": "copperline-router",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Week 1's model router for Pi, updated for this harness. See planning/ROUTER.md.",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

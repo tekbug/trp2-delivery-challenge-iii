@@ -1,6 +1,6 @@
 # Week 2 plan
 
-Written 14 December 2026 and updated the same evening. Times are EAT.
+Written 14 December 2026, updated 15 December. Times are EAT.
 
 | Due | What |
 | --- | --- |
@@ -10,22 +10,20 @@ Written 14 December 2026 and updated the same evening. Times are EAT.
 
 **The other documents here:** [UNDERSTANDING.md](UNDERSTANDING.md) says what is asked and what we guess. [DESIGN.md](DESIGN.md) says what we
 chose and why. [ARCHITECTURE.md](ARCHITECTURE.md) shows the parts. [FAILURES.md](FAILURES.md) lists what can go wrong.
-[DISCOVERY.md](DISCOVERY.md) keeps what surprised us. Each is updated in the same commit as the work that changes it.
+[DISCOVERY.md](DISCOVERY.md) keeps what surprised us. [ROUTER.md](ROUTER.md) covers the model router. Each is updated in the same commit as the work that changes it.
 
 ## Tuesday 15 December, in order
 
 | # | What | Why here |
 | --- | --- | --- |
-| 1 | Working keys in `.env` (the user) | Nothing below can start without them |
-| 2 | Three small paid calls: Neon's cache, the switch from GLM to Neon, Opus as judge. Under $0.10 together | They decide whether $1 is enough and whether the router can be used as it is |
+| 1 | **Done.** Working keys in `.env` (the user) | Nothing below can start without them |
+| 2 | **Done.** Small paid calls to the real models (E006) | They decided what the router needed |
+| 2b | **Done.** The router updated and tried on a small real build (E007, E008) | Asked for by the user on 15 December |
 | 3 | Stage runner: starts Pi, watches its cost, stops it at its share, judges it by its last message and its commit | F3, F4 and F12. Nothing paid runs without it |
 | 4 | Discovery and the mold, on our mock | The builder and the judge both need it |
 | 5 | The product base, then one build | The first real app |
 | 6 | Opus writes the checks from the conversation, and code runs them as the gate | No release without it |
 | 7 | One full shift on the mock | E1 to E10 right, nothing paid twice, under $1 |
-
-If 2 fails: no cache means smaller builds or Neon only for writing files. A refused switch means a fresh Neon session that starts
-from GLM's written notes, which the router can already do for sub-tasks.
 
 ## Order of work
 
@@ -52,27 +50,28 @@ allows this. It costs marks on results, and the record must say that no app was 
 
 **$1 per order, set by the user on 14 December and enforced in code.** A run is two orders, the app and its change, so at most $2.
 
-**The keys must be replaced first.** On 14 December both keys in Week 1's `.env` were refused, so the balances below cannot be
-confirmed. By Week 1's records $3.37 of Anthropic and $7.61 of OpenRouter credit were left before the stop limits.
+**What is left.** The OpenRouter key showed $4.66 of its $6 after Tuesday's tests, and it stops working just after midnight on
+22 December. Anthropic does not show a balance to an ordinary key. Week 1's records said $3.37 was left there, and we have not
+confirmed that.
 
-The new models spread the cost better. Building moves to OpenRouter, and Anthropic pays only for the judge, about $0.30 an order. If
-those balances still hold, that is about ten orders, or five full runs. We still rehearse with recorded answers, try paid builds
-one at a time, and use Sim Hours' metered service whenever an order offers it.
+**What that buys.** A build may use at most $0.50 on OpenRouter and discovery $0.15, so $4.66 covers at least seven orders, or three full
+runs. The judge needs about $0.30 an order from Anthropic. We still rehearse with recorded answers, try paid builds one at a time, and use
+Sim Hours' metered service whenever an order offers it.
 
 ## Decisions for the user
 
 | # | Question | Recommendation |
 | --- | --- | --- |
 | D1 | Does Wednesday's app have to be built by the harness? | Yes, with the shortest path, and the model-only version as the fallback |
-| D2 | Which coding agent builds? | Pi 1.8.0 in the container, with the Week 1 router for the build stage only. Tested in E004 |
+| D2 | Which coding agent builds? | Pi 1.8.0 in the container, with our updated router for the build stage only. Tested in E007 and E008 |
 | D3 | Which public address? | Quick tunnel for the contract check and Wednesday, a fixed address for Friday |
 | D4 | Where do the checks live? | Their own private repository, submitted beside this one |
 | D5 | Do we build a screen to watch runs? | Not before Friday's run is safe. No rubric row asks for it |
-| D6 | Which models? | **Decided by the user, 14 December:** GLM 5.3 weaker, Gemini 4 Neon stronger, Claude Opus 5.5 as judge. See [DESIGN.md](DESIGN.md) |
+| D6 | Which models? | **Decided by the user, 14 and 15 December:** free GLM 5.3 weaker, Gemini 4 Neon stronger, Claude Opus 5.5 as judge. See [DESIGN.md](DESIGN.md) |
 
 ## What only the user can do
 
-1. **Put working `OPEN_ROUTER_API_KEY` and `ANTHROPIC_API_KEY` values in this repo's `.env`.** Needed before any build.
+1. Done: both model keys are in `.env`. Check the Anthropic balance in its console, because we cannot read it from here.
 2. Ask the course team why no Week 2 scenario shows in your account. Ask also which models the metered service offers.
 3. Register the harness in Sim Hours under My agents, and put the secret in `.env`. Needed for step 1's contract check. The
    order of steps is in the README.
@@ -90,5 +89,6 @@ one at a time, and use Sim Hours' metered service whenever an order offers it.
 | A new tunnel name is looked up too early and stays unreachable (E002) | Wait a minute before giving the address to anyone |
 | Checks and app make the same mistake | Different models, and the ten solved examples as a fixed reference |
 | GLM and Neon are not offered in Saturday's sandbox | Roles are filled from the service's own list, and tried once before Saturday |
-| Little money left | $1 per order, recorded answers, the metered service |
+| Little money left: $4.66 on OpenRouter after Tuesday's tests | $1 per order, recorded answers, the metered service |
+| Free GLM is down, as it was on Tuesday night | Paid GLM takes over, at about a cent a build |
 | Only one practice client, so the system may fit it too well | No client words allowed in `harness/` (tested), and an invented client before Friday |

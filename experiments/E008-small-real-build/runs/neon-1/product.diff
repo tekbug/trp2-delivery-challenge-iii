@@ -1,0 +1,261 @@
+diff --git a/src/html.mjs b/src/html.mjs
+index 6cd9016..4a7714a 100644
+--- a/src/html.mjs
++++ b/src/html.mjs
+@@ -6,7 +6,7 @@ nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}th,td{text-ali
+ 
+ export const page = (title, body) => `<!doctype html>
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} · Tool library</title><style>${STYLE}</style></head>
+-<body><nav><a href="/">Home</a><a href="/tools">Tools</a></nav><main><h1>${esc(title)}</h1>
++<body><nav><a href="/">Home</a><a href="/tools">Tools</a><a href="/late">Late</a></nav><main><h1>${esc(title)}</h1>
+ ${body}
+ </main></body></html>`;
+ 
+diff --git a/src/pages/late.mjs b/src/pages/late.mjs
+new file mode 100644
+index 0000000..54d57f1
+--- /dev/null
++++ b/src/pages/late.mjs
+@@ -0,0 +1,25 @@
++import { esc, page, table } from "../html.mjs";
++
++export function late(store, { today }) {
++	const overdue = store.lateLoans(today);
++	if (overdue.length === 0) return page("Late", table([], [], "Nothing is late."));
++
++	const counts = new Map();
++	for (const { member } of overdue) {
++		counts.set(member.number, (counts.get(member.number) ?? 0) + 1);
++	}
++
++	const summary = `<p>${counts.size} ${counts.size === 1 ? "member has" : "members have"} something late.</p>`;
++	const rows = overdue.map(({ member, tools, due, daysLate }) => {
++		const blocked = counts.get(member.number) >= 3 ? ' <span class="late">No more loans</span>' : "";
++		return [
++			esc(member.number),
++			`${esc(member.name)}${blocked}`,
++			tools.map((t) => esc(t.name)).join(", "),
++			esc(due),
++			esc(daysLate),
++		];
++	});
++
++	return page("Late", summary + table(["Number", "Member", "Tools", "Due", "Days late"], rows));
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index e0e57c7..9bafb93 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -2,10 +2,11 @@ import { createServer } from "node:http";
+ import { isDay, todayIs } from "./dates.mjs";
+ import { esc, page } from "./html.mjs";
+ import { home } from "./pages/home.mjs";
++import { late } from "./pages/late.mjs";
+ import { tools } from "./pages/tools.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const PAGES = { "/": home, "/tools": tools };
++const PAGES = { "/": home, "/tools": tools, "/late": late };
+ 
+ /** An address such as "/tools?today=2026-05-09" in, { status, html } out. */
+ export function handle(url, store = openStore()) {
+diff --git a/src/store.mjs b/src/store.mjs
+index e8dafa3..92d8d1a 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,4 +1,5 @@
+ import { readFileSync } from "node:fs";
++import { addDays, daysBetween } from "./dates.mjs";
+ 
+ const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+ 
+@@ -13,5 +14,22 @@ export function openStore(data = { members: read("members"), tools: read("tools"
+ 		tool: (number) => tool.get(number),
+ 		/** The tools that are out of the shed now. */
+ 		toolsOut: () => new Set(data.loans.filter((l) => !l.returned).flatMap((l) => l.tools)),
++		/** The loans that are overdue on `today`, most overdue first. */
++		lateLoans: (today) =>
++			data.loans
++				.filter((l) => !l.returned)
++				.map((loan) => {
++					const m = member.get(loan.member);
++					const due = addDays(loan.from, m?.volunteer ? 28 : 14);
++					return {
++						loan,
++						member: m,
++						tools: loan.tools.map((n) => tool.get(n) ?? { number: n, name: `#${n}` }),
++						due,
++						daysLate: daysBetween(due, today),
++					};
++				})
++				.filter((entry) => entry.daysLate > 0)
++				.sort((a, b) => b.daysLate - a.daysLate || a.member.number - b.member.number),
+ 	};
+ }
+diff --git a/test/late.test.mjs b/test/late.test.mjs
+new file mode 100644
+index 0000000..eb09ecc
+--- /dev/null
++++ b/test/late.test.mjs
+@@ -0,0 +1,161 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { handle } from "../src/server.mjs";
++import { openStore } from "../src/store.mjs";
++
++const rowsOf = (html) => [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].flatMap((m) => [...m[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => r[1]));
++
++test("the menu links to /late", () => {
++	assert.match(handle("/").html, /<nav>[\s\S]*<a href="\/late">[\s\S]*<\/nav>/);
++});
++
++test("empty state says Nothing is late", () => {
++	const store = openStore({
++		members: [{ number: 1, name: "A", volunteer: false, phone: "555-0001" }],
++		tools: [{ number: 1, name: "Spade", kind: "Garden" }],
++		loans: [{ member: 1, tools: [1], from: "2026-05-01", returned: null }],
++	});
++	const res = handle("/late?today=2026-05-09", store);
++	assert.equal(res.status, 200);
++	assert.match(res.html, /Nothing is late\./);
++	assert.doesNotMatch(res.html, /<table>/);
++});
++
++test("members get 14 days and volunteers get 28 days, with the last day on time", () => {
++	const store = openStore({
++		members: [
++			{ number: 1, name: "Member On Time", volunteer: false, phone: "555-0001" },
++			{ number: 2, name: "Member Late", volunteer: false, phone: "555-0002" },
++			{ number: 3, name: "Volunteer On Time", volunteer: true, phone: "555-0003" },
++			{ number: 4, name: "Volunteer Late", volunteer: true, phone: "555-0004" },
++		],
++		tools: [
++			{ number: 1, name: "Spade", kind: "Garden" },
++			{ number: 2, name: "Fork", kind: "Garden" },
++			{ number: 3, name: "Saw", kind: "Wood" },
++			{ number: 4, name: "Plane", kind: "Wood" },
++		],
++		loans: [
++			{ member: 1, tools: [1], from: "2026-04-25", returned: null }, // due 2026-05-09 (0 days late)
++			{ member: 2, tools: [2], from: "2026-04-24", returned: null }, // due 2026-05-08 (1 day late)
++			{ member: 3, tools: [3], from: "2026-04-11", returned: null }, // due 2026-05-09 (0 days late)
++			{ member: 4, tools: [4], from: "2026-04-10", returned: null }, // due 2026-05-08 (1 day late)
++		],
++	});
++
++	const { html } = handle("/late?today=2026-05-09", store);
++	assert.doesNotMatch(html, /Member On Time/);
++	assert.doesNotMatch(html, /Volunteer On Time/);
++	assert.match(html, /2 members have something late\./);
++
++	const rows = rowsOf(html);
++	assert.equal(rows.length, 2);
++	assert.match(rows[0], /<td>2<\/td><td>Member Late<\/td><td>Fork<\/td><td>2026-05-08<\/td><td>1<\/td>/);
++	assert.match(rows[1], /<td>4<\/td><td>Volunteer Late<\/td><td>Plane<\/td><td>2026-05-08<\/td><td>1<\/td>/);
++});
++
++test("returned loans are ignored and missing returned field counts as out", () => {
++	const store = openStore({
++		members: [
++			{ number: 1, name: "Returned Late", volunteer: false, phone: "555-0001" },
++			{ number: 2, name: "Missing Field", volunteer: false, phone: "555-0002" },
++		],
++		tools: [
++			{ number: 1, name: "Spade", kind: "Garden" },
++			{ number: 2, name: "Fork", kind: "Garden" },
++		],
++		loans: [
++			{ member: 1, tools: [1], from: "2026-04-01", returned: "2026-05-09" },
++			{ member: 2, tools: [2], from: "2026-04-20" },
++		],
++	});
++
++	const { html } = handle("/late?today=2026-05-09", store);
++	assert.doesNotMatch(html, /Returned Late/);
++	assert.match(html, /1 member has something late\./);
++	assert.match(html, /Missing Field/);
++});
++
++test("sorts by most overdue first, then lower member number", () => {
++	const store = openStore({
++		members: [
++			{ number: 20, name: "Twenty", volunteer: false, phone: "555-0020" },
++			{ number: 10, name: "Ten", volunteer: false, phone: "555-0010" },
++			{ number: 30, name: "Thirty", volunteer: false, phone: "555-0030" },
++		],
++		tools: [
++			{ number: 1, name: "Spade", kind: "Garden" },
++			{ number: 2, name: "Fork", kind: "Garden" },
++			{ number: 3, name: "Saw", kind: "Wood" },
++		],
++		loans: [
++			{ member: 20, tools: [1], from: "2026-04-20", returned: null }, // 5 days late
++			{ member: 10, tools: [2], from: "2026-04-20", returned: null }, // 5 days late
++			{ member: 30, tools: [3], from: "2026-04-15", returned: null }, // 10 days late
++		],
++	});
++
++	const rows = rowsOf(handle("/late?today=2026-05-09", store).html);
++	assert.deepEqual(
++		rows.map((r) => r.match(/<td>(\d+)<\/td>/)[1]),
++		["30", "10", "20"],
++	);
++});
++
++test("three or more late loans marks every row with No more loans, counted per member number", () => {
++	const store = openStore({
++		members: [
++			{ number: 101, name: "Ana Pires", volunteer: false, phone: "555-0101" },
++			{ number: 111, name: "Ana Pires", volunteer: false, phone: "555-0111" },
++			{ number: 104, name: "Dora Weiss", volunteer: false, phone: "555-0104" },
++		],
++		tools: [
++			{ number: 1, name: "T1", kind: "Garden" },
++			{ number: 2, name: "T2", kind: "Garden" },
++			{ number: 3, name: "T3", kind: "Garden" },
++			{ number: 4, name: "T4", kind: "Garden" },
++			{ number: 5, name: "T5", kind: "Garden" },
++			{ number: 6, name: "T6", kind: "Garden" },
++			{ number: 7, name: "T7", kind: "Garden" },
++		],
++		loans: [
++			// Ana 101: 2 late loans (one has multiple tools) + 1 on-time loan -> NOT blocked
++			{ member: 101, tools: [1, 2], from: "2026-04-18", returned: null },
++			{ member: 101, tools: [3], from: "2026-04-19", returned: null },
++			{ member: 101, tools: [4], from: "2026-05-01", returned: null },
++			// Ana 111: 1 late loan -> NOT blocked (same name as 101 must not combine)
++			{ member: 111, tools: [5], from: "2026-04-18", returned: null },
++			// Dora 104: 3 late loans -> blocked on all 3 rows
++			{ member: 104, tools: [6], from: "2026-04-04" },
++			{ member: 104, tools: [7], from: "2026-04-11", returned: null },
++			{ member: 104, tools: [1], from: "2026-04-18", returned: null },
++		],
++	});
++
++	const { html } = handle("/late?today=2026-05-09", store);
++	assert.match(html, /3 members have something late\./);
++
++	const rows = rowsOf(html);
++	const doraRows = rows.filter((r) => r.includes("Dora Weiss"));
++	const anaRows = rows.filter((r) => r.includes("Ana Pires"));
++	assert.equal(doraRows.length, 3);
++	assert.equal(anaRows.length, 3);
++	for (const r of doraRows) assert.match(r, /Dora Weiss.*No more loans/);
++	for (const r of anaRows) assert.doesNotMatch(r, /No more loans/);
++});
++
++test("real data on 2026-05-09: escapes names, lists multi-tool sets, and hides phone numbers", () => {
++	const { status, html } = handle("/late?today=2026-05-09");
++	assert.equal(status, 200);
++	assert.match(html, /6 members have something late\./);
++	assert.match(html, /Lena &lt;3 Holt/);
++	assert.match(html, /Jigsaw, Clamp set/);
++	assert.doesNotMatch(html, /555-01/);
++
++	const rows = rowsOf(html);
++	assert.equal(rows.length, 8);
++	assert.deepEqual(
++		rows.map((r) => r.match(/<td>(\d+)<\/td>/)[1]),
++		["104", "104", "112", "101", "103", "104", "111", "108"],
++	);
++});

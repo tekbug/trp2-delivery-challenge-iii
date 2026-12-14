@@ -1,0 +1,11 @@
+Please add a page at /late for the volunteers at the desk. It should show who has tools that are late, so that we can call them.
+
+How it works with us: a member may keep a tool for 14 days. Volunteers may keep one for 28 days. The last day still counts as on time.
+
+For every loan that is late, show the member's number and name, the tools, the day it should have come back, and how many days late it is. The most overdue loan comes first. If two are equally late, the lower member number comes first.
+
+Above the list, say how many members have something late. A member with three or more late loans may not borrow anything else: write "No more loans" next to their name on every one of their rows.
+
+Put a link to the page in the menu. If nothing is late, say "Nothing is late."
+
+Please follow the way the project works already, and add tests for the rules above.

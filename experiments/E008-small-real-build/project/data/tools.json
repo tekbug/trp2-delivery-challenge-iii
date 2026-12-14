@@ -1,0 +1,21 @@
+[
+  {"number":1,"name":"Spade","kind":"Garden"},
+  {"number":2,"name":"Fork","kind":"Garden"},
+  {"number":3,"name":"Hedge trimmer","kind":"Garden"},
+  {"number":4,"name":"Wheelbarrow","kind":"Garden"},
+  {"number":5,"name":"Loppers","kind":"Garden"},
+  {"number":6,"name":"Edger","kind":"Garden"},
+  {"number":7,"name":"Jigsaw","kind":"Wood"},
+  {"number":8,"name":"Circular saw","kind":"Wood"},
+  {"number":9,"name":"Orbital sander","kind":"Wood"},
+  {"number":10,"name":"Router table","kind":"Wood"},
+  {"number":11,"name":"Plane","kind":"Wood"},
+  {"number":12,"name":"Chisel set","kind":"Wood"},
+  {"number":13,"name":"Clamp set","kind":"Wood"},
+  {"number":14,"name":"Tile cutter","kind":"House"},
+  {"number":15,"name":"Heat gun","kind":"House"},
+  {"number":16,"name":"Ladder, 3 m","kind":"House"},
+  {"number":17,"name":"Pipe wrench","kind":"House"},
+  {"number":18,"name":"Wallpaper steamer","kind":"House"},
+  {"number":19,"name":"Stud finder","kind":"House"}
+]

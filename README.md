@@ -3,10 +3,10 @@
 TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for an app, asks the client's people what it needs
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
-**State on 14 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
+**State on 15 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
 switches versions without losing a delivery. It passes our own mock of the contract check. It has not met Sim Hours, where
-Week 2 is not open to our account yet. Discovery, builders, the examiner and the release gate
-do not exist, so it cannot build an app.
+Week 2 is not open to our account yet. The model router is ready and has made small real builds on its own (E008). Discovery, the
+examiner, the release gate and the stages that join them do not exist, so the harness cannot build an app yet.
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
 the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page.
@@ -15,8 +15,8 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 | --- | --- |
 | [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
 | [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
-| [planning/](planning/) | `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `FAILURES` and `DISCOVERY` |
-| [routing/](routing/) | The models the Week 1 router may use in the build stage, their prices and settings |
+| [planning/](planning/) | `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `ROUTER`, `FAILURES` and `DISCOVERY` |
+| [router/](router/) | The model router for the build stage: which model answers each call, at what price, and when to stop. Explained in [planning/ROUTER.md](planning/ROUTER.md) |
 | [traces/](traces/) | What happened in each run, one line per event |
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
@@ -30,8 +30,10 @@ Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that co
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest                # about 4 minutes, most of it the mock's shifts
+(cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
+.venv/bin/python scripts/router_report.py <folder>   # one line per build: cost, refused calls, switches, cache
 ```
 
 ## Connect it to Sim Hours
@@ -60,4 +62,6 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 ## Credits
 
-No outside code is in this repository yet. Anything reused later is named here, with our own parts marked.
+`router/` began as our own router from Week 1 (Delivery Challenge II), copied on 15 December 2026. What changed since then is listed in
+[planning/ROUTER.md](planning/ROUTER.md). It uses one package, [`yaml`](https://www.npmjs.com/package/yaml), and runs inside
+[Pi](https://github.com/earendil-works/pi). No other outside code is in this repository. Anything reused later is named here.
