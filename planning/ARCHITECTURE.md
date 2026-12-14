@@ -10,7 +10,9 @@ flowchart LR
     GATE["Signature check<br/>signature.py"] --> DOOR["Front door<br/>door.py"]
     DOOR --> RUN["Order runner<br/>orders.py"]
     DOOR --> CH["Traffic channel<br/>channel.py"]
-    RUN --> PIPE["Stages: discover, plan,<br/>build, examine, gate"]
+    RUN --> PIPE["Stages"]
+    PIPE --> D["Discover<br/>Neon"] --> B["Build<br/>Week 1 router:<br/>GLM reads, Neon writes"] --> J["Judge<br/>Opus writes hidden checks"] --> G["Gate<br/>code runs the checks"]
+    G -- "what failed, never the check" --> B
     RUN --> DB[("Store and ledger<br/>store.py")]
     CH --> DB
     DB --> TR["Trace<br/>trace.py"]
@@ -22,9 +24,10 @@ flowchart LR
   SH -- "orders and deliveries" --> GATE
   PIPE -- "factory token:<br/>people, practice services" --> SH
   V1 -- "app token:<br/>live services" --> SH
-  PIPE --> GIT["Product repository<br/>and checks repository"]
+  B --> GIT["Product repository"]
+  J --> CHK["Checks repository"]
   classDef planned stroke-dasharray: 5 5
-  class PIPE,V1,V2,PDB,GIT planned
+  class PIPE,D,B,J,G,V1,V2,PDB,GIT,CHK planned
 ```
 
 ## The files
@@ -39,6 +42,7 @@ flowchart LR
 | `trace.py` | Write down every event in order, with secrets hidden |
 | `world.py` | Talk to the client's world with one of the two tokens |
 | `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
+| `routing/` | Which models the router may use, their prices, and how Pi reaches them |
 
 ## One delivery, from Sim Hours and back
 
@@ -67,7 +71,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | Harness | yes | yes | yes | yes |
 | Builder agent | no | no | **no** | no |
-| Examiner agent | no | no | yes | no |
+| Judge (Opus) | no | no | yes, it writes them | no |
 | Product, once live | no | yes | no | no |
 
 *Planned.* Today there are no agents, so nothing enforces this yet. `twin/` and `traces/` hold the practice client's answers, so a

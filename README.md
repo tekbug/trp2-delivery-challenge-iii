@@ -16,6 +16,7 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 | [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
 | [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
 | [planning/](planning/) | `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `FAILURES` and `DISCOVERY` |
+| [routing/](routing/) | The models the Week 1 router may use in the build stage, their prices and settings |
 | [traces/](traces/) | What happened in each run, one line per event |
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |

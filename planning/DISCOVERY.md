@@ -6,6 +6,14 @@ happens. ★ marks the ones worth telling people.
 
 ## 14 December 2026
 
+**★ D11. One missing setting can make the same work cost four times more.** We expected the coding agent to reuse Neon's earlier
+prompts, as it did with Opus. It never asks for that. With Week 1's token counts, a build would cost $0.56 in place of $0.14. The
+setting exists and is now on. Whether it works is tomorrow's first test. (E005)
+
+**★ D10. One model name, 50 offers, prices 30 times apart.** We expected "GLM 5.3" to be one thing with one price. The cheapest
+offer asks $0.07 for what the dearest sells at $2.10, and many run a shrunk copy of the model. The free one had been up for 23% of
+the last half hour. *So:* we pin the provider, or a result means nothing the next day. (E005)
+
 **★ D9. An agent can fail and still say "success".** We expected a failed model call to end Pi with an error code. The model service
 refused the first call, Pi did nothing, and it exited with code 0. *So:* a stage is finished when its last message ended normally
 and its commit exists, never because the program ended well. (E004)

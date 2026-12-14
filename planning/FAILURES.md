@@ -26,16 +26,19 @@ every row at 3.
 | F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
 | F3 | **A stage passes its own maximum while running** | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
 | F4 | **An agent fails but its program reports success** (E004) | An empty build treated as finished | 3 |
-| F5 | **The model service does not have a model in the router's list** (E004). The router does not try another one | The stage does nothing | 3 |
+| F5 | **The model service does not have a model in the router's list** (E004). The router does not try another one. Certain to matter in Saturday's sandbox, which cannot reach OpenRouter | The stage does nothing | 3, then 9 |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
 | F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1 | 3, then proved in 6 |
-| F9 | **Builder and examiner misread the same rule the same way** | A wrong app passes the gate | 6 |
+| F9 | **Builder and judge misread the same rule the same way** | A wrong app passes the gate | 3: the judge reads the conversation, not only the mold. Proved in 6 |
 | F10 | **A customer's message gives the app orders** | Money moved against the rules | 3, with a check for it |
 | F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
 | F12 | **Nobody can stop a run halfway** | No kill switch, which the brief asks for | 3 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
+| F15 | **The model keys do not work.** Both keys in Week 1's `.env` were refused on 14 December, and this repo has none | No build at all | Before 3. Only the user can fix it |
+| F16 | **Neon's prompts are not cached** (E005) | A build costs four times as much and does not fit in $1 | First thing in 3 |
+| F17 | **Neon refuses a conversation GLM started.** Google's models can ask for their own hidden reasoning back with each tool call, and GLM's calls have none | The build dies at the switch from GLM to Neon | First thing in 3 |
 
 ## How we think agents will fail
 
@@ -44,4 +47,4 @@ Predictions, written before the first build, so that we can say later which were
 1. The builder gets a boundary wrong: day 30 or 31, exactly $250 or one cent more.
 2. The builder fits the solved examples instead of the rule, so a new case breaks it.
 3. Discovery stops too early. People answer only what they are asked, and the missed rule looks like a wrong decision later.
-4. The examiner writes checks for the rules that are easy to check, and leaves one without any.
+4. The judge writes checks for the rules that are easy to check, and leaves one without any.

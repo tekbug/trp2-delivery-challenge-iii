@@ -20,7 +20,7 @@ says it wants something "that the refund desk does not cover".
 | Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Not built |
 | A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | Not built |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Records and cap built. No stage exists yet |
-| Checks the builder cannot read, and a gate | The examiner is a different agent. Hiding is done by file permission, not by asking | Not built |
+| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Not built |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Built, except starting a product's process |
 | Change while live | The old version keeps serving until the new one is healthy. No delivery is lost | The switch is built. Building the change is not |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap built. Kill switch not built |
@@ -59,7 +59,10 @@ route models inside".
 
 We ran the real router in real Pi with a scripted model service ([E004](../experiments/README.md)). It plugs in unchanged, and
 three things need care: it is not a hard budget, it cannot recover when a model is missing, and Pi reports success after a
-failed call. [DESIGN.md](DESIGN.md) says where we use it.
+failed call.
+
+For this week the router chooses between **GLM 5.3** (weaker, reads) and **Gemini 4 Neon** (stronger, writes). **Claude Opus 5.5** is
+the judge and never builds. [DESIGN.md](DESIGN.md) has the reasons and the prices.
 
 ## What we guess, and why
 
@@ -73,5 +76,5 @@ failed call. [DESIGN.md](DESIGN.md) says where we use it.
 
 ## Not known
 
-Which models the metered service offers, the sandbox's limits, the real deadline, and why Week 2 shows no scenario in our account.
+Which models the metered service offers (GLM and Neon may not be there), the sandbox's limits, the real deadline, and why Week 2 shows no scenario in our account.
 More in [research/factory-contract.md](../research/factory-contract.md).
