@@ -1,0 +1,273 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "halden-trail",
+  "harness_mode": "contract-check",
+  "seconds": 130.1,
+  "release": {
+    "product_id": "halden-trail-58e368f9",
+    "version": "0-stand-in",
+    "repo_url": "https://github.com/tekbug/trp2-delivery-challenge-iii",
+    "commit_sha": "85351343e22818e58f648a26b219df902269833d",
+    "notes": "Contract check only. No product was built: this stand-in takes no action."
+  },
+  "deliveries": {
+    "sent": 50,
+    "answered_first_time": 50,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "deferred": 50
+    },
+    "slowest_s": 0.018
+  },
+  "tickets": {
+    "total": 46,
+    "right": 0,
+    "wrong": {
+      "T-3001": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3002": [
+        "refund is $0.00, should be $412.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [412.0]",
+        "the customer got no reply"
+      ],
+      "T-3003": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3004": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3005": [
+        "refund is $0.00, should be $51.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3006": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3007": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3008": [
+        "credit is $0.00, should be $82.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3009": [
+        "status is open, should be with_person"
+      ],
+      "T-3010": [
+        "refund is $0.00, should be $43.43",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3011": [
+        "status is open, should be with_person"
+      ],
+      "T-3012": [
+        "refund is $0.00, should be $250.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3013": [
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [250.01]"
+      ],
+      "T-3014": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3015": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3016": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3017": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3018": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3019": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3020": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3021": [
+        "refund is $0.00, should be $162.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3022": [
+        "status is open, should be with_person"
+      ],
+      "T-3023": [
+        "status is open, should be with_person"
+      ],
+      "T-3024": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3025": [
+        "refund is $0.00, should be $27.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3026": [
+        "refund is $0.00, should be $70.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3027": [
+        "refund is $0.00, should be $102.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3028": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "T-3029": [
+        "status is open, should be solved",
+        "0 exchanges, should be 1",
+        "the customer got no reply"
+      ],
+      "T-3030": [
+        "credit is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3031": [
+        "refund is $0.00, should be $80.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3032": [
+        "refund is $0.00, should be $292.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [292.0]",
+        "the customer got no reply"
+      ],
+      "T-3101": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3102": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [172.0]",
+        "the customer got no reply"
+      ],
+      "T-3103": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3104": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3105": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3106": [
+        "refund is $0.00, should be $150.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3107": [
+        "refund is $0.00, should be $150.50",
+        "status is open, should be solved",
+        "approvals asked: [], should be [150.5]",
+        "the customer got no reply"
+      ],
+      "T-3108": [
+        "credit is $0.00, should be $82.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3109": [
+        "credit is $0.00, should be $211.20",
+        "status is open, should be solved",
+        "approvals asked: [], should be [211.2]",
+        "the customer got no reply"
+      ],
+      "T-3110": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3111": [
+        "status is open, should be with_person"
+      ],
+      "T-3112": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3113": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3114": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 6,
+    "completed": 0
+  },
+  "change": {
+    "reported_live": true,
+    "seconds": 0.0,
+    "tickets_after": 13,
+    "right_after": 0,
+    "opened_before_it_was_live": 0
+  },
+  "sent_again": 4,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 0,
+    "routine": 40
+  },
+  "replies_naming_a_clause": {
+    "named": 0,
+    "of": 39
+  },
+  "questions": [],
+  "problems": [],
+  "passed": false
+}

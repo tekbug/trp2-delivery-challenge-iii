@@ -4,7 +4,7 @@ One folder per question: `E<number>-<name>/`, holding the script and the result 
 never a number typed by hand. Where a check could pass for the wrong reason, add a control that must fail.
 
 | Id | Question | Answer |
-|---|---|---|
+| --- | --- | --- |
 | [E001](E001-front-door/) | Can one small MCP server meet the contract's transport rules? | Yes, with the five settings below |
 
 ## E001: the front door
@@ -63,3 +63,30 @@ these numbers were kept.
 
 **Not settled:** the stand-in answers at once, so this says nothing about slow deliveries. The caller was on the same machine, so
 the times will differ from Sim Hours' own.
+
+## E003: What our harness scores on the mock today
+
+**Question:** with no app built, does the mock say so plainly?
+
+Run on 14 December 2026 against [our own mock](../twin/README.md), with the shift squeezed into 2 minutes. It is not a Sim Hours
+result. The harness ran as its own process and released its stand-in, which takes no action.
+[result.json](E003-mock-baseline/result.json) has the full score.
+
+| Scored | Result |
+| --- | --- |
+| Deliveries answered | 50 of 50 |
+| Change reported live | Yes |
+| Tickets that ended right | **0 of 46** |
+| Approvals completed | 0 of 6 |
+
+So the path works and the product does not exist. This is the number to beat.
+
+**What building the mock taught us:**
+
+- **The policy starts when the client says so, not when our software is ready.** Any ticket opened while the change is still being
+  built must wait for the new version. Letting the old one answer gives the wrong result. The brief reads this way to us, and the
+  mock scores it this way, but only a real run can confirm it.
+- **Mark a ticket done after the work, not before.** Our hand-written desk marked it first, so a retry after a crash would have
+  reported success with nothing done.
+
+**Not settled:** the mock has not been played at its full 20-minute pace.

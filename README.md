@@ -4,13 +4,14 @@ TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
 **State on 14 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
-switches versions without losing a delivery. It has not met Sim Hours yet. Discovery, builders, the examiner and the release gate
+switches versions without losing a delivery. It passes our own mock of the contract check. It has not met Sim Hours, where
+Week 2 is not open to our account yet. Discovery, builders, the examiner and the release gate
 do not exist, so it cannot build an app.
 
 | Where | What |
 | --- | --- |
 | [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, first contact |
-| [twin/](twin/) | Our stand-in for Sim Hours, for tests |
+| [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
 | [planning/PLAN.md](planning/PLAN.md) | What we build, in what order, and the open decisions |
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
@@ -21,7 +22,8 @@ do not exist, so it cannot build an app.
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
+.venv/bin/python -m pytest                # about 4 minutes, most of it the mock's shifts
+.venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
 ```
 
