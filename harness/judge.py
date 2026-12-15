@@ -3,6 +3,7 @@ import contextlib
 import json
 import re
 from collections.abc import Iterable
+from functools import partial
 from decimal import ROUND_HALF_UP, Decimal, DecimalException
 from pathlib import Path
 from typing import Any, Literal
@@ -45,7 +46,9 @@ from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole
 `args_contains` takes only values that stand in the check's own answers or payload.
 11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
 12. Where the one who writes and the one on the record can be two people, give them two ids in your answers, and assert who gets it. Where the mold lets someone ask for another outcome than a rule gives, or ask again after it was settled, let one check do so.
-13. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
+13. Where the mold has sets, let one check deal with one part while the writer says that they keep the rest, and assert the amount. Where it has a fee or a reduction, let one check be about \
+an item for which something was given before: the fee still comes off, and what was given comes off as well.
+14. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
 """
 
 AFTER_A_CHANGE = """The app is live, and the client has just changed some of its rules. Above are the rules that stay as they were, what changed, and the checks that the live version passed.
@@ -56,7 +59,7 @@ Go through the earlier checks one by one under the new rules. Send, in this orde
   Write each one as its difference from an earlier check. `like` is the id of that check, and `set` gives the new values by their place in it: `{"/title": "...", "/deliveries/0/virtual_now": "...", "/world_responses/1/response/total": 4100, "/assertions/0/amounts/amount": "round(4100 * 0.9)"}`. Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, the rules it covers and the symptom too when they no longer fit.
 - `checks`: whole, only those that are like no earlier check.
 
-An earlier check that you mention nowhere will not run again. `virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 13 does not count the earlier checks."""
+An earlier check that you mention nowhere will not run again. `virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 14 does not count the earlier checks."""
 
 CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, and leave out every check that is already right."
 
@@ -346,6 +349,7 @@ class Examiner:
         suite: CheckSuite | None = None
         dest = self.checks_dir / run.order.product_id / f"v{version}"
         with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=self.most_usd) as work:
+            purse.reports_to(partial(run.spent, work))
             try:
                 user = _what_the_examiner_reads(mold, conversation, services, samples, earlier)
                 shape, purpose = (DraftChecks, "write holdout checks") if earlier is None else (ChangedChecks, "change the holdout checks")
