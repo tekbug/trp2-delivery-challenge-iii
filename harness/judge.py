@@ -1,3 +1,4 @@
+import contextlib
 import json
 import re
 from collections.abc import Iterable
@@ -6,15 +7,20 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .contract import WHAT_ARRIVES
 from .models import OPUS_MODEL, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from .mold import Mold
 from .orders import OrderRun, without_secrets
+from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
 
-EXAMINER_PROMPT = """You are an independent QA examiner writing hidden holdout acceptance checks for a business app.
-You read ONLY the client's own conversation transcript, the mold, and the service tool schemas. You NEVER read the app's source code.
+EXAMINER_PROMPT = f"""You are an independent QA examiner writing hidden holdout acceptance checks for a business app.
+You read ONLY the client's own conversation transcript, the mold, the service tool schemas, and real answers from those services. You NEVER read the app's source code.
 If the mold missed or misread something the client's people actually said in the conversation, trust the people's own words.
+
+What can arrive at `/deliver`, as `kind` and `payload`:
+{WHAT_ARRIVES}
 
 Write a comprehensive CheckSuite of declarative black-box scenarios tested strictly through the app's HTTP `/deliver` interface and observed calls to the client's world tools (NEVER trust the app's own summary text).
 
@@ -26,12 +32,13 @@ Requirements:
 5. Include at least one transient outage check (`fail_first_503: 2` on a service mock response) verifying the app retries and still completes.
 6. Mark `moves_money: true` on every check that exercises a financial or value-moving action so the gate runs it multiple times.
 7. Every `symptom_if_failed` MUST be a plain-English symptom only (never include the check id, input payload, or expected dollar figure — this prevents leaking holdout checks to the builder).
-8. Only reference tool names and input parameter names that exist in `services.json`. Keep `world_responses` realistic and self-consistent.
-9. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
+8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values. Give every read the app will need an answer, and make the answers agree with each other.
+   A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
+9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, an extra internal note, or which of two allowed outcomes was chosen.
+10. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
 """
 
-COVERAGE_PROMPT = """Code checked your holdout suite against the mold and found rules with no check covering them.
-Write ONLY additional CheckCase items covering each uncovered rule listed below (use their statement ids and rule names in `covers_rules`)."""
+CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, each one whole, and leave out every check that is already right."
 
 
 class MockResponse(BaseModel):
@@ -131,9 +138,26 @@ def rule_coverage_map(mold: Mold, checks: list[CheckCase]) -> dict[str, list[str
     return mapping
 
 
+def invented_fields(checks: list[CheckCase], samples: list[Sample]) -> dict[str, list[str]]:
+    found = {c.id: [f"{r.tool}: {', '.join(fields)}" for r in c.world_responses if (fields := fields_never_seen(r.tool, r.response, samples))]
+             for c in checks}
+    return {check_id: fields for check_id, fields in found.items() if fields}
+
+
+def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) -> list[str]:
+    wrong = []
+    if missing := uncovered_rules(mold, checks):
+        wrong.append("No check covers these. Write one for each, with the statement id and the rule's name in `covers_rules`:\n"
+                     + "\n".join(f"- {m}" for m in missing))
+    if invented := invented_fields(checks, samples):
+        wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
+                     "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))
+    return wrong
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
-                 builder_models: tuple[str, ...] = (), most_usd: float = 0.30, fill_usd: float = 0.08,
+                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08,
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0):
         assert_disjoint_models(model, builder_models)
         self.upstream = upstream
@@ -146,8 +170,8 @@ class Examiner:
         self.usd_per_million = usd_per_million
         self.pause_s = pause_s
 
-    async def write_suite(self, run: OrderRun, *, mold: Mold, conversation_md: str, services: list[dict[str, Any]],
-                          version: int = 1) -> tuple[CheckSuite, Path]:
+    async def write_suite(self, run: OrderRun, *, mold: Mold, conversation: str, services: list[dict[str, Any]],
+                          samples: list[Sample] = (), version: int = 1) -> tuple[CheckSuite, Path]:
         assert_disjoint_models(self.model, self.builder_models)
         if self.stop_file.exists():
             raise RuntimeError("stopped by a person before examiner began")
@@ -159,38 +183,28 @@ class Examiner:
         dest = self.checks_dir / run.order.product_id / f"v{version}"
         with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=self.most_usd) as work:
             try:
-                user = (
-                    f"## Client conversation transcript\n\n{conversation_md}\n\n"
-                    f"## Mold (v{mold.version})\n\n{mold.as_markdown()}\n\n"
-                    f"## Service tool schemas (services.json)\n\n{json.dumps(services, indent=2, ensure_ascii=False)}\n"
-                )
-                keep = min(self.fill_usd, self.most_usd * 0.25)
-                draft = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="write holdout checks",
-                                         least_tokens=2000, most_tokens=10_000, keep_usd=keep)
+                user = "\n\n".join([
+                    f"## Client conversation transcript\n\n{conversation}", f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}",
+                    f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}",
+                    f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}"])
+                draft = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="write holdout checks", least_tokens=2000,
+                                         most_tokens=10_000, keep_usd=min(self.fill_usd, self.most_usd * 0.25))
                 checks = list(draft.checks)
-                missing = uncovered_rules(mold, checks)
-                if missing and not self.stop_file.exists():
-                    try:
-                        extra_user = (
-                            f"{user}\n\n## Existing check ids\n{', '.join(c.id for c in checks)}\n\n"
-                            f"## Uncovered rules to add checks for\n" + "\n".join(f"- {m}" for m in missing)
-                        )
-                        added = await client.ask(COVERAGE_PROMPT, extra_user, DraftChecks, purpose="fill check coverage",
-                                                 least_tokens=1000, most_tokens=6000)
-                        seen_ids = {c.id for c in checks}
-                        for c in added.checks:
-                            if c.id not in seen_ids:
-                                checks.append(c)
-                                seen_ids.add(c.id)
-                    except (OutOfMoney, ModelFailed):
-                        pass
+                wrong = what_is_wrong(mold, checks, samples)
+                if wrong and not self.stop_file.exists():
+                    earlier = f"## The checks you wrote\n\n{json.dumps([c.model_dump(exclude_defaults=True) for c in checks], ensure_ascii=False)}"
+                    with contextlib.suppress(OutOfMoney, ModelFailed):
+                        sent = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="correct the checks", least_tokens=1000,
+                                                most_tokens=8000, then="\n\n".join([earlier, CORRECT, *wrong]))
+                        checks = list(({c.id: c for c in checks} | {c.id: c for c in sent.checks}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")
                 suite = CheckSuite(product_id=run.order.product_id, version=version,
                                    examiner_model=f"anthropic/{self.model}", checks=checks)
                 gaps = uncovered_rules(mold, checks)
                 work.note = (f"{len(checks)} checks ({sum(c.moves_money for c in checks)} money-moving, "
-                             f"{sum(c.is_safety for c in checks)} safety), {len(gaps)} uncovered rules.")
+                             f"{sum(c.is_safety for c in checks)} safety), {len(gaps)} uncovered rules, "
+                             f"{len(invented_fields(checks, samples))} with invented fields.")
             except (OutOfMoney, ModelFailed) as exc:
                 work.note = str(exc)
                 raise

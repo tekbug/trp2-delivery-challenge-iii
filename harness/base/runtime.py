@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import os
 import re
 import time
@@ -10,17 +11,19 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Protocol
 
-from .store import ProductStore, SavedState
+from .store import ProductStore, SavedState, canonical_json
 
 DeliveryStatus = Literal["handled", "deferred", "rejected"]
 VALID_STATUSES: frozenset[str] = frozenset({"handled", "deferred", "rejected"})
 CENT = Decimal("0.01")
+HAPPENS_ONCE = (".created", ".decided", ".settled")
+FACTS = "base.facts"
 
 TRANSIENT_CODES = re.compile(r"\b(?:429|502|503|504)\b")
 PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
 TRANSIENT_PHRASES = (
-    "service unavailable",
-    "temporarily unavailable",
+    "unavailable",
+    "rate limit",
     "bad gateway",
     "gateway timeout",
     "too many requests",
@@ -86,7 +89,7 @@ DeliveryHandler = Callable[["DeliveryContext"], Awaitable[Reply]]
 
 
 def is_transient_error(message: str) -> bool:
-    lower = message.lower()
+    lower = message.lower().replace("_", " ")
     if TRANSIENT_CODES.search(lower):
         return True
     if PERMANENT_CODES.search(lower):
@@ -124,6 +127,10 @@ def days_between(earlier: str | date | datetime, later: str | date | datetime) -
 
 def round_money(value: Decimal | int | float | str) -> Decimal:
     return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def round_whole(value: Decimal | int | float | str) -> int:
+    return int(Decimal(str(value)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def _uses_request_id(key: str, request_id: str) -> bool:
@@ -214,11 +221,16 @@ class DeliveryContext:
                       untrusted_text: str) -> dict[str, Any]:
         if self._runtime.reader is None:
             raise RuntimeError("no fact reader is configured on this product")
+        asked = hashlib.sha256(canonical_json([schema_name, schema, instructions, untrusted_text]).encode()).hexdigest()
+        if known := self.load_state(FACTS, asked):
+            self.record("reader.reused", schema=schema_name)
+            return known.value
         result = await self._runtime.reader.extract(
             schema_name=schema_name, schema=schema, instructions=instructions, untrusted_text=untrusted_text,
         )
         self.record("reader.extracted", schema=schema_name, model=result.model, tokens_in=result.tokens_in,
                     tokens_out=result.tokens_out, cost_usd=result.cost_usd)
+        self._runtime.store.save_state(FACTS, asked, result.facts, policy_version=self.version)
         return result.facts
 
     async def _call_with_retry(self, tool: str, args: dict[str, Any]) -> Any:
@@ -267,9 +279,13 @@ class ProductRuntime:
         return ok, {"ok": ok, "version": self.version, "product_id": self.product_id}
 
     async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> Reply:
+        """What happens only once, such as a ticket being opened, has one result, whatever request_id it comes with."""
         self.store.record_delivery(request_id, kind, virtual_now, payload, self.version)
-        async with self._delivery_locks[request_id]:
-            if done := self.store.finished_delivery(request_id):
+        happens_once = bool(payload) and kind.endswith(HAPPENS_ONCE)
+        async with self._delivery_locks[f"{kind} {canonical_json(payload)}" if happens_once else request_id]:
+            if not (done := self.store.finished_delivery(request_id)) and happens_once and (done := self.store.finished_like(kind, payload)):
+                self.store.finish_delivery(request_id, done["status"], done["summary"], self.version)
+            if done:
                 self.store.record_step(request_id, self.version, "delivery.reused", done)
                 return Reply(done["status"], done["summary"])
             self.store.record_step(request_id, self.version, "delivery.started", {"kind": kind, "virtual_now": virtual_now})

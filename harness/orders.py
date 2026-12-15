@@ -32,6 +32,9 @@ class OrderRun:
         finally:
             self._store.finish_stage(self.order, row, work)
 
+    def left_usd(self) -> float:
+        return self._store.left_usd(self.order, self._caps)
+
     def answers(self) -> list[Answered]:
         return self._store.answers(self.order)
 

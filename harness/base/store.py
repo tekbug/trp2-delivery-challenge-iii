@@ -120,6 +120,11 @@ class ProductStore:
             return None
         return {"status": row["status"], "summary": row["summary"] or ""}
 
+    def finished_like(self, kind: str, payload: dict[str, Any]) -> dict[str, str] | None:
+        row = self.db.execute("select status, summary from deliveries where kind = ? and payload = ? and status in ('handled', 'deferred')"
+                              " order by finished_at limit 1", (kind, canonical_json(payload))).fetchone()
+        return {"status": row["status"], "summary": row["summary"] or ""} if row else None
+
     def finish_delivery(self, request_id: str, status: str, summary: str, version: str) -> dict[str, str]:
         now = time.time()
         clean_summary = self.redact(summary)

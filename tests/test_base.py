@@ -109,7 +109,7 @@ async def test_repeated_work_under_a_new_request_id_acts_only_once(tmp_path):
 
     runtime = ProductRuntime(handler=handler, store=store, world=world, version="1", retry=FAST_RETRY)
     first = await runtime.deliver("req-1", "work.created", NOW, {"item": "C-100"})
-    second = await runtime.deliver("req-2", "work.created", NOW, {"item": "C-100"})
+    second = await runtime.deliver("req-2", "work.updated", NOW, {"item": "C-100"})
 
     assert first == Reply("handled", "paid tx-1")
     assert second == Reply("handled", "paid tx-1")
@@ -216,6 +216,52 @@ async def test_transient_errors_retry_and_permanent_errors_fail_fast(tmp_path):
     store.close()
 
 
+async def test_what_happens_once_has_one_result_even_after_the_rules_change(tmp_path):
+    store, worked, first_fails = ProductStore(tmp_path / "product.db"), [], [True]
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        worked.append((ctx.version, ctx.kind))
+        await asyncio.sleep(0.02)
+        if ctx.payload.get("flaky") and first_fails.pop():
+            raise RuntimeError("halfway")
+        return Reply("rejected" if ctx.payload.get("bad") else "deferred", f"rules {ctx.version}")
+
+    old, new = (ProductRuntime(handler=handler, store=store, world=FakeWorld(), version=v) for v in "12")
+    first = await old.deliver("r1", "ticket.created", NOW, {"ticket_id": "T-1", "order_id": ""})
+    assert await new.deliver("r2", "ticket.created", NOW, {"order_id": "", "ticket_id": "T-1"}) == first == Reply("deferred", "rules 1")
+    assert len(worked) == 1
+    again = await asyncio.gather(*(old.deliver(f"s{i}", "thing.decided", NOW, {"id": 1}) for i in range(4)))
+    assert len(set(again)) == 1 and len(worked) == 2, "four at once are one piece of work"
+
+    await old.deliver("r3", "ticket.created", NOW, {"ticket_id": "T-2"})
+    assert len(worked) == 3, "another ticket is other work"
+    for n in range(2):
+        await old.deliver(f"d{n}", "schedule.daily", NOW, {"job": "daily"})
+        await old.deliver(f"b{n}", "ticket.created", NOW, {"ticket_id": "T-3", "bad": True})
+        await old.deliver(f"e{n}", "ticket.created", NOW, {})
+    assert len(worked) == 9, "a job runs each day, a rejected request may be tried again, and an empty payload names nothing"
+
+    with pytest.raises(RuntimeError):
+        await old.deliver("f1", "ticket.created", NOW, {"ticket_id": "T-4", "flaky": True})
+    first_fails.append(False)
+    assert (await old.deliver("f2", "ticket.created", NOW, {"ticket_id": "T-4", "flaky": True})).status == "deferred"
+    store.close()
+
+
+async def test_the_same_text_is_read_once(tmp_path):
+    store, answers = ProductStore(tmp_path / "product.db"), iter(["first reading", "second reading", "third reading"])
+    reader = FakeReader(lambda schema, text: {"wants": next(answers)})
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        return Reply("handled", (await ctx.extract("facts", {"type": "object"}, ctx.payload["how"], ctx.payload["text"]))["wants"])
+
+    runtime = ProductRuntime(handler=handler, store=store, world=FakeWorld(), version="1", reader=reader)
+    said = [(await runtime.deliver(f"r{i}", "note", NOW, {"how": how, "text": text})).summary
+            for i, (how, text) in enumerate([("a", "x"), ("a", "x"), ("b", "x"), ("a", "y")])]
+    assert said == ["first reading", "first reading", "second reading", "third reading"]
+    store.close()
+
+
 async def test_version_two_finishes_pending_work_started_by_version_one_via_shared_db(tmp_path):
     db_path = tmp_path / "shared.db"
     store_v1 = ProductStore(db_path)
@@ -248,7 +294,7 @@ async def test_version_two_finishes_pending_work_started_by_version_one_via_shar
     assert decided == Reply("handled", "finished under policy 1")
 
     duplicate = await v2.deliver("req-3", "approval.decided", NOW, {"event_id": "ev-1", "approval_id": "apr-1"})
-    assert duplicate == Reply("handled", "duplicate event ignored")
+    assert duplicate == decided
     assert sum(1 for name, _ in world.calls if name == "ledger_pay") == 1
     store_v1.close()
     store_v2.close()

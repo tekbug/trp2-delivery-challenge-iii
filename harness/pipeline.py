@@ -2,12 +2,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .contract import Release
+from .contract import Release, for_the_world
 from .deploy import ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
 from .gate import GateReport, ReleaseGate
 from .judge import Examiner, assert_disjoint_models
+from .mold import Conversation
 from .orders import OrderRun
+from .practice import Practice, Sample
 from .products import base_digest, prepare_product_repo, verify_product_tests
 from .stages import STOPPED_BY_A_PERSON, AgentStage, StageRunner
 from .world import entering
@@ -17,9 +19,9 @@ DEFAULT_LIVE_MODELS = ("z-ai/glm-5.3@z-ai", "google/gemini-4-neon@google-ai-stud
 
 BUILD_PROMPT = """Build the client's application in this repository.
 
-1. Read `BUILD_GUIDE.md`, `MOLD.md`, `mold.json`, `services.json`, and `base/__init__.py` (plus `base/runtime.py` and `base/testing.py`).
+1. Read `BUILD_GUIDE.md`, `MOLD.md`, `mold.json`, `services.json`, `samples.json`, and `base/__init__.py` (plus `base/runtime.py` and `base/testing.py`).
 2. Do NOT modify any file inside `base/`.
-3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
+3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json` and the exact answer fields in `samples.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
 4. Replace the placeholder in `tests/test_app.py` with concise unit tests covering every rule, boundary, exception, deferred workflow, duplicate event, and untrusted-instruction case in `MOLD.md`.
 5. Run `python3 -m unittest discover -s tests -v` and make sure all tests pass before finishing.
 """
@@ -53,8 +55,8 @@ class BuildConfig:
 
 class BuildPipeline:
     def __init__(self, *, discovery: Discovery, stages: StageRunner, deployer: ProcessManager,
-                 stop_file: Path, config: BuildConfig, examiner: Examiner | None = None,
-                 gate: ReleaseGate | None = None):
+                 stop_file: Path, config: BuildConfig, practice: Practice | None = None,
+                 examiner: Examiner | None = None, gate: ReleaseGate | None = None):
         if examiner is not None:
             assert_disjoint_models(examiner.model, config.build_models)
             if _path_inside(examiner.checks_dir, config.products_dir):
@@ -64,6 +66,7 @@ class BuildPipeline:
         self.deployer = deployer
         self.stop_file = stop_file
         self.config = config
+        self.practice = practice
         self.examiner = examiner
         self.gate = gate
 
@@ -78,16 +81,16 @@ class BuildPipeline:
         mold = await self.discovery.run(run)
 
         services = await self._app_services(order.world.mcp_url, order.world.app_token)
+        samples: list[Sample] = await self.practice.run(run, mold=mold, services=services) if self.practice else []
         repo_path = self.config.products_dir / order.product_id
-        prepare_product_repo(repo_path, mold=mold, services=services, version=1)
+        prepare_product_repo(repo_path, mold=mold, services=services, samples=samples, version=1)
         expected_base = base_digest(repo_path)
 
         suite, checks_path = None, None
         if self.examiner is not None:
-            conv_path = self.discovery.keep / order.product_id / order.order_id.replace("/", "_") / "conversation.md"
-            conversation_md = conv_path.read_text(encoding="utf-8") if conv_path.exists() else mold.as_markdown()
+            conversation = Conversation(order.client_name, order.request_text, {}, run.answers()).script()
             suite, checks_path = await self.examiner.write_suite(
-                run, mold=mold, conversation_md=conversation_md, services=services, version=1,
+                run, mold=mold, conversation=conversation, services=services, samples=samples, version=1,
             )
 
         model_url, model_key = self._live_model_access(order.model_gateway)
@@ -120,7 +123,7 @@ class BuildPipeline:
         run.go_live(release, deployment.url)
         if self.config.report_to_world:
             async with entering(order.world.mcp_url, order.world.factory_token) as world:
-                await world.call("mark_build_complete", order_id=order.order_id, release=dict(release))
+                await world.call("mark_build_complete", order_id=order.order_id, release=for_the_world(release))
 
     async def _app_services(self, mcp_url: str, app_token: str) -> list[dict[str, Any]]:
         async with entering(mcp_url, app_token) as world:
@@ -147,7 +150,7 @@ class BuildPipeline:
         for attempt in range(1, self.config.max_build_attempts + 1):
             if self.stop_file.exists():
                 raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {attempt}")
-            left_usd = round(self.config.build_usd - spent_usd, 6)
+            left_usd = round(min(self.config.build_usd - spent_usd, run.left_usd()), 6)
             if left_usd < 0.05:
                 raise BuildError(f"only ${left_usd:.2f} of build share left after: {last_problem}")
             stage_name = "build" if attempt == 1 else f"build-{attempt}"

@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from harness.judge import (
     Examiner,
     MockResponse,
     assert_disjoint_models,
+    invented_fields,
     rule_coverage_map,
     uncovered_rules,
 )
@@ -27,6 +29,7 @@ from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Ups
 from harness.mold import Mold, Service, Statement
 from harness.orders import OrderRun
 from harness.pipeline import BuildConfig, BuildPipeline
+from harness.practice import Sample
 from harness.products import prepare_product_repo
 from harness.serve import serving
 from harness.store import Caps, StageWork, Store
@@ -193,6 +196,13 @@ def _anthropic_tool_reply(tool_name: str, payload: dict[str, Any], *, inp: int =
     }
 
 
+def an_order(store: Store) -> OrderRun:
+    store.add_order(run_id="r1", order_id="o1", kind="new_product", product_id="p-1", client_name="Acme",
+                    request_text="Req", world=WorldAccess(mcp_url="http://x/mcp", factory_token=FACTORY, app_token=APP),
+                    virtual_now=NOW, model_gateway=None)
+    return OrderRun(store.order("r1", "o1"), store, Caps())
+
+
 def test_disjoint_models_and_coverage_helpers():
     assert_disjoint_models("claude-opus-5-5", ("z-ai/glm-5.3", "google/gemini-4-neon"))
     for same in ("claude-opus-5-5", "anthropic/claude-opus-5-5", "openrouter/anthropic/Claude-Opus-5.5:batch"):
@@ -246,10 +256,7 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
         _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[1].model_dump()]}),
     ])
     store = Store(tmp_path / "h.db")
-    store.add_order(run_id="r1", order_id="o1", kind="new_product", product_id="p-1", client_name="Acme",
-                    request_text="Req", world=WorldAccess(mcp_url="http://x/mcp", factory_token=FACTORY, app_token=APP),
-                    virtual_now=NOW, model_gateway=None)
-    run = OrderRun(store.order("r1", "o1"), store, Caps())
+    run = an_order(store)
     async with serving(fake.app) as url:
         examiner = Examiner(
             upstream=Upstream(url, "anth-key"),
@@ -259,18 +266,58 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
             pause_s=0.01,
         )
         written, dest = await examiner.write_suite(
-            run, mold=_mold(), conversation_md="## 1. To Ada\n\n> Exact client words here.",
+            run, mold=_mold(), conversation="## 1. To Ada\n\n> Exact client words here.",
             services=SERVICES, version=1,
         )
     assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"]
     assert len(fake.seen) == 2
-    assert "Exact client words here." in fake.seen[0]["messages"][0]["content"]
-    assert "M2 (C2)" in fake.seen[1]["messages"][0]["content"]
+    (asked,), (again, corrections) = (body["messages"][0]["content"] for body in fake.seen)
+    assert "Exact client words here." in asked["text"] and again == asked, "the same beginning, so that it is read from the cache"
+    assert "M2 (C2)" in corrections["text"] and "M1" not in corrections["text"].split("Send ONLY")[1]
     assert (dest / "suite.json").is_file() and (dest / "coverage.json").is_file()
     cov = json.loads((dest / "coverage.json").read_text())
     assert cov["uncovered_rules"] == []
     assert store.stages("r1")[0]["stage"] == "judge" and store.stages("r1")[0]["outcome"] == "passed"
     store.close()
+
+
+async def test_the_examiner_must_use_the_fields_that_the_services_really_have(tmp_path):
+    samples = [Sample(tool="case_get", args={}, output={"case_id": "K-9", "paid": 1.0, "blocked": False, "note": None, "lines": [{"sku": "a"}]})]
+    good, bad = _suite().checks[0], _suite().checks[0].model_copy(deep=True)
+    bad.world_responses[0].response = {"case_id": "K-1", "amount_paid": 100.0, "note": {"by": "x"}, "lines": [{"code": "a"}]}
+    assert invented_fields([bad], samples) == {"CHK-PAY": ["case_get: amount_paid, lines[].code"]}
+    assert invented_fields([good], samples) == {} == invented_fields([bad], [])
+
+    fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in (bad, _suite().checks[1])]}),
+                          _anthropic_tool_reply("DraftChecks", {"checks": [good.model_dump()]})])
+    with closing(Store(tmp_path / "h.db")) as store:
+        async with serving(fake.app) as url:
+            written, _ = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).write_suite(
+                an_order(store), mold=_mold(), conversation="words", services=SERVICES, samples=samples)
+        assert store.stages("r1")[0]["note"].endswith("0 uncovered rules, 0 with invented fields.")
+    asked, corrections = fake.seen[1]["messages"][0]["content"]
+    assert "K-9" in asked["text"] and "amount_paid" in corrections["text"].split("Send ONLY")[1]
+    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"] and written.checks[0] == good
+
+
+async def test_the_cached_part_of_a_question_is_counted_at_its_own_price(tmp_path):
+    from harness.judge import DraftChecks
+
+    first = _anthropic_tool_reply("DraftChecks", {"checks": []}, out=100)
+    first[1]["usage"] |= {"input_tokens": 0, "cache_creation_input_tokens": 10_000}
+    again = _anthropic_tool_reply("DraftChecks", {"checks": []}, out=100)
+    again[1]["usage"] |= {"input_tokens": 50, "cache_read_input_tokens": 10_000}
+    fake, long = FakeAnthropic([first, again]), "w" * 30_000
+    async with serving(fake.app) as url:
+        purse = Purse(0.11)
+        client = MeteredAnthropic(Upstream(url, "k"), purse, pause_s=0.01)
+        await client.ask("sys", long, DraftChecks, purpose="write", least_tokens=100)
+        assert purse.spent_usd == pytest.approx(10_000 * 5e-6 + 100 * 20e-6)
+        await client.ask("sys", long, DraftChecks, purpose="correct", least_tokens=100, then="more")
+        assert purse.spent_usd == pytest.approx(0.052 + 50 * 4e-6 + 10_000 * 0.4e-6 + 100 * 20e-6)
+        with pytest.raises(OutOfMoney):
+            await client.ask("sys", long + "x", DraftChecks, purpose="another", least_tokens=100)
+    assert fake.seen[1]["max_tokens"] > 2000, "what is in the cache must not be set aside at the full price"
 
 
 async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_checks_twice(tmp_path):
@@ -308,7 +355,9 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     dup_repo = tmp_path / "dup"
     prepare_product_repo(dup_repo, mold=mold, services=SERVICES)
     (dup_repo / "app.py").write_text(DOUBLE_PAY_APP)
-    rep_dup = await gate.evaluate(suite=suite, services=SERVICES, repo_path=dup_repo, version="1", mold=mold)
+    not_once = suite.model_copy(deep=True)
+    not_once.checks[0].deliveries[0].kind = "case.updated"
+    rep_dup = await gate.evaluate(suite=not_once, services=SERVICES, repo_path=dup_repo, version="1", mold=mold)
     assert not rep_dup.passed and not rep_dup.results[0].passed
 
 
@@ -384,7 +433,7 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
                     world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP},
                 ))
                 live = await until_state(sim, "live", "tool-library-build")
-                assert "Gate passed (1/1 checks)." in live["release"]["notes"]
+                assert live["release"] == "1" and "Gate passed (1/1 checks)." in world.release["notes"]
                 assert len(stages.calls) == 2
                 # Verify symptoms-only feedback: symptom present, check ID and payload absent!
                 assert "did not send a customer reply" in stages.calls[1].prompt

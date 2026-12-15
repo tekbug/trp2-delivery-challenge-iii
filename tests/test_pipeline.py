@@ -240,7 +240,7 @@ async def test_build_pipeline_discovers_builds_starts_and_serves_live_delivery(t
                 ))
                 pid = submitted["product_id"]
                 status = await until_state(sim, "live", "tool-library-build")
-                assert status["release"]["version"] == "1"
+                assert status["release"] == "1"
                 assert world.built.is_set() and world.release is not None
 
                 # Live delivery reaches the newly built & started standalone process!

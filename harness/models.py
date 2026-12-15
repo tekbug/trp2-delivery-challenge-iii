@@ -133,6 +133,23 @@ class MeteredModel:
         return choice["message"].get("content") or "", ""
 
 
+class FirstThatAnswers:
+    """Offers from the cheapest up. One that failed is not asked again."""
+
+    def __init__(self, offers: tuple[Offer, ...], upstream: Upstream, prices: Path, purse: Purse, *, effort: str, pause_s: float):
+        self.models = [MeteredModel(upstream, offer, prices, purse, effort=effort, pause_s=pause_s, tries=3 if offer == offers[-1] else 2)
+                       for offer in offers]
+
+    async def ask[Shape: BaseModel](self, messages: list[dict[str, str]], shape: type[Shape], **options: Any) -> Shape:
+        while True:
+            try:
+                return await self.models[0].ask(messages, shape, **options)
+            except ModelFailed:
+                if len(self.models) == 1:
+                    raise
+                self.models.pop(0)
+
+
 class MeteredAnthropic:
     def __init__(self, upstream: Upstream, purse: Purse, *, model: str = OPUS_MODEL,
                  usd_per_million: dict[str, float] | None = None, effort: str = "low",
@@ -148,8 +165,10 @@ class MeteredAnthropic:
         self._usd = {kind: price / 1_000_000 for kind, price in rates.items()}
 
     async def ask[Shape: BaseModel](self, system: str, user: str, shape: type[Shape], *, purpose: str,
-                                    least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0) -> Shape:
-        messages: list[dict[str, Any]] = [{"role": "user", "content": user}]
+                                    least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0, then: str = "") -> Shape:
+        """`user` is kept in the provider's cache, so asking again with the same `user` and something new in `then` is cheap."""
+        content = [{"type": "text", "text": user, "cache_control": {"type": "ephemeral"}}, *([{"type": "text", "text": then}] if then else [])]
+        messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
         problem = ""
         async with httpx2.AsyncClient(timeout=self.seconds) as http:
             for attempt in range(self.tries):
@@ -183,13 +202,17 @@ class MeteredAnthropic:
         }
         if self.effort:
             body["output_config"] = {"effort": self.effort}
-        prompt_usd = len(json.dumps(body)) / CHARS_PER_TOKEN_AT_LEAST * self._usd["input"]
+        prefix = body["system"] + messages[0]["content"][0]["text"]
+        is_cached = any(c.get("prefix") == hash(prefix) and c.get("in_cache") for c in self.purse.calls)
+        fresh = len(json.dumps(body)) - len(json.dumps(prefix))
+        prompt_usd = (fresh * self._usd["input"] + len(json.dumps(prefix)) * self._usd["cacheRead" if is_cached else "cacheWrite"]) / CHARS_PER_TOKEN_AT_LEAST
         left_usd = self.purse.limit_usd - self.purse.spent_usd - keep_usd
         least, most = tokens
         body["max_tokens"] = min(most, int((left_usd - prompt_usd) / self._usd["output"])) if self._usd["output"] else most
         if left_usd <= 0 or body["max_tokens"] < least:
             raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")
         call: dict[str, Any] = {
+            "prefix": hash(prefix),
             "purpose": purpose, "model": self.model, "status": "no answer", "most_tokens": body["max_tokens"],
             "usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6),
         }
@@ -220,7 +243,7 @@ class MeteredAnthropic:
         out = int(usage.get("output_tokens") or 0)
         worked_out = (inp * self._usd["input"] + cached * self._usd["cacheRead"]
                       + created * self._usd["cacheWrite"] + out * self._usd["output"])
-        call.update({"prompt": inp + cached + created, "cached": cached, "output": out,
+        call.update({"prompt": inp + cached + created, "cached": cached, "in_cache": bool(cached or created), "output": out,
                      "finish": reply.get("stop_reason"), "usd": round(worked_out, 6)})
         if reply.get("stop_reason") == "max_tokens":
             call["problem"] = f"cut off at {body['max_tokens']} tokens"

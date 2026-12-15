@@ -4,6 +4,7 @@
     python -m harness contract-check   the same, then release a stand-in that takes no action
     python -m harness build            discover rules, build a product from base + mold, and serve it live
 
+Sim Hours reaches it over the relay when SIMHOURS_RELAY_KEY is set, and over https when SIMHOURS_REGISTRATION_SECRET is.
 Settings come from the environment, or from `.env` beside this repository.
 """
 
@@ -25,6 +26,8 @@ from .judge import Examiner
 from .memory import ModelMemory
 from .models import OPUS_MODEL, Upstream
 from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
+from .practice import Practice
+from .relay import Relay
 from .serve import serving
 from .stages import PYTHON_IMAGE, StageRunner, cleanup_leftover_boxes
 from .store import Caps, Store
@@ -32,6 +35,7 @@ from .store import Caps, Store
 ROOT = Path(__file__).resolve().parent.parent
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 ANTHROPIC_URL = "https://api.anthropic.com"
+RELAY_URL = "https://simhours.10academy.org/api/mcp/relay"
 
 
 def read_env_file(path: Path) -> None:
@@ -59,8 +63,10 @@ def in_sandbox() -> bool:
 
 async def serve(mode: str) -> None:
     secret = os.environ.get("SIMHOURS_REGISTRATION_SECRET", "")
-    if not secret:
-        sys.exit("SIMHOURS_REGISTRATION_SECRET is not set. Sim Hours shows it once, when you register the harness.")
+    relay_key = os.environ.get("SIMHOURS_RELAY_KEY", "")
+    if not secret and not relay_key:
+        sys.exit("Set SIMHOURS_RELAY_KEY (a relay endpoint) or SIMHOURS_REGISTRATION_SECRET (an https one). Sim Hours shows it once, "
+                 "when you register the harness.")
     port = int(os.environ.get("PORT") or 8080)
     work = Path(os.environ["SIMHOURS_WORKDIR"]) if in_sandbox() else ROOT / "var"
     traces = work / "traces" if in_sandbox() else ROOT / "traces" / "live"
@@ -86,6 +92,7 @@ async def serve(mode: str) -> None:
                 stop_file = work / "STOP"
                 discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
                                       keep=conversations, stop_file=stop_file)
+                practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file)
                 memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in DEFAULT_BUILD_MODELS])
                 stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
                                      keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE)
@@ -99,7 +106,7 @@ async def serve(mode: str) -> None:
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None
                 pipeline = BuildPipeline(
                     discovery=discovery, stages=stages, deployer=deployer, stop_file=stop_file,
-                    examiner=examiner, gate=gate,
+                    practice=practice, examiner=examiner, gate=gate,
                     config=BuildConfig(
                         products_dir=work / "repos",
                         build_models=DEFAULT_BUILD_MODELS,
@@ -110,11 +117,18 @@ async def serve(mode: str) -> None:
                 )
                 models_listed = [*DEFAULT_BUILD_MODELS, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
                 identity = Identity(harnesses=["pi-1.8.0"], models=models_listed)
-            door = FrontDoor(secret=secret, store=store, pipeline=pipeline, identity=identity, caps=caps)
+            door = FrontDoor(secret=secret or relay_key, store=store, pipeline=pipeline, identity=identity, caps=caps)
+            relay = Relay(door, os.environ.get("SIMHOURS_RELAY_URL") or RELAY_URL, relay_key, keep=work / "relay-shapes.jsonl")
             server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
                                                    log_level="info"))
             async with door.working():
-                await server.serve()
+                ways_in = [asyncio.create_task(way) for way in ([relay.run()] if relay_key else []) + ([server.serve()] if secret else [])]
+                try:
+                    await asyncio.wait(ways_in, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    for way in ways_in:
+                        way.cancel()
+                    await asyncio.gather(*ways_in, return_exceptions=True)
     finally:
         await deployer.close()
         store.close()

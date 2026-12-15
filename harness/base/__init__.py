@@ -17,6 +17,7 @@ from .runtime import (
     is_transient_error,
     parse_virtual_now,
     round_money,
+    round_whole,
 )
 from .store import ActionClaim, ActionConflictError, ProductStore, SavedState
 from .testing import FakeReader, FakeWorld
@@ -46,4 +47,5 @@ __all__ = [
     "is_transient_error",
     "parse_virtual_now",
     "round_money",
+    "round_whole",
 ]

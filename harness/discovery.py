@@ -8,9 +8,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, MeteredModel, ModelFailed, Offer, OutOfMoney, Purse, Upstream
-from .mold import NO_REASON, Answered, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
+from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .mold import NO_REASON, PAGE, Answered, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
 from .orders import OrderRun, without_secrets
+from .practice import page_text, read_what_needs_no_id
 from .world import WorldClient, WorldError, entering
 
 QUESTIONS_PER_ORDER = 60
@@ -38,7 +39,8 @@ SUBJECTS = {
     "repeats": "the same request or the same event arriving twice",
     "systems": "what goes wrong with the services in the list, and what the app should do then",
     "events": "events and scheduled jobs that are not a customer's message: which ones come, when, and what the app does with them",
-    "writing": "how the app writes to people: tone, what every message must contain, how it is signed"}
+    "writing": "how the app writes to people: tone, what every message must contain, how it is signed",
+    "practice": "which records the practice copy of the services holds, by their ids, so that the app can be tried on them"}
 
 INTERVIEWER = f"""You find out what a client needs before an app is built for them. The app will act on its own, on live requests, with real \
 consequences. Once it is built, nobody can be asked. The client's request leaves things out. Their people know them, but they answer \
@@ -54,6 +56,8 @@ what happens beyond it, the exceptions, and which rule wins when two apply.
 - If two people disagree, go back to both and name the difference.
 - Never ask for what you already know. When someone only says again what they said before, that is all they have on it.
 - When someone does not know, the subject is still open: ask the person whose work comes closest to it.
+- A page that the client keeps can be out of date, and it leaves things out. Ask the people who work by it whether its rules still hold, and \
+what it does not say.
 
 These are the subjects. Put the one a question is about in `subject`:
 {chr(10).join(f"- {name}: {about}" for name, about in SUBJECTS.items())}
@@ -139,7 +143,7 @@ class Discovery:
                     mold, ended = await _Interview(self, run, purse, talk).mold()
                 run.keep_mold(mold)
                 defaults = sum(s.is_default for s in mold.statements)
-                work.note = f"{len(talk.answered)} questions, {len(mold.statements)} statements, {defaults} of them our defaults. {ended}"
+                work.note = f"{sum(not a.is_page for a in talk.answered)} questions, {len(mold.statements)} statements, {defaults} of them our defaults. {ended}"
             except TimeoutError:
                 work.note = f"ran past its {self.seconds:g} seconds"
                 raise
@@ -169,11 +173,8 @@ class _Interview:
         self.purse = purse
         self.talk = talk
         self.setting = ""
-        self.askers, self.writers = self._in_turn(stage.askers), self._in_turn(stage.writers)
-
-    def _in_turn(self, offers: tuple[Offer, ...]) -> list[MeteredModel]:
-        return [MeteredModel(self.stage.upstream, offer, self.stage.prices, self.purse, effort=self.stage.effort, pause_s=self.stage.pause_s,
-                             tries=3 if offer == offers[-1] else 2) for offer in offers]
+        self.askers, self.writers = (FirstThatAnswers(offers, stage.upstream, stage.prices, purse, effort=stage.effort, pause_s=stage.pause_s)
+                                     for offers in (stage.askers, stage.writers))
 
     async def mold(self) -> tuple[Mold, str]:
         order = self.run.order
@@ -185,8 +186,9 @@ class _Interview:
             self.setting = "\n".join([f"The client: {order.client_name}", "", "Their people:",
                                       *(f"- {pid}: {who}" for pid, who in self.talk.people.items()), "", "The services the app may use:",
                                       *(f"- {s.name}: {s.what}" for s in services)])
+            await self._read_pages(world, [t for t in tools if t["name"] not in FACTORY_ONLY])
             ended = await self._ask_until_enough(world)
-            if not any(not a.refused for a in self.talk.answered):
+            if not any(not a.refused and not a.is_page for a in self.talk.answered):
                 raise ModelFailed("none of the client's people answered a question")
             draft = await self._write(WRITER, "Write the mold.", Draft, "the mold", least_tokens=4000, keep_usd=self.stage.review_usd)
             purpose, statements = draft.purpose, self._grounded(draft)
@@ -195,6 +197,14 @@ class _Interview:
         return Mold(product_id=order.product_id, client_name=order.client_name, version=1, order_id=order.order_id, purpose=purpose,
                     statements=statements, services=services, unused=unused(self.talk.said(), statements),
                     names_never_explained=names_never_explained(self.talk.rules_told())), f"{ended} {review}".strip()
+
+    async def _read_pages(self, world: WorldClient, tools: list[dict[str, Any]]) -> None:
+        if any(a.is_page for a in self.talk.answered):
+            return
+        for sample in await read_what_needs_no_id(world, tools):
+            if text := page_text(sample):
+                label = " ".join([sample.tool, *map(str, sample.args.values())])
+                self._keep(Answered(len(self.talk.answered) + 1, label, label, "the client wrote it down", text, subject=PAGE))
 
     async def _ask_until_enough(self, world: WorldClient) -> str:
         await self._ask_everyone(world, OPENING_QUESTION, "what success means")
@@ -247,13 +257,14 @@ class _Interview:
         while heard < (heard := sum(map(len, self.talk.rules_told().values()))):
             told = self.talk.rules_told()
             for name in [*names_never_explained(told), *names_after_the_last(told)]:
-                for persona_id, _ in Counter(told[name[0]].values()).most_common():
+                told_by = [who for who, _ in Counter(told[name[0]].values()).most_common() if who in self.talk.people]
+                for persona_id in told_by or self.talk.people:
                     if self._questions_left() > KEPT_TO_CONFIRM_DEFAULTS and int(name[1:]) not in self.talk.rules_told()[name[0]]:
                         await self._ask(world, persona_id, f"Your rules are numbered. Is there a rule {name}, and what does it say?",
                                         "a number nobody has explained")
 
     async def _ask_everyone(self, world: WorldClient, question: str, why: str) -> None:
-        for persona_id in self.talk.people or {a.persona_id for a in self.talk.answered}:
+        for persona_id in self.talk.people or {a.persona_id for a in self.talk.answered if not a.is_page}:
             await self._ask(world, persona_id, question, why)
 
     async def _ask(self, world: WorldClient, persona_id: str, question: str, why: str, subject: str = "") -> bool:
@@ -267,11 +278,13 @@ class _Interview:
             answer, refused = f"a question has 1 to {QUESTION_CHARACTERS} characters, and this one has {len(question)}", True
         else:
             answer, refused = await self._answer(world, persona_id, question)
-        answered = Answered(len(self.talk.answered) + 1, persona_id, question, why, answer, refused, subject)
+        self._keep(Answered(len(self.talk.answered) + 1, persona_id, question, why, answer, refused, subject))
+        self.run.at("discovering", "ask the client's people", f"{QUESTIONS_PER_ORDER - self._questions_left()} questions asked.")
+        return not refused
+
+    def _keep(self, answered: Answered) -> None:
         self.run.keep_answer(answered)
         self.talk.answered.append(answered)
-        self.run.at("discovering", "ask the client's people", f"{len(self.talk.answered)} questions asked.")
-        return not refused
 
     async def _answer(self, world: WorldClient, persona_id: str, question: str) -> tuple[str, bool]:
         for attempt in range(3):
@@ -320,22 +333,15 @@ class _Interview:
 
     async def _write[Shape: BaseModel](self, role: str, turn: str, shape: type[Shape], purpose: str, *, least_tokens: int,
                                        most_tokens: int = 16_000, keep_usd: float = 0.0, upto: int | None = None,
-                                       models: list[MeteredModel] | None = None) -> Shape:
+                                       models: FirstThatAnswers | None = None) -> Shape:
         self._stop_if_told()
         talk = Conversation(self.talk.client_name, self.talk.request, self.talk.people, self.talk.answered[:upto])
         messages = [{"role": "system", "content": role}, {"role": "user", "content": f"{self.setting}\n\n{talk.script()}\n\n{turn}"}]
-        models = self.writers if models is None else models
-        while True:
-            try:
-                return await models[0].ask(messages, shape, purpose=purpose, least_tokens=least_tokens, most_tokens=most_tokens,
-                                           keep_usd=keep_usd)
-            except ModelFailed:
-                if len(models) == 1:
-                    raise
-                models.pop(0)
+        return await (models or self.writers).ask(messages, shape, purpose=purpose, least_tokens=least_tokens, most_tokens=most_tokens,
+                                                  keep_usd=keep_usd)
 
     def _questions_left(self) -> int:
-        return QUESTIONS_PER_ORDER - len(self.talk.answered)
+        return QUESTIONS_PER_ORDER - sum(not a.is_page for a in self.talk.answered)
 
     def _stop_if_told(self) -> None:
         if self.stage.stop_file.exists():
@@ -344,8 +350,9 @@ class _Interview:
 
 def people_in(view: Any) -> dict[str, str]:
     if isinstance(view, dict):
-        if isinstance(pid := view.get("persona_id"), str):
-            about = [str(view[k]) for k in ("name", "role", "title") if view.get(k)]
+        pid = view.get("persona_id") or (view.get("id") if "role" in view else None)
+        if isinstance(pid, str):
+            about = [str(view[k]) for k in ("name", "display_name", "role", "title") if view.get(k)]
             return {pid: ", ".join(about) or pid}
         return {pid: who for value in view.values() for pid, who in people_in(value).items()}
     if isinstance(view, list):

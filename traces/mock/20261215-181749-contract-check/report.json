@@ -1,0 +1,19 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "run_id": "mock-74cbe3cf",
+  "passed": true,
+  "checks": {
+    "no call broke the contract or was late": true,
+    "the build was marked complete": true,
+    "every delivery was answered": true,
+    "the change was reported live": true,
+    "an unsigned call is refused": true,
+    "describe is complete over MCP 2026-07-28": true,
+    "the same order twice is one order": true,
+    "order_status still says live, with its release": true,
+    "the same request twice returns the first result": true,
+    "describe is complete over MCP 2025-11-25": true
+  },
+  "problems": [],
+  "harness_mode": "contract-check"
+}

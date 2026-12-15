@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 REQUEST = 0
+PAGE = "page"
 NO_REASON = "No reason was given."
 LEAST_FOR_A_NUMBERING = 3
 
@@ -24,6 +25,10 @@ class Answered:
     answer: str
     refused: bool = False
     subject: str = ""
+
+    @property
+    def is_page(self) -> bool:
+        return self.subject == PAGE
 
 
 class Said(BaseModel):
@@ -71,7 +76,7 @@ class Mold(BaseModel):
             line["default"] = statement.is_default
         return json.dumps(body, indent=2, ensure_ascii=False) + "\n"
 
-    def as_markdown(self) -> str:
+    def as_markdown(self, quotes: bool = True) -> str:
         defaults = [s for s in self.statements if s.is_default]
         lines = [f"# {self.client_name}: the mold, version {self.version}", "", self.purpose, "",
                  f"{len(self.statements)} statements: {len(self.statements) - len(defaults)} said by the client, {len(defaults)} our own defaults.", ""]
@@ -81,7 +86,7 @@ class Mold(BaseModel):
             lines += [f"## {heading}", ""]
             for s in found:
                 lines.append(f"- **{s.id}{f' ({s.name})' if s.name else ''}** {s.text}")
-                lines += [f"  - {w.who}, {'in the request' if w.ref.startswith(f'{REQUEST}.') else f'answer {w.ref}'}: “{w.words}”" for w in s.said]
+                lines += [f"  - {w.who}, {'in the request' if w.ref.startswith(f'{REQUEST}.') else f'answer {w.ref}'}: “{w.words}”" for w in s.said if quotes]
                 if s.is_default:
                     lines.append("  - **Our default. Nobody said this.**")
                 if s.why:
@@ -164,14 +169,15 @@ class Conversation:
         parts = ["\n".join(["The request:", *spoken(REQUEST)])] if after < REQUEST else []
         for a in self.answered:
             if a.number > after:
-                head = f"Question {a.number}, to {self.who(a.persona_id)} ({a.persona_id}): {a.question}"
+                head = (f"{a.number}. A page that the client keeps: {a.persona_id}" if a.is_page else
+                        f"Question {a.number}, to {self.who(a.persona_id)} ({a.persona_id}): {a.question}")
                 parts.append("\n".join([head, *([f"Not answered: {a.answer}"] if a.refused else spoken(a.number))]))
         return "\n\n".join(parts)
 
     def as_markdown(self) -> str:
         lines = [f"# What {self.client_name}'s people told us", "", "The request:", "", f"> {self.request}", ""]
         for a in self.answered:
-            lines += [f"## {a.number}. To {self.who(a.persona_id)}", "", a.question, "", f"*Why we asked: {a.why}*", "",
+            lines += [f"## {a.number}. {'Page' if a.is_page else 'To'} {self.who(a.persona_id)}", "", a.question, "", f"*Why we asked: {a.why}*", "",
                       *([f"Not answered: {a.answer}"] if a.refused else [f"> {line}" for line in a.answer.splitlines() if line.strip()]), ""]
         return "\n".join(lines)
 

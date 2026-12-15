@@ -136,6 +136,11 @@ class Store:
         return self.db.execute("select 1 from orders where product_id = ? and kind = 'new_product'",
                                (product_id,)).fetchone() is not None
 
+    def product_of_run(self, run_id: str | None) -> str | None:
+        row = self.db.execute("select product_id from orders where kind = 'new_product' and (? is null or run_id = ?)"
+                              " order by received_at desc, rowid desc limit 1", (run_id, run_id)).fetchone()
+        return row["product_id"] if row else None
+
     @staticmethod
     def _order(r: sqlite3.Row) -> Order:
         return Order(r["run_id"], r["order_id"], r["kind"], r["product_id"], r["client_name"], r["request_text"],
@@ -161,6 +166,11 @@ class Store:
         self.trace.write(order.product_id, "stage.started", stage_id=row, order_id=order.order_id, stage=stage, harness=harness,
                          model=model, most_usd=most_usd)
         return row
+
+    def left_usd(self, order: Order, caps: Caps) -> float:
+        left = [cap - self._set_aside(*where) for cap, where in ((caps.order_usd, (order.run_id, order.order_id)), (caps.run_usd, (order.run_id,)))
+                if cap is not None]
+        return max(0.0, min(left, default=float("inf")))
 
     def finish_stage(self, order: Order, stage_id: int, work: StageWork) -> None:
         self.db.execute("update stages set finished_at = ?, outcome = ?, cost_usd = ?, tokens_in = ?, tokens_out = ?, commit_sha = ?,"
