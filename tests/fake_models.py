@@ -12,12 +12,13 @@ REFUSED_BY_THE_ROUTER = "This change was not made"
 
 class FakeModels:
     def __init__(self, steps: list[tuple[str, dict[str, Any]]] | None = None, *, cost: float = 0.001, hang: bool = False,
-                 fail_with: int | None = None, fail_after_calls: int = 0):
+                 fail_with: int | None = None, fail_after_calls: int = 0, goes_quiet_in: tuple[int, ...] = ()):
         self.steps = steps or []
         self.cost = cost
         self.hang = hang
         self.fail_with = fail_with
         self.fail_after_calls = fail_after_calls
+        self.goes_quiet_in = goes_quiet_in
         self.asked: list[str] = []
         self.released = asyncio.Event()
         self._step = 0
@@ -32,6 +33,8 @@ class FakeModels:
             return JSONResponse({"error": {"message": "invalid request", "code": self.fail_with}}, status_code=self.fail_with)
         if REFUSED_BY_THE_ROUTER in json.dumps(body["messages"][-1]):
             self._step -= 1
+        if len(self.asked) in self.goes_quiet_in:
+            return StreamingResponse(self._quiet(), media_type="text/event-stream")
         now = self.steps[self._step] if self._step < len(self.steps) else None
         self._step += 1
         delta: dict[str, Any] = {"role": "assistant", "content": "Working on it." if now else "Done."}
@@ -51,6 +54,13 @@ class FakeModels:
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+    async def _quiet(self):
+        yield "data: " + json.dumps({"id": "q", "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Let me"}}]}) + "\n\n"
+        while not self.released.is_set():
+            yield ": OPENROUTER PROCESSING\n\n"
+            await asyncio.sleep(0.2)
 
 
 class FakeMind:

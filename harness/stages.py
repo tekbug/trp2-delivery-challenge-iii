@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,7 @@ IMAGE = "copperline/pi-dev:1.8.0"
 PYTHON_IMAGE = "vdh/pi-builder:1.8.0"
 BOX = Path(__file__).resolve().with_name("box")
 STOPPED_BY_A_PERSON = "stopped by a person"
+CALLED_OFF = "called off: its work can no longer be used"
 LEEWAY_S = 30
 BOX_PREFIX = "vdh-"
 
@@ -51,6 +53,7 @@ class AgentStage:
     thinking: str = "low"
     provider: str = "router"
     model: str = "auto"
+    is_off: Callable[[], bool] = lambda: False
 
 
 @dataclass(frozen=True)
@@ -82,7 +85,7 @@ def judge(ended: str, evidence: Evidence, most_usd: float) -> tuple[str, str]:
 
 class StageRunner:
     def __init__(self, *, router: Path, upstream: Upstream, memory: ModelMemory, keep: Path, stop_file: Path,
-                 image: str = IMAGE, poll_s: float = 0.5):
+                 image: str = IMAGE, poll_s: float = 0.5, quiet_s: float = 60):
         self.router = router
         self.upstream = upstream
         self.memory = memory
@@ -90,6 +93,7 @@ class StageRunner:
         self.stop_file = stop_file
         self.image = image
         self.poll_s = poll_s
+        self.quiet_s = quiet_s
 
     async def run(self, run: OrderRun, stage: AgentStage, product: Path) -> StageWork:
         with run.stage(stage.name, harness="pi-1.8.0", model=f"{stage.provider}/{stage.model}", most_usd=stage.most_usd) as work:
@@ -135,7 +139,7 @@ class StageRunner:
         try:
             await _docker("network", "create", "--internal", name)
             await _docker("run", "-d", "--name", gateway, "--network", "bridge", "-e", "UPSTREAM_KEY", "-e", f"UPSTREAM_URL={self.upstream.url}",
-                          "-e", "PRICES=/router/prices.json", "-e", f"LIFETIME_S={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro", "-v", f"{log}:/log",
+                          "-e", "PRICES=/router/prices.json", "-e", f"LIFETIME_S={stage.seconds + LEEWAY_S}", "-e", f"QUIET_S={self.quiet_s}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro", "-v", f"{log}:/log",
                           "--entrypoint", "node", self.image, "/box/gateway.mjs", "/log/gateway.jsonl", str(stage.most_usd), *stage.models,
                           env={**os.environ, "UPSTREAM_KEY": self.upstream.key})
             await _docker("network", "connect", "--alias", "gateway", name, gateway)
@@ -144,7 +148,7 @@ class StageRunner:
                           "-e", f"ROUTER_CEILING_USD={stage.most_usd}", "-e", f"PI_PROVIDER={stage.provider}", "-e", f"PI_MODEL={stage.model}",
                           "-e", f"PI_THINKING={stage.thinking}", "-e", f"STAGE_SECONDS={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro",
                           "-v", f"{product}:/work", "-v", f"{out}:/out", "--entrypoint", "sh", self.image, "/box/build.sh")
-            return await self._watch(builder, stage.seconds)
+            return await self._watch(builder, stage.seconds, stage.is_off)
         finally:
             await _docker("rm", "-f", builder, gateway, check=False)
             await _docker("network", "rm", name, check=False)
@@ -156,7 +160,7 @@ class StageRunner:
             await asyncio.sleep(0.1)
         raise RuntimeError("the model gateway did not start")
 
-    async def _watch(self, builder: str, seconds: int) -> str:
+    async def _watch(self, builder: str, seconds: int, is_off: Callable[[], bool]) -> str:
         waiting = asyncio.ensure_future(_docker("wait", builder))
         give_up_at = time.monotonic() + seconds
         try:
@@ -167,6 +171,9 @@ class StageRunner:
                 if self.stop_file.exists():
                     await _docker("kill", builder, check=False)
                     return STOPPED_BY_A_PERSON
+                if is_off():
+                    await _docker("kill", builder, check=False)
+                    return CALLED_OFF
                 if time.monotonic() > give_up_at:
                     await _docker("kill", builder, check=False)
                     return f"ran past its {seconds} seconds"

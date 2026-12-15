@@ -57,7 +57,8 @@ def test_a_stage_that_did_not_finish_failed_whatever_it_left():
     assert judge("ran past its 6 seconds", Evidence([], said(), [], True), 0.5) == ("failed", "ran past its 6 seconds")
 
 
-async def run_stage(tmp_path: Path, fake: FakeModels, *, most_usd: float = 0.5, seconds: int = 120, stop_after_s: float | None = None):
+async def run_stage(tmp_path: Path, fake: FakeModels, *, most_usd: float = 0.5, seconds: int = 120, stop_after_s: float | None = None, quiet_s: float = 60,
+                    is_off=lambda: False):
     product = tmp_path / "product"
     product.mkdir()
     (product / "add.mjs").write_text("export const add = () => 0;\n")
@@ -69,11 +70,11 @@ async def run_stage(tmp_path: Path, fake: FakeModels, *, most_usd: float = 0.5, 
     async with serving(fake.app) as url:
         runner = StageRunner(router=ROOT / "router", upstream=Upstream(url.replace("127.0.0.1", "host.docker.internal") + "/v1", KEY),
                              memory=ModelMemory(tmp_path / "models.jsonl", [f"openrouter/{m}" for m in MODELS]), keep=tmp_path / "keep",
-                             stop_file=tmp_path / "STOP", poll_s=0.2)
+                             stop_file=tmp_path / "STOP", poll_s=0.2, quiet_s=quiet_s)
         if stop_after_s is not None:
             asyncio.get_running_loop().call_later(stop_after_s, (tmp_path / "STOP").touch)
         try:
-            work = await runner.run(run, AgentStage("build", "Make add() return the sum.", most_usd, MODELS, seconds=seconds), product)
+            work = await runner.run(run, AgentStage("build", "Make add() return the sum.", most_usd, MODELS, seconds=seconds, is_off=is_off), product)
         finally:
             fake.released.set()
     kept = next((tmp_path / "keep" / "p-1").iterdir(), None) if (tmp_path / "keep" / "p-1").exists() else None
@@ -140,6 +141,28 @@ async def test_a_stage_that_hangs_is_stopped_and_its_containers_removed(tmp_path
 
 @needs_docker
 @pytest.mark.anyio
+async def test_a_model_that_goes_quiet_halfway_is_cut_off_paid_for_and_asked_again(tmp_path):
+    fake = FakeModels([WRITE], goes_quiet_in=(1, 2))
+    work, stages, product, kept, _ = await run_stage(tmp_path, fake, seconds=60, quiet_s=2)
+    calls = [json.loads(line) for line in (kept / "gateway.jsonl").read_text().splitlines()]
+    assert work.outcome == "passed", f"{work.note} {calls}"
+    assert "a + b" in (product / "add.mjs").read_text()
+    assert [c["status"] for c in calls[:3]] == ["quiet", "quiet", 200] and all(2 <= c["seconds"] < 5 for c in calls[:2])
+    free, paid = calls[0], calls[1]
+    assert free["usd"] == 0 and free["model"].endswith(":free") and paid["usd"] > 0, "we pay for what it had read and said"
+    assert stages[0]["cost_usd"] == pytest.approx(paid["usd"] + fake.cost * (len(fake.asked) - 2), abs=1e-5)
+
+
+@needs_docker
+@pytest.mark.anyio
+async def test_a_stage_is_called_off_when_its_work_can_no_longer_be_used(tmp_path):
+    since = time.monotonic()
+    work, _, _, kept, _ = await run_stage(tmp_path, FakeModels([WRITE], hang=True), seconds=60, is_off=lambda: time.monotonic() - since > 3)
+    assert work.outcome == "failed" and work.note.startswith("called off") and json.loads((kept / "result.json").read_text())["seconds"] < 20
+
+
+@needs_docker
+@pytest.mark.anyio
 async def test_a_person_can_stop_a_stage_halfway_and_no_new_one_starts(tmp_path):
     work, stages, _, _, runner = await run_stage(tmp_path, FakeModels([WRITE], hang=True), stop_after_s=4)
     assert (work.outcome, work.note) == ("failed", "stopped by a person")
@@ -173,7 +196,7 @@ const t = async (u) => { try { await fetch(u, { signal: AbortSignal.timeout(3000
 async def test_a_box_ends_by_itself_when_nobody_stops_it(tmp_path, monkeypatch):
     monkeypatch.setattr(stages, "LEEWAY_S", 2)
 
-    async def nobody_watching(self, builder, seconds):
+    async def nobody_watching(self, builder, seconds, is_off):
         started = time.monotonic()
         try:
             async with asyncio.timeout(30):

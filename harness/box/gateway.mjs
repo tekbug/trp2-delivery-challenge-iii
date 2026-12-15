@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 const [log, limit, ...models] = process.argv.slice(2);
 const upstream = process.env.UPSTREAM_URL ?? "https://openrouter.ai/api/v1";
 const prices = process.env.PRICES ? JSON.parse(readFileSync(process.env.PRICES, "utf8")).models : {};
+const quietMs = Number(process.env.QUIET_S ?? 60) * 1000;
 let spent = 0;
 
 function priced(model, usage) {
@@ -21,6 +22,11 @@ function usageIn(text) {
 	} catch {
 		return {};
 	}
+}
+
+// A call we cut off never says what it cost, so count what went out and came in, at three characters a token.
+function atMost(model, sent, received) {
+	return priced(model, { prompt_tokens: sent / 3, completion_tokens: received / 3 });
 }
 
 createServer(async (req, res) => {
@@ -41,24 +47,48 @@ createServer(async (req, res) => {
 		return refuse(402, "out of budget at the gateway");
 	}
 	const line = { model: body.model, effort: body.reasoning?.effort ?? null };
+	const quiet = new AbortController();
+	let timer;
+	const heard = () => {
+		clearTimeout(timer);
+		timer = setTimeout(() => quiet.abort(), quietMs);
+	};
+	let received = 0;
+	heard();
 	try {
 		const answer = await fetch(`${upstream}/chat/completions`, {
 			method: "POST",
 			headers: { authorization: `Bearer ${process.env.UPSTREAM_KEY ?? ""}`, "content-type": "application/json" },
 			body: JSON.stringify({ ...body, usage: { include: true } }),
+			signal: quiet.signal,
 		});
 		res.writeHead(answer.status, { "content-type": answer.headers.get("content-type") ?? "application/json" });
 		let tail = "";
 		for await (const part of answer.body) {
 			res.write(part);
-			tail = (tail + Buffer.from(part).toString()).slice(-20_000);
+			const said = Buffer.from(part).toString();
+			// OpenRouter sends comment lines to keep a line open while the model says nothing.
+			if (!said.startsWith(":") || said.includes("data:")) {
+				heard();
+				received += said.length;
+			}
+			tail = (tail + said).slice(-20_000);
 		}
 		const { usage, provider } = usageIn(tail);
 		const usd = priced(body.model, usage);
 		spent += usd ?? 0;
 		Object.assign(line, { status: answer.status, provider, prompt: usage?.prompt_tokens, cached: usage?.prompt_tokens_details?.cached_tokens, output: usage?.completion_tokens, usd });
 	} catch (error) {
-		line.status = String(error?.name);
+		if (quiet.signal.aborted) {
+			const usd = atMost(body.model, text.length, received);
+			spent += usd ?? 0;
+			Object.assign(line, { status: "quiet", usd });
+		} else line.status = String(error?.name);
+		const message = `service unavailable: the model ${quiet.signal.aborted ? `said nothing for ${quietMs / 1000} seconds` : "broke off"}`;
+		if (res.headersSent) res.write(`data: ${JSON.stringify({ error: { message, code: 503 } })}\n\n`);
+		else res.writeHead(503, { "content-type": "application/json" }).write(JSON.stringify({ error: { message } }));
+	} finally {
+		clearTimeout(timer);
 	}
 	res.end();
 	appendFileSync(log, `${JSON.stringify({ ...line, seconds: (Date.now() - started) / 1000 })}\n`);
