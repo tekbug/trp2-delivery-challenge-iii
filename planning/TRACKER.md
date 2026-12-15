@@ -1,6 +1,6 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Wednesday 16 December 2026, 00:40 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 02:40 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** the real Halden Trail run is closed with **93 of 100**. The app and the rule change both went live, for $1.71 of model money, and a person's hand was needed
@@ -8,25 +8,31 @@ five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRou
 
 ## Before Friday, 09:00 EAT
 
-| # | What | Why |
+Fixed on 16 December, and tested on the mock without paying. **None of it has been seen with real models yet,** except where E016 says so.
+
+| What | Now |
+| --- | --- |
+| A decision that comes before its request is saved (F24) | Waits for that request |
+| The practice step (F25) | Code calls every service itself: 17 of 17 on the mock |
+| A restart, and money for correcting the rules (F28) | A stage notes its cost while it runs. $0.055 is kept for the correction |
+| Two wrong amounts (F26, F27) | Builder and examiner have a rule for each |
+| The mock | Held to the shapes, refusals and times of the real run |
+
+| # | What is left | Why |
 | --- | --- | --- |
-| 1 | An event about something the app does not know is asked for again, never called done (F24) | Two approved refunds were never paid |
-| 2 | The practice step tries every action by itself (F25) | Done by hand in E015 |
-| 3 | The correction of the rules fits in its money, and a restart does not count an unfinished stage in full (F28) | Done by hand in E015 |
-| 4 | The reader and the rules: part of a kit (F26), and a fee when some money was given back before (F27) | Two wrong refunds |
-| 5 | Our mock behaves as the real Sim Hours: the ticket's number as the request's number, slow services, an approval that comes early | No check could have caught 1 or the guard that stopped every ticket |
-| 6 | One run with nobody touching it | Never shown yet |
+| 1 | **One run on an invented client with nobody touching it.** Needs money, see below | Never shown yet, and it is the first proof of the five fixes above |
+| 2 | In that run: plant a few bugs in the client's app and record which hidden checks catch them | The brief asks for it. It is the only place where we still plant bugs |
 
 ## What the final submission still needs (Saturday 23:00 EAT)
 
 | Part | Have | Missing |
 | --- | --- | --- |
-| **Friday's run** | The whole path, shown on Halden Trail | The six points above, and money |
+| **Friday's run** | The whole path, shown on Halden Trail | The two points above, and money |
 | **Sandbox run** | `$PORT`, the model addresses, the budget and the work folder are read | A container image of the harness for linux/amd64. Building without Docker inside it. Pushing product repositories to `SIMHOURS_GIT_REMOTE`, which no code reads yet. Signed webhooks over https |
-| **Code: documents** | `README.md` (it does not list the coding harness and the models yet), `conversations/` | `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer. The first four can be written by a script from `harness.db` |
-| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet. A release records `file:///…` on this Mac as its address. **Version 2 of Halden Trail went live from `ed0c43b`, made by hand, and the ledger names `8df37b9`:** that can only be told in `CLAIMS.md`, so Friday's repository must have no such commit |
+| **Code: documents** | `conversations/`, and written by `scripts/make_records.py`: `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`. A new run is one more entry in `records/runs.json` | The coding harness and the models in `README.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer |
+| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet. A release records `file:///…` on this Mac as its address. Version 2 of Halden Trail went live from `ed0c43b`, made by hand. `CLAIMS.md` says so by itself, and Friday's repository must have no such commit |
 | **Code: proof of the checks** | Hidden checks and a gate with records | A record of which planted bugs the client's checks caught. A check for every rule: version 1 had five without one, and the gate released it. It only writes the gap down |
-| **Code: routing** | Costs for each stage | Each routing change with its reason and its measured effect |
+| **Code: routing** | Costs for each stage, and each change of model with its reason and what the calls cost before and after it (`RESULTS.md`) | A comparison with a run that does not route |
 
 ## The first full path (plan step 3)
 
@@ -50,7 +56,7 @@ front door. The record must say that no app was built.
 | --- | --- | --- |
 | 4 | A change while live. **Done on the real Halden Trail**, 16 Dec (E015) | Done |
 | 5 | Real Halden Trail runs, at most 3. **First one: 93** (E015) | Wed 20:00 UTC |
-| 6 and 7 | The full loop with planted bugs, then a rehearsal with an invented client | Thu |
+| 6 and 7 | A rehearsal with an invented client that nobody touches, with a few bugs planted in its app | Thu |
 | 8 | Friday's client. It opens Friday at 09:00. `larkspur-pantry` is already in the catalogue and can be previewed. **We did not open it** | Fri night |
 | 9 and 10 | The sandbox run, then the documents we hand in | Sat 20:00 |
 
@@ -96,7 +102,6 @@ Work goes on with these unless the user says otherwise.
 - **Replay before you pay.** `scripts/replay_shift.py` plays a shift with a kept app for a cent. A full run costs up to $0.91.
 - **Check the check.** Read `checks/<product>/v1/runs/` before believing a failed check. In E013, four of five were not the app's fault (D26).
 - **No `asyncio.TaskGroup` inside an open MCP client.** When one call fails, the client cancels the task it lives in (D28).
-- **Do not edit code while `plant_bugs.py` runs.** It copies the files anew for every bug.
 - **Pi ends with exit code 0 even when it failed.** Look at the last message's `stopReason` and at the commit.
 - **Pi reads its shortening limit under the router's name,** not the real model's. Leave `router/settings.json` as it is.
 - **Start a build with `--thinking low`.** The router keeps the level Pi was started with.
@@ -107,8 +112,7 @@ Work goes on with these unless the user says otherwise.
   first. Let code keep the list and hand over what is missing.
 - **Cap every reply.** GLM once wrote 13,804 tokens where 800 were enough.
 - **`store.py` has two new tables** (`questions`, `molds`). Old `harness.db` files get them when they are opened.
-- **Planted bugs run four at a time.** A test that looks at Docker as a whole sees the other runs' containers. Check your own box by
-  name, or a bug looks caught for the wrong reason.
+- **A test that looks at Docker as a whole sees other runs' containers.** Check your own box by name.
 
 ## Names: fixed, and left on purpose
 
@@ -126,9 +130,9 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 | Check | Last result |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 200 pass, 16 December, 00:36 EAT |
+| `.venv/bin/python -m pytest` | Every file that the changes of 16 December touch passes, 02:30 EAT. The whole suite last ran at 00:36 |
 | `(cd router && node --test test/*.test.ts)` | 81 pass |
-| `.venv/bin/python scripts/plant_bugs.py` | 238 planted bugs in the script. Run today for every file that changed: 146 of 153 caught. The other seven showed missing tests, and all are caught now |
+| `.venv/bin/python scripts/make_records.py --check` | Every report follows from the ledger |
 | `python -m twin contract-check` | Passes over our mock of the relay |
 | 3.6 and step 4 on the mock | **Not passed.** 28 of 46 tickets right, 2 unsafe payments, change not live (E014) |
 | The real Halden Trail | 93 of 100, 37 of 41 cases right, change live (E015) |

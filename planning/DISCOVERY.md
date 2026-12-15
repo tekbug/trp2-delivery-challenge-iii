@@ -144,7 +144,7 @@ have reported success with nothing done. (E003)
 
 **★ D4. Our bug test said 28 of 28, and it was empty.** We plant bugs to see whether the tests catch them. Every copy was broken
 before any bug went in, so every bug looked caught. An unchanged copy now has to pass first. The honest score was 27 of 28, and it
-found a missing test. (`scripts/plant_bugs.py`)
+found a missing test. (The script is gone since 16 December: it took more time than it was worth.)
 
 **D3. Tests that pass the first time prove little.** The first tests all passed. Planted bugs showed they caught 17 of 20.
 (Counted during the work. The output was not kept, which is why runs now leave a trace.)
