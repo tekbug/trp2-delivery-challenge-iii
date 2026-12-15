@@ -23,9 +23,9 @@ Each step ends in something we can run. A step starts only when the one above it
 | --- | --- | --- | --- |
 | 0 | Repo, research, E001 | Done on 14 Dec | Mon |
 | 0b | The model router, updated and tried on small real builds (E006 to E008) | Done on 15 Dec. Asked for by the user | Tue |
-| 1 | Front door with storage and background orders | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (our mock of it passes; the real one waits for Sim Hours to open) | Tue midday |
+| 1 | Front door with storage and background orders, reached over the relay | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (our mock of it passes; the real one waits for the endpoint to be registered) | Tue midday |
 | 2 | Our mock of Sim Hours: people, services, approvals, repeats, 503s, the change order, the scoring | Done on 14 Dec: a right desk passes, and 16 desks with one fault each fail | Mon |
-| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Stage runner (3.1), discovery (3.2), product base (3.3), build pipeline (3.4, E011) and Opus judge & release gate (3.5, E012) are done; full mock shift (3.6) next. Includes F3, F4, F6, F8, F10, F12, F15, F16 and F19 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
+| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Stage runner (3.1), discovery (3.2), product base (3.3), build pipeline (3.4, E011) and Opus judge & release gate (3.5, E012) are done. The full mock shift (3.6) was tried twice and has not passed (E013). Includes F3, F4, F6, F8, F10, F12, F15, F16 and F19 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
 | 4 | Change while live | Tickets opened after the change order wait for the new version, no delivery is lost in the switch, and E1 and E3 follow the new policy | Wed midday |
 | 5 | Real Halden Trail runs, up to 3 | A run is marked, 3 hours before the deadline | Wed 20:00 |
 | 6 | Full stage loop: issues, routing, retries, planted bugs | Each rule has a check, and a record shows which bugs were caught | Thu |
@@ -41,13 +41,13 @@ allows this. It costs marks on results, and the record must say that no app was 
 
 **$1 per order, set by the user on 14 December and enforced in code.** A run is two orders, the app and its change, so at most $2.
 
-**What is left.** The OpenRouter key showed $4.66 of its $6 after Tuesday's tests, and it stops working just after midnight on
-22 December. Anthropic does not show a balance to an ordinary key. Week 1's records said $3.37 was left there, and we have not
-confirmed that.
+**What is left.** The OpenRouter key has $0.44 of its $6, and it stops working just after midnight on 22 December. Anthropic does not show a
+balance to an ordinary key.
 
-**What that buys.** A build may use at most $0.50 on OpenRouter and discovery $0.15, so $4.66 covers at least seven orders, or three full
-runs. The judge needs about $0.30 an order from Anthropic. We still rehearse with recorded answers, try paid builds one at a time, and use
-Sim Hours' metered service whenever an order offers it.
+**What an order costs.** The two full runs of 15 December cost $0.69 and $0.91: about a quarter at Anthropic for the checks, the rest at
+OpenRouter (E013). A real run is two orders, the app and its change. So the rest of the week needs about $3 at OpenRouter for Wednesday, and
+as much again for Friday and Saturday. We replay a kept app for a cent wherever that answers the question, and use Sim Hours' metered service whenever an
+order offers it.
 
 ## Decisions for the user
 
@@ -55,7 +55,7 @@ Sim Hours' metered service whenever an order offers it.
 | --- | --- | --- |
 | D1 | Does Wednesday's app have to be built by the harness? | Yes, with the shortest path, and the model-only version as the fallback |
 | D2 | Which coding agent builds? | Pi 1.8.0 in the container, with our updated router for the build stage only. Tested in E007 and E008 |
-| D3 | Which public address? | Quick tunnel for the contract check and Wednesday, a fixed address for Friday |
+| D3 | Which public address? | None. Sim Hours opened a relay: we connect to it, and it needs no address (15 December) |
 | D4 | Where do the checks live? | Their own private repository, submitted beside this one |
 | D5 | Do we build a screen to watch runs? | Not before Friday's run is safe. No rubric row asks for it |
 | D6 | Which models? | **Decided by the user, 14 and 15 December:** free GLM 5.3 weaker, Gemini 4 Neon stronger, Claude Opus 5.5 as judge. See [DESIGN.md](DESIGN.md) |
@@ -76,8 +76,7 @@ Sim Hours' metered service whenever an order offers it.
 | Building the change takes longer than the shift (Halden Trail's is about 20 minutes) | Keep rules in one small module, and time step 4 on our copy first |
 | Our copy of the world behaves differently from the real one | Treat run 1 as a test of the copy, and fix the copy before run 2 |
 | Sim Hours has not opened Week 2 for our account (seen 14 Dec, though the brief says it opened that morning) | Build against the mock, and ask the course team now: Wednesday's run needs the real one |
-| The Mac sleeps or the tunnel drops during a run | Keep it awake and plugged in; move to a fixed address for Friday |
-| A new tunnel name is looked up too early and stays unreachable (E002) | Wait a minute before giving the address to anyone |
+| The Mac sleeps or the relay drops during a run | Keep it awake and plugged in. The harness connects again by itself |
 | Checks and app make the same mistake | Different models, and the ten solved examples as a fixed reference |
 | GLM and Neon are not offered in Saturday's sandbox | Roles are filled from the service's own list, and tried once before Saturday |
 | Little money left: $4.66 on OpenRouter after Tuesday's tests | $1 per order, recorded answers, the metered service |

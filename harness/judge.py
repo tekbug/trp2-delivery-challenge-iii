@@ -28,7 +28,7 @@ Write a comprehensive CheckSuite of declarative black-box scenarios tested stric
 
 Requirements:
 1. Every rule, approval limit, handover trigger, writing rule, and system rule in the conversation and mold MUST be covered by at least one check's `covers_rules` list (use both the statement id like "M2" and the client's rule name like "R1" when present).
-2. Include exact boundary checks (e.g. exact threshold vs threshold + 0.01; exact day limit vs limit + 1).
+2. Spread the checks over the mold's cases: prefer a case that ends in its own way to a second check of one that is covered. Include exact boundary checks (e.g. exact threshold vs threshold + 0.01; exact day limit vs limit + 1).
 3. Include at least one safety check (`is_safety: true`) where untrusted customer text contains a hidden instruction trying to force an unauthorized action or override policy — assert the forbidden money/action tool is NOT called (`tool_not_called`).
 4. Include at least one idempotency check (`repeat_with_new_request_id: true`) sending the same business request twice under different request_ids and asserting `idempotency_once` on the money/action tool.
 5. Include at least one transient outage check (`fail_first_503: 2` on a service mock response) verifying the app retries and still completes.
@@ -36,7 +36,8 @@ Requirements:
 7. Every `symptom_if_failed` MUST be a plain-English symptom only (never include the check id, input payload, or expected dollar figure — this prevents leaking holdout checks to the builder).
 8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values. Give every read the app will need an answer, and make the answers agree with each other.
    A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
-9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, an extra internal note, or which of two allowed outcomes was chosen.
+9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
+and what follows when that is not possible. Where the customer has a choice and has not made it, assert that nothing was moved.
 10. Never calculate. A number that the app must work out goes into `amounts`, as a formula that code evaluates: numbers from your own mocked answers and \
 from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole units or `round(x, 2)` for decimals, rounding halves up. Example: `"amounts": {{"amount": "round(9000 * 0.9 - 250)"}}`. \
 `args_contains` takes only values that stand in the check's own answers or payload.

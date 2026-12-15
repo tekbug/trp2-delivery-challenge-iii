@@ -234,6 +234,7 @@ async def test_one_request_is_worked_on_once_whatever_its_kind(tmp_path):
 
     runtime = ProductRuntime(handler=handler, store=store, world=FakeWorld(), version="1")
     assert [await runtime.deliver("r-1", "schedule.daily", NOW, {"job": "daily"}) for _ in range(2)] == [Reply("handled", "time 1")] * 2
+    assert worked == ["r-1"]
     store.close()
 
 

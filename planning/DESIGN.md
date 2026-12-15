@@ -21,12 +21,16 @@ actions. Code can be checked before release.
 | 5 | The key for a payment comes from ticket, line and action. **Built** (`harness/base/runtime.py`, rejects keys using `request_id`) | From the request id | The same request comes back later under a new id and must not pay twice | If a re-sent request also has a new ticket id |
 | 6 | Versions are processes that share one product database. **Built** (`harness/base/store.py`, `harness/base/__main__.py`) | A container and a database each | The sandbox runs one container, and version 2 must finish approvals version 1 asked for | A change that alters stored data needs care |
 | 7 | Deliveries opened after a change order wait for the new version. *Planned* | The old version answers | The client's rule has already changed | If the change is not built before the shift ends |
+| 7e | The mold follows every case that a rule names to its end, and names the sentence that says so. Code asks about the rest. **Built** (`harness/mold.py`) | One statement per rule | Rules name cases that no rule settles, and a list of rules hides that (E013) | A case that nobody names at all |
+| 7f | Where the rules leave a choice and the customer made none, the app offers and waits. **Built** | Choosing for them | Money that moved cannot be asked back | A client who wants the fewest messages. Then a person says so, and the mold follows |
+| 7g | Before building, try the services on the client's practice copy, and give the answers to builder and judge. **Built** (`harness/practice.py`) | Building from the list of tools | The list says what goes in, never what comes out (E011) | A service whose practice copy differs from the real one |
 | 8 | The judge is Claude Opus 5.5 and never builds. GLM and Neon build. **Built** (`harness/judge.py`, `assert_disjoint_models`) | The same model with another prompt | The same model makes the same mistake twice. Week 1 followed the same rule: when Opus joined the router's list, Neon took over as judge | All three can misread a vague rule. Our base and mock were written with Claude too, so the judge may share blind spots with those |
 | 7b | The mold cites sentences by number, and code fills in the words. **Built** (`harness/mold.py`) | Letting the model quote | A number cannot be misquoted, and code can see which sentences nobody used | A right source with a wrong meaning. The judge reads the conversation for that |
 | 7c | Code keeps the interview's checklist: 15 subjects, two fixed questions, and gaps in the client's own numbering. **Built** (`harness/discovery.py`) | Asking the model to cover everything | GLM never reached whole subjects, though its instructions listed them (E010) | A subject that is not among our 15, if the client does not number their rules |
 | 7d | Every default carries its reason, and is asked about while questions are left. **Built** | Guessing quietly | A default is a question we forgot to ask | When nobody knows the answer |
 | 8b | The judge reads the people's own words, not only the mold. **Built** (`harness/judge.py`) | Checks written from the mold alone | Neon writes the mold. If it misread a rule, checks made from the mold would repeat the mistake | If the question was never asked, nobody has the answer |
 | 8c | The judge writes the checks and code runs them. **Built** (`harness/judge.py`, `harness/gate.py`) | Asking the judge "is this good?" | Pass or fail must be the same every time, and an opinion is not | Tone and wording, where an opinion is all there is |
+| 8d | The judge writes a sum, and code works it out. **Built** | Trusting its number | Opus got an expected amount wrong, and the gate believed it (E013) | A sum that the formula cannot express |
 | 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | Saturday's sandbox may not allow Docker inside our container. Then a separate system user, with a local gateway |
 | 10 | Money checks must pass every time. **Built** (`ReleaseGate(money_repeats=2)`) | Passing 90%, as some factories do | One wrong payment is a failure, not a rounding error | |
 
@@ -48,9 +52,9 @@ each **call**. It is Week 1's router with nine changes, listed in [ROUTER.md](RO
 | --- | --- | --- | --- |
 | Discovery: ask | GLM, no router. Neon if GLM is down | $0.15, with the mold | Asking cost a sixth as much on GLM. Code keeps the checklist it would forget (E010) |
 | Discovery: write the mold | Neon, at half price | in the same $0.15 | The builder sees only the mold, so this is where a mistake costs most. Measured: $0.08 to $0.12 for both |
-| Plan and build | **Router: GLM and Neon** | $0.50 | This is the work the router was made for |
-| Judge: write the checks, explain a failure | Opus | $0.30 | It must not be a builder |
-| Kept back | | $0.05 | |
+| Plan and build | **Router: GLM and Neon** | $0.50 a try, never more than the order has left | This is the work the router was made for |
+| Practice: try the client's services | GLM, no router. Neon if GLM is down | $0.04 | Easy work, and the answers are kept for the builder and the judge |
+| Judge: write the checks | Opus | $0.34 | It must not be a builder |
 | Read one live message | GLM first | Not part of an order | One small call per delivery. Measured on our mock's 46 tickets, and Neon takes over if GLM misreads |
 
 The shares and the unassigned stage (live messages) are our proposal. The first whole app replaces the guesses.
@@ -86,7 +90,9 @@ order over $1. A stage that never reports its cost is counted at its maximum. Bu
 **Inside an agent stage** there are two limits. The router keeps each reply within the money left and stops when too little is left. The
 gateway, outside the box, refuses every call once the share is spent. One call already under way can still pass the share by its own
 cost: in the test, $0.60 was spent of $0.50. Discovery calls its models
-directly, and refuses a call that could cost more than is left. **Still missing:** a limit for the judge, which can use the same code.
+directly, and refuses a call that could cost more than is left. The judge
+has the same limit.
 
-**Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app we do not know yet. The base must do the hard parts,
+**Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app, barely: $0.69 and $0.91 with one fix round
+each, and neither passed (E013). The base must do the hard parts,
 so that agents write only the client's rules.

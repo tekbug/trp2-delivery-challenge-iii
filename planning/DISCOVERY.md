@@ -6,6 +6,35 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**★ D30. The gate said 9 of 10. The client's own examples said 7 of 10, with two wrong payments.** We took an app that was almost through our
+gate and played the brief's ten solved examples with it. It failed three that no hidden check had tried. Our examiner had written ten
+checks, and they all tested what the rules *say*. The mistakes were in what the rules leave out. *So:* a gate pass counts only
+together with a shift on the mock. The replay costs one cent. (E013)
+
+**★ D29. "Our error (wrong item, damaged on arrival, defective)".** One rule names three cases, and the next says what to do about one of
+them. After 51 questions our interviewer had not noticed. Telling the model to look for such gaps was not enough. Making it fill in a table did:
+every case, what happens first, what happens if that is not possible, how it ends, and *which sentence says so*. Where no sentence does, code
+asks the client, and then a colleague of theirs. (E013)
+
+**★ D28. One dropped connection would have ended the run.** The relay is how Sim Hours reaches us. When it answered one call with a 502,
+our harness cancelled itself, with nothing in the log. Our test had only ever broken a *reply*, never the call that waits for work. We found it
+because a planted bug survived, and we asked why. (E013)
+
+**★ D27. Models should not do sums.** Opus worked out one expected payment as 3,730 cents. The right answer is 3,571, which the app had
+paid. The gate would have sent a builder to break correct code. Now the examiner writes the sum and code works it out. (E013)
+
+**★ D26. Five checks failed, and one of them was the app's own mistake.** Two were the gate's: it did not count a call that the service had
+refused, and it ignored half of what the examiner had asked for. Two were our message reader (D25). The fifth had a wrong sum in it (D27), and
+also found one real crash in the app. *So:* before fixing the app, check the check. The gate now keeps what happened in every run. (E013)
+
+**D25. The model that reads messages had never seen the form it fills in.** It returned the right fields with guessed meanings: "jacket too
+big" came back as "wrong item" 5 times out of 6. With the form in front of it, the three answers we got were right. Three is too few to call
+it measured: GLM allows a new account only 20 calls a minute. (E013)
+
+**D24. People write #refund-approvals. The service knows refund-approvals.** Practice saw the refusal and stopped there, and the gate's
+stand-in for the service accepted anything. So the app could never have asked for an approval. *So:* what the practice copy refuses, the gate refuses
+too. How our mock spells it is our guess. How the real one does, we will see on the first contact. (E013)
+
 **★ D23. Opus 5.5 needs `output_config: {"effort": "low"}` too — and independently caught the builder's `delivered_at` bug.** On Anthropic's API, `claude-opus-5-5` refused forced `tool_choice: {"type": "tool"}` (400) because extended thinking is on, and at default thinking effort hit our 7,570-token budget cap twice before finishing its JSON. Passing `output_config: {"effort": "low"}` + JSON schema instructions produced an 11-check suite covering all 20 mold statements (0 uncovered rules) in 38 s for $0.180 — and because Opus independently wrote `delivered_on` while Neon's builder had guessed `delivered_at`, the gate blocked E011's buggy app (3/11) before release while rejecting the starter control (0/11). *So:* different models catch different blind spots, and `effort: low` applies to the judge just like the builder (D16). (E012)
 
 **★ D22. Half-price Neon ("flex") fits a whole first app well under $0.50.** On the same mold, standard Neon spent $0.466 in 4.1 minutes and hit the $0.50 ceiling one call before running tests (even though the code it had already written passed all 12 of its tests offline). Switching `router/models.json` to `google-ai-studio/flex` (with standard Google fallback) finished the whole build for $0.275 ($0.160 across 4 Neon calls, $0.365 total with discovery) — leaving $0.635 of the $1 order budget for the judge and a fix round. Watch wall-clock latency (7.7 min, including a 216 s 18,370-token GLM write attempt refused by R9) for Step 4's mid-shift change. (E011)

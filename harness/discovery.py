@@ -9,14 +9,16 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
-from .mold import NO_REASON, PAGE, Answered, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
+from .mold import NO_REASON, PAGE, Answered, CaseEnd, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
 from .orders import OrderRun, without_secrets
 from .practice import page_text, read_what_needs_no_id
 from .world import WorldClient, WorldError, entering
 
 QUESTIONS_PER_ORDER = 60
 QUESTION_CHARACTERS = 500
-KEPT_TO_CONFIRM_DEFAULTS = 8
+KEPT_TO_CONFIRM_DEFAULTS = 12
+PEOPLE_ASKED_ABOUT_A_CASE = 3
+DOES_NOT_KNOW = re.compile(r"\b(not sure|(do not|don.t) know|no idea|(cannot|can.t) help|ask (a|another) colleague|ask some(one|body))\b", re.IGNORECASE)
 KEPT_FOR_NUMBERED_RULES = 8
 FACTORY_ONLY = {"view", "ask_person", "mark_build_complete", "report_change_live", "practice_reset"}
 MOST_TOKENS_A_ROUND = 4000
@@ -25,7 +27,7 @@ CLOSING_QUESTION = ("Thinking about the work this app will take over: what have 
                     "their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?")
 
 SUBJECTS = {
-    "outcomes": "every kind of request the app will meet, and what decides between one outcome and another",
+    "outcomes": "every kind of request the app will meet, what decides between one outcome and another, and who chooses when the rules allow more than one",
     "time": "limits of time: how long, how early or late, counted from when, and what happens beyond them",
     "money": "what is paid, charged, held back, returned, capped or rounded, and who pays for what",
     "already_done": "what happens when part of it was already paid, returned, used or changed before",
@@ -52,6 +54,9 @@ How to ask:
 - Name the thing you are asking about. "What happens with X?" gets more than "are there other rules?"
 - When an answer gives a rule, ask what it leaves open: the exact limit, whether the limit itself is inside it, what it is counted from, \
 what happens beyond it, the exceptions, and which rule wins when two apply.
+- Compare the rules with each other. When one names several cases and another says what to do with only some of them, ask what happens with \
+each of the others, by name.
+- When a rule leaves a choice ("this or that"), ask whether the app chooses or the customer does, and what it does until they have.
 - Say an unclear point aloud, with the readings you can see, and ask which one is right.
 - If two people disagree, go back to both and name the difference.
 - Never ask for what you already know. When someone only says again what they said before, that is all they have on it.
@@ -71,6 +76,21 @@ so whatever you leave out will be missing from the app, and whatever you add wil
 
 Every sentence the client said has a number, such as 7.2. The request is 0.1, 0.2 and so on.
 
+Work out `cases` first. Go through the rules and list every case that any of them names: each reason for a request, each kind of thing, person, \
+time and state. A rule that says "our error (a, b or c)" names three cases. Follow each one to its end, through all the rules that touch it:
+- `first`: what the app does first, with what is paid, held back, free or given back. `if_not_possible`: what it does when that is refused, out of \
+stock or declined, or "". `ends`: the state it leaves the request in, and whom it waits for.
+- `said_in`: the sentences that say what is done first in this very case. A rule that only says who pays for it, or what is deducted, does not \
+say that. If no sentence does, leave it empty and put in `ask` the id of the person whose work comes closest; otherwise `ask` is "".
+- "First this; if that is not possible, that" is an order, not a choice, also when the rule says "offer". The app does the first at once and tells \
+the customer how to decline. It skips the first only when the customer has already declined it.
+- "This or that" is a choice, and it is the customer's. If they have not asked for one of the two, the app offers both, with the amounts, and waits.
+- When only one outcome is allowed, the app carries it out, even if the customer hoped for another.
+- An answer holds for what was asked. Someone who was asked about one case and answered with a rule that names another means both.
+- When nobody said how a case ends, choose as for any default, below.
+
+Then write the statements. Whatever the cases settled and the client's rules do not say by themselves belongs in them too:
+
 - One statement for each thing the app must know. Make it complete on its own: every limit, what it is counted from, whether the limit \
 itself is inside, what happens beyond it, and every exception.
 - `said_in`: the numbers of the sentences the statement rests on. Every sentence that tells the app something must be used at least once.
@@ -88,7 +108,7 @@ the client said.
 `purpose` is one or two sentences: what the app is for, and for whom."""
 
 CHECKER = """Code has checked the draft below against what the client said. Send only the statements to change or add, each one whole. \
-Put the id of the statement it replaces in `replaces`, or "" for a new one. If nothing needs changing, send none."""
+Put the id of the statement it replaces in `replaces`, or "" for a new one. In `cases`, send whole every case that ends differently now, under the same name. If nothing needs changing, send none."""
 
 
 class Question(BaseModel):
@@ -192,11 +212,11 @@ class _Interview:
                 raise ModelFailed("none of the client's people answered a question")
             draft = await self._write(WRITER, "Write the mold.", Draft, "the mold", least_tokens=4000, keep_usd=self.stage.review_usd)
             purpose, statements = draft.purpose, self._grounded(draft)
-            statements, review = await self._review(world, draft, statements)
+            statements, cases, review = await self._review(world, draft, statements)
         statements = [s.model_copy(update={"id": f"M{i}"}) for i, s in enumerate(statements, 1)]
         return Mold(product_id=order.product_id, client_name=order.client_name, version=1, order_id=order.order_id, purpose=purpose,
                     statements=statements, services=services, unused=unused(self.talk.said(), statements),
-                    names_never_explained=names_never_explained(self.talk.rules_told())), f"{ended} {review}".strip()
+                    names_never_explained=names_never_explained(self.talk.rules_told()), cases=cases), f"{ended} {review}".strip()
 
     async def _read_pages(self, world: WorldClient, tools: list[dict[str, Any]]) -> None:
         if any(a.is_page for a in self.talk.answered):
@@ -301,8 +321,11 @@ class _Interview:
         said = self.talk.said()
         return [grounded(s, f"M{i}", said) for i, s in enumerate(draft.statements, 1)]
 
-    async def _review(self, world: WorldClient, draft: Draft, statements: list[Statement]) -> tuple[list[Statement], str]:
+    async def _review(self, world: WorldClient, draft: Draft, statements: list[Statement]) -> tuple[list[Statement], list[CaseEnd], str]:
         said, last = self.talk.said(), len(self.talk.answered)
+        for c in draft.cases:
+            if not c.said_in:
+                await self._settle(world, c)
         for s in statements:
             if s.is_default and s.confirm_question and s.confirm_with:
                 await self._ask(world, s.confirm_with, s.confirm_question, f"our default {s.id}: {s.text}"[:200])
@@ -316,20 +339,31 @@ class _Interview:
                          "people saying that they do not know:\n"
                          + "\n".join(f"{w.ref} {w.words}" for w in left))
         if answers := self.talk.script(after=last):
-            found.append(f"We asked about your defaults. Where the answer settles one, replace it with what was said:\n\n{answers}")
+            found.append(f"We asked about your defaults and about the cases that nobody had settled. Where the answer settles one, replace it with what was said, "
+                         f"in the statements and in the cases:\n\n{answers}")
         if not found:
-            return statements, ""
+            return statements, draft.cases, ""
         listed = "\n".join(f"{s.id}: {d.model_dump_json()}" for s, d in zip(statements, draft.statements))
-        turn = f"{CHECKER}\n\nThe draft:\n{listed}\n\nWhat the check found:\n\n" + "\n\n".join(found)
+        ends = "\n".join(c.model_dump_json() for c in draft.cases)
+        turn = f"{CHECKER}\n\nThe cases:\n{ends}\n\nThe draft:\n{listed}\n\nWhat the check found:\n\n" + "\n\n".join(found)
         try:
             corrections = await self._write(WRITER, turn, Corrections, "the corrections", least_tokens=1500, upto=last)
         except (OutOfMoney, ModelFailed) as e:
-            return statements, f"The draft was not corrected: {e}."
+            return statements, draft.cases, f"The draft was not corrected: {e}."
         said, by_id = self.talk.said(), {s.id: s for s in statements}
         for i, c in enumerate(corrections.statements, len(statements) + 1):
             statement_id = c.replaces if c.replaces in by_id else f"M{i}"
             by_id[statement_id] = grounded(c, statement_id, said)
-        return list(by_id.values()), ""
+        cases = {c.case: c for c in [*draft.cases, *corrections.cases]}
+        return list(by_id.values()), list(cases.values()), ""
+
+    async def _settle(self, world: WorldClient, case: CaseEnd) -> None:
+        told_most = Counter(a.persona_id for a in self.talk.answered if not a.is_page and not a.refused and not DOES_NOT_KNOW.search(a.answer))
+        people = sorted(self.talk.people, key=lambda p: (p != case.ask, -told_most[p]))
+        question = f"What do you do first in this case: {case.case}? And what if that is not possible?"[:QUESTION_CHARACTERS]
+        for persona_id in people[:PEOPLE_ASKED_ABOUT_A_CASE]:
+            if await self._ask(world, persona_id, question, f"nobody said it: {case.first}"[:200]) and not DOES_NOT_KNOW.search(self.talk.answered[-1].answer):
+                return
 
     async def _write[Shape: BaseModel](self, role: str, turn: str, shape: type[Shape], purpose: str, *, least_tokens: int,
                                        most_tokens: int = 16_000, keep_usd: float = 0.0, upto: int | None = None,

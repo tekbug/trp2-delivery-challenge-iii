@@ -9,7 +9,7 @@ from harness.discovery import FACTORY_ONLY
 from harness.models import GLM, Upstream
 from harness.mold import Answered, Mold
 from harness.orders import OrderRun
-from harness.practice import Practice, Sample, chosen, fields_never_seen, read_what_needs_no_id
+from harness.practice import Practice, Sample, chosen, fields_never_seen, other_spellings, read_what_needs_no_id
 from harness.products import prepare_product_repo
 from harness.serve import serving
 from harness.store import Caps, Store
@@ -95,6 +95,15 @@ async def test_the_services_are_tried_and_put_back(tmp_path):
         assert "order HT-101" in first and "friendly" not in first, "only what names something is worth its tokens"
         assert "No successful answer yet from: helpdesk_get_ticket" in first and '"paid": 18000' in second
         assert await t.samples() == samples and len(t.mind.bodies) == 3, "a restart uses what was kept"
+
+
+async def test_a_name_refused_with_its_mark_is_tried_without_it(tmp_path):
+    ask = ("teamchat_request_approval", {"channel": "#refund-approvals", "subject": "E2", "amount": 5, "reason": "r"})
+    nowhere = ("teamchat_post", {"channel": "#nowhere", "text": "hi"})
+    async with trying(tmp_path, [tries(ask, nowhere)]) as t:
+        samples = [s for s in await t.samples() if s.tool.startswith("teamchat")]
+    assert [(s.args["channel"], bool(s.error)) for s in samples] == [("#refund-approvals", True), ("refund-approvals", False), ("#nowhere", True), ("nowhere", True)]
+    assert other_spellings(samples) == {("teamchat_request_approval", "channel", "#refund-approvals"): "refund-approvals"}
 
 
 async def test_a_service_that_is_down_for_a_moment_is_no_refusal(tmp_path):

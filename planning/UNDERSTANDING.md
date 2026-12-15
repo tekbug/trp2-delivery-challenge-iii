@@ -17,11 +17,11 @@ says it wants something "that the refund desk does not cover".
 | The course asks | What we understood | Where it is |
 | --- | --- | --- |
 | A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, tested on our mock |
-| Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built, not connected |
-| A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | Not built |
-| Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Records and cap built. No stage exists yet |
-| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Not built |
-| Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) built; process manager next (3.4) |
+| Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built |
+| A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | A local repository per product is built. Nothing is on GitHub yet |
+| Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
+| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. In two full runs the gate let no app through (E013) |
+| Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |
 | Change while live | The old version keeps serving until the new one is healthy. No delivery is lost | The switch and shared cross-version DB are built. Building the change is not |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap, `var/STOP` kill switch, and untrusted-text reader framing built; per-order stop and live-traffic check open |
 | To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |

@@ -108,7 +108,7 @@ class BuildPipeline:
 
         model_url, model_key = self._live_model_access(order.model_gateway)
         commit_sha, gate_note = await self._build_and_gate(
-            run, repo_path, expected_base, mold=mold, services=services, suite=suite, checks_path=checks_path,
+            run, repo_path, expected_base, mold=mold, services=services, samples=samples, suite=suite, checks_path=checks_path,
             model_url=model_url, model_key=model_key,
         )
 
@@ -151,6 +151,7 @@ class BuildPipeline:
         *,
         mold: Any,
         services: list[dict[str, Any]],
+        samples: list[Sample],
         suite: Any,
         checks_path: Path | None,
         model_url: str,
@@ -203,6 +204,7 @@ class BuildPipeline:
                 model_key=model_key,
                 model_names=self.config.live_models,
                 keep_dir=checks_path,
+                samples=samples,
             )
             if report.environment_error:
                 raise BuildError(report.environment_error)

@@ -3,10 +3,9 @@
 TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for an app, asks the client's people what it needs
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
-**State on 15 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
-switches versions without losing a delivery. It passes our own mock of the contract check. It has not met Sim Hours, where
-Week 2 is not open to our account yet. The model router and the stage runner are ready, and have made small real builds on their own (E008, E009).
-Discovery finds our practice client's rules and writes down who said each (E010). The standalone product base (`harness/base/`), repo scaffolder (`products.py`), process manager (`deploy.py`), Opus 5.5 examiner (`judge.py`), hidden release gate (`gate.py`), and build pipeline (`pipeline.py`) now form the complete path from order to gated live release ($0.545 combined across E011 + E012). Full mock-shift rehearsal (3.6) and live change orders (Step 4) are next.
+**State on 15 December 2026:** every part from a client's request to a live app is built and connected. **No order has passed the whole way yet.** In
+two full runs on our mock the hidden checks stopped the app both times, and we fixed what they showed ([E013](experiments/README.md)).
+Building a change order is next. The harness has not met Sim Hours yet, which opened that day.
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
 the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page, and
@@ -35,32 +34,28 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 (cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
+.venv/bin/python scripts/replay_shift.py <product> <out>   # the brief's ten examples with an app that is already built, for a cent
 .venv/bin/python scripts/router_report.py <folder>   # one line per build: cost, refused calls, switches, cache
 ```
 
 ## Connect it to Sim Hours
 
-1. Open the tunnel and leave it open. Its address lasts only as long as it runs.
-
-   ```bash
-   cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080
-   ```
-
-2. **Wait a minute before opening the address or giving it to anyone.** Looked up too early, it can stay unreachable (E002).
-3. In Sim Hours, under My agents, register a Harness (Factory contract v1) with that address followed by `/mcp`.
-4. Put the secret in `.env` as `SIMHOURS_REGISTRATION_SECRET`. Sim Hours shows it once.
-5. Start the harness. It can be stopped and started again while the tunnel stays open.
+1. In Sim Hours, under My agents, open Endpoints and add one: contract `factory@1.0.0`, transport **Relay**. It needs no public address.
+2. Put the key in `.env` as `SIMHOURS_RELAY_KEY`. Sim Hours shows it once.
+3. Start the harness. It can be stopped and started again, and it connects again by itself.
 
    ```bash
    caffeinate -is .venv/bin/python -m harness contract-check
    ```
 
-6. Play the contract check. What the world offered is saved in `var/contact/`, without tokens.
+4. In Sim Hours: Check health, then Check contract.
+5. Play the contract check. What the world offered is saved in `var/contact/`, without tokens.
 
 | Mode | What it does with an order |
 | --- | --- |
 | `contract-check` | Records the world's tools, then releases a stand-in that takes no action and answers `deferred`. Only for the contract check: on Halden Trail it would waste one of three runs |
 | `look` | Records the world's tools, then waits |
+| `build` | The whole way: discovery, practice, hidden checks, build, gate, release, traffic. Spends up to $1 an order |
 
 ## Credits
 

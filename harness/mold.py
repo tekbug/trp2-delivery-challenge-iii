@@ -59,6 +59,17 @@ class Service(BaseModel):
     what: str
 
 
+class CaseEnd(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case: str
+    first: str
+    if_not_possible: str
+    ends: str
+    said_in: list[str]
+    ask: str
+
+
 class Mold(BaseModel):
     product_id: str
     client_name: str
@@ -69,6 +80,7 @@ class Mold(BaseModel):
     services: list[Service]
     unused: list[Said]
     names_never_explained: list[str] = []
+    cases: list[CaseEnd] = []
 
     def as_json(self) -> str:
         body = self.model_dump()
@@ -94,6 +106,10 @@ class Mold(BaseModel):
                 if s.numbers_nobody_said:
                     lines.append(f"  - Not in those words: {', '.join(s.numbers_nobody_said)}")
             lines.append("")
+        if self.cases:
+            lines += ["## Every case, to its end", "", "The statements above, worked out for each case that they name.", ""]
+            lines += [f"- **{c.case}** First: {c.first}{f' If that is not possible: {c.if_not_possible}' if c.if_not_possible else ''} It ends: {c.ends}{'' if c.said_in else ' **Our default: nobody said what happens first.**'}"
+                      for c in self.cases] + [""]
         lines += ["## Services the app may use", "", *(f"- `{s.name}`: {s.what}" for s in self.services), ""]
         if self.names_never_explained:
             lines += ["## Rules nobody explained", "", f"Going by the client's own numbering, we never heard: {', '.join(self.names_never_explained)}.", ""]
@@ -118,6 +134,7 @@ class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     purpose: str
+    cases: list[CaseEnd]
     statements: list[DraftStatement]
 
 
@@ -128,6 +145,7 @@ class Correction(DraftStatement):
 class Corrections(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    cases: list[CaseEnd]
     statements: list[Correction]
 
 

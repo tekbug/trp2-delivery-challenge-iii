@@ -1,9 +1,11 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Tuesday 15 December 2026, 16:50 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Tuesday 15 December 2026, 20:30 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the full path is now built and wired — discovery, repo scaffolding from `harness/base/`, routed Docker build, Opus 5.5 examiner + hidden holdout release gate (with symptoms-only fix loop), health-checked launch, and live traffic ($0.545 combined across E011 + E012). Next is **3.6: a full shift on the mock** (`twin halden-trail`), then **Step 4: live change orders**. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
+**In one line:** Sim Hours is open and we can reach it without a public address, but **3.6 has not passed**. Two full runs on the mock
+failed for $0.69 and $0.91. Everything they showed is fixed, and the next full run needs money: OpenRouter has **$0.44** left and a run takes about
+$0.70 of it. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
 
 ## Next: the first full path (plan step 3)
 
@@ -16,10 +18,18 @@ In this order. Each one ends in something that runs.
 | 3.3 | **Done 15 Dec.** Product base: `harness/base/` (retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, health check, untrusted-text fact reader, standalone `python -m base`) | Its own tests pass, with no client's name in it | `tests/test_base.py` (16 pass, 21 of 21 planted bugs caught), `test_the_harness_knows_no_client` |
 | 3.4 | **Done 15 Dec.** Wired build pipeline: `harness/products.py`, `harness/deploy.py`, `harness/pipeline.py`, `harness/__main__.py` (`build` mode), `harness/box/Dockerfile` (`vdh/pi-builder:1.8.0`), F17 cleanup, F18 discovery fix, flex Neon in `router/models.json` | The app starts, answers a delivery, and its cost is in the store | `tests/test_pipeline.py` (6 pass, 6/6 + 17/17 planted bugs caught), E011 run 2: $0.365 total ($0.090 discovery + $0.275 build), 10/10 answered, 3/10 solved, 0 unsafe money |
 | 3.5 | **Done 15 Dec.** Judge and gate: `MeteredAnthropic` in `harness/models.py`, `harness/judge.py` (`Examiner`), `harness/gate.py` (`GateWorld`, `ReleaseGate`), wired into `BuildPipeline` & `harness/__main__.py` | The reference passes, a broken app fails, and the builder cannot read the checks (F8, F9) | `tests/test_gate.py` (5 pass, 20/20 planted bugs caught across `judge`/`gate`/`models`/`pipeline`), E012: Opus wrote 11 checks (0 uncovered rules) for $0.180; starter 0/11, E011 buggy app 3/11 blocked |
-| 3.6 | **A full shift on the mock** | E1 to E10 are right, nothing is paid twice, under $1 | `.venv/bin/python -m twin halden-trail` |
+| 3.6 | **A full shift on the mock. Tried twice, not passed (E013)** | E1 to E10 are right, nothing is paid twice, under $1 | `.venv/bin/python -m twin examples --harness build --minutes 3`. Cheaper first: `scripts/replay_shift.py` plays the ten examples with a kept app for a cent |
 
 **If 3.5 is not done by Wednesday midday:** use the fallback in [PLAN.md](PLAN.md), where a model answers each delivery behind the same
 front door. The record must say that no app was built.
+
+## Wednesday, in this order
+
+1. One full run of 3.6, as soon as OpenRouter has money.
+2. Plan step 4, the change order. Without it a graded run loses the 10 points for the change, and every ticket after it is decided by the old rules.
+3. First real contact, with no attempt used: Check health, Check contract, and the five-minute `factory-contract-check`. It shows the real
+   names and fields that our mock guesses. They are kept in `var/relay-shapes.jsonl` and `var/contact/`, without tokens.
+4. Halden Trail. There are 3 attempts, and none is used.
 
 ## After that
 
@@ -28,18 +38,18 @@ front door. The record must say that no app was built.
 | 4 | A change while live: new tickets wait for the new version (F2, F11) | Wed midday |
 | 5 | Real Halden Trail runs, at most 3 | Wed 20:00 |
 | 6 and 7 | The full loop with planted bugs, then a rehearsal with an invented client | Thu |
-| 8 | Friday's client. It opens Friday at 09:00 | Fri night |
+| 8 | Friday's client. It opens Friday at 09:00. `larkspur-pantry` is already in the catalogue and can be previewed. **We did not open it** | Fri night |
 | 9 and 10 | The sandbox run, then the documents we hand in | Sat 20:00 |
 
 ## Waiting for the user
 
 | What | Needed for |
 | --- | --- |
-| **Ask the course team** why no Week 2 scenario shows in our account, and which models their service offers | Wednesday's run, Saturday's sandbox |
-| Register the harness in Sim Hours under My agents, and put the secret in `.env` | Step 5 |
-| Create a GitHub App, so that product repositories carry the harness's own name | 3.4, can wait until Wednesday |
-| Look up the Anthropic balance in its console. We cannot read it from here | 3.5 |
-| A new OpenRouter key and a recharge. This key stops working just after midnight on 22 December | Next week |
+| **Money on OpenRouter: at least $3** for Wednesday (a run on the mock, a change order, two real runs). $0.44 is left, and this key stops working just after midnight on 22 December | 3.6, and everything after it |
+| **Register the endpoint** in Sim Hours: My agents, Endpoints, New endpoint, contract `factory@1.0.0`, transport **Relay**. Put the key it shows once in `.env` as `SIMHOURS_RELAY_KEY` | The contract check and step 5 |
+| Look up the Anthropic balance in its console. We cannot read it from here. Opus costs $0.23 an order | 3.6 |
+| **Decide:** may an app go live when it fails a check that is not about money or safety, and no money is left to fix it? Today the order fails, and then there is no shift at all | Step 5 |
+| Create a GitHub App, so that product repositories carry the harness's own name | Before Saturday |
 
 ## Decided by Claude, not yet confirmed by the user
 
@@ -53,11 +63,14 @@ Work goes on with these unless the user says otherwise.
 | The mold is written by Neon's half-price service ("flex"), with the normal one as its backup | The same model. It answered every call we made, no slower (E010) |
 | Build-stage Neon also prefers half-price "flex" (`google-ai-studio/flex`) with standard Google as fallback | Standard Neon hit the $0.50 ceiling one call early ($0.466); flex finished the full app for $0.275 ($0.160 Neon) (E011) |
 | Opus 5.5 examiner runs at `output_config: {"effort": "low"}` with JSON-schema text output (not forced `tool_choice`) | Forced `tool_choice` returned 400 and default effort hit the token cap; `low` wrote 11 checks with 0 uncovered rules in 38 s for $0.180 (E012) |
-| Shares of the $1: discovery $0.15, build $0.50, judge $0.30, kept back $0.05 | A guess until the first whole app |
+| Shares of the $1: discovery $0.15, practice $0.04, judge $0.34, build $0.50 for each try, never more than the order has left | Measured in E013: $0.11, $0.02, $0.23 and $0.33 |
+| When the rules leave a choice and the customer made none, the app offers and waits | Moving money nobody asked for is worse than one more message (E013) |
+| A fix that ran out of money is kept and goes to the gate | It had finished its work, and we threw it away (E013) |
 
 ## Built, but not connected
 
-- **Full-shift rehearsal on the mock (`3.6`) not run yet.** Everything from discovery → Opus judge → routed build + symptoms fix loop → gate → live launch is connected in `BuildPipeline`; 3.6 runs it end-to-end on `TEN_EXAMPLES` / `halden-trail` under $1.
+- **No full run has been made with the new mold, gate and router fixes.** Each was tested on its own, or by replaying a kept app.
+- **Signed https webhooks to the app are not handled.** Over the relay they are. Saturday's sandbox may need them.
 - **GLM can write a huge first edit before R9 refuses it.** In E011 run 2, paid GLM spent 216 s and $0.086 writing 18,370 tokens on a `write` call that R9 then refused. Capping tier-0 `max_tokens` (or switching to Neon earlier once files are read) will save both ~$0.08 and ~3 minutes.
 - **Discovery and `BuildPipeline` still refuse a change order.** Step 4 must start from the old mold, rebuild in the existing repo, verify health of version 2 beside version 1, hold post-change tickets until v2 is live, and call `report_change_live`.
 - **Saturday's sandbox may not allow Docker** inside our own container. Then the box becomes a separate system user with no network
@@ -65,6 +78,10 @@ Work goes on with these unless the user says otherwise.
 
 ## Traps we already paid for
 
+- **Replay before you pay.** `scripts/replay_shift.py` plays a shift with a kept app for a cent. A full run costs up to $0.91.
+- **Check the check.** Read `checks/<product>/v1/runs/` before believing a failed check. In E013, four of five were not the app's fault (D26).
+- **No `asyncio.TaskGroup` inside an open MCP client.** When one call fails, the client cancels the task it lives in (D28).
+- **Do not edit code while `plant_bugs.py` runs.** It copies the files anew for every bug.
 - **Pi ends with exit code 0 even when it failed.** Look at the last message's `stopReason` and at the commit.
 - **Pi reads its shortening limit under the router's name,** not the real model's. Leave `router/settings.json` as it is.
 - **Start a build with `--thinking low`.** The router keeps the level Pi was started with.
@@ -92,11 +109,12 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 ## State of the checks
 
-| Check | Result on 15 December, 16:50 EAT |
+| Check | Result on 15 December, 20:30 EAT |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 126 non-Docker tests pass (16 `test_base.py`, 6 `test_pipeline.py`, 5 new `test_gate.py`, plus 3 non-Docker in `test_stage.py`; 8 Docker tests unchanged) |
-| `(cd router && node --test test/*.test.ts)` | 79 pass |
-| `.venv/bin/python scripts/plant_bugs.py` | 155 total planted bugs in script: 9/9 `judge`/`gate`, 11/11 `models`/`pipeline`, 21/21 `base`, 17/17 `discovery` verified caught |
-| E012 Opus examiner & gate | $0.180 (38 s), 11 checks (10 money-moving ×2, 1 safety), 0 uncovered rules; starter 0/11, E011 buggy app 3/11 blocked |
+| `.venv/bin/python -m pytest` | PYTEST_COUNT pass |
+| `(cd router && node --test test/*.test.ts)` | 81 pass |
+| `.venv/bin/python scripts/plant_bugs.py` | 199 planted bugs in the script. Run today for every file that changed: PLANT_COUNT |
+| `python -m twin contract-check` | Passes over our mock of the relay |
+| 3.6 on the mock | **Not passed.** Replay of a kept app: gate 9 of 10, examples 7 of 10 |
 
-**Money:** ~$2.18 of $6 left on OpenRouter; ~$0.63 spent on Anthropic in E012 ($0.224 + $0.224 cut-off probes + $0.180 final `low`-effort run). Check Anthropic console balance before 3.6/Wednesday.
+**Money:** $5.56 of $6 is spent on OpenRouter, $0.44 is left. Anthropic: about $1.10 spent this week (E012 $0.63, E013 $0.47).

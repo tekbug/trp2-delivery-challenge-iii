@@ -53,8 +53,9 @@ LATE = line("A late tool costs $2 a day, and the first day late is free.", "3.1"
 BROKEN = line("A broken tool is never charged.", "4.1", name="L2")
 SCOPE = line("The app handles loans of tools to members and charges for late ones.", "0.1", "0.2")
 SMALL_TALK = line("People who do not know say so.", "1.1", "1.2")
-WHOLE = {"purpose": "Lending tools.", "statements": [SCOPE, LATE, BROKEN, SMALL_TALK]}
-NO_CHANGES = {"statements": []}
+CRACKED = {"case": "a cracked tool", "first": "send another one", "if_not_possible": "refund it", "ends": "solved", "said_in": ["5.1"], "ask": ""}
+WHOLE = {"purpose": "Lending tools.", "cases": [CRACKED], "statements": [SCOPE, LATE, BROKEN, SMALL_TALK]}
+NO_CHANGES = {"cases": [], "statements": []}
 
 
 class Case:
@@ -133,7 +134,7 @@ async def test_a_number_nobody_said_is_sent_back_and_then_flagged(tmp_path):
     mold = await it.discover()
     assert "M2 has numbers that are not in the sentences it rests on: 3." in it.mind.prompts("Corrections")[0]
     assert mold.statements[1].numbers_nobody_said == ["3"]
-    fixed = case(tmp_path / "fixed", ROUND, draft=draft, corrections={"statements": [LATE | {"replaces": "M2"}]})
+    fixed = case(tmp_path / "fixed", ROUND, draft=draft, corrections={"cases": [], "statements": [LATE | {"replaces": "M2"}]})
     mold = await fixed.discover()
     assert mold.statements[1].text == LATE["text"] and mold.statements[1].numbers_nobody_said == [] and len(mold.statements) == 4
 
@@ -144,7 +145,7 @@ async def test_what_was_said_and_left_out_is_sent_back_and_then_listed(tmp_path)
     mold = await it.discover()
     assert "4.1 L2: a broken tool is never charged to the member." in it.mind.prompts("Corrections")[0].split("What the check found")[1]
     assert [w.words for w in mold.unused] == ["L2: a broken tool is never charged to the member."]
-    better = case(tmp_path / "better", ROUND, draft=forgetful, corrections={"statements": [BROKEN | {"replaces": ""}]})
+    better = case(tmp_path / "better", ROUND, draft=forgetful, corrections={"cases": [], "statements": [BROKEN | {"replaces": ""}]})
     mold = await better.discover()
     assert mold.statements[-1].name == "L2" and mold.unused == []
 
@@ -152,11 +153,24 @@ async def test_what_was_said_and_left_out_is_sent_back_and_then_listed(tmp_path)
 async def test_a_default_that_can_be_asked_is_asked(tmp_path):
     guess = line("A loan is 14 days.", why="Common.", confirm=("ada", "How long is a loan?"))
     it = case(tmp_path, ROUND, draft=WHOLE | {"statements": [*WHOLE["statements"], guess]},
-              corrections={"statements": [line("A loan is 7 days.", "7.1", replaces="M5")]})
+              corrections={"cases": [CRACKED | {"ends": "waiting"}], "statements": [line("A loan is 7 days.", "7.1", replaces="M5")]})
     mold = await it.discover()
     assert it.world.asked[-1].question == "How long is a loan?"
     assert "7.1 A loan is 7 days." in it.mind.prompts("Corrections")[0]
     assert (mold.statements[4].text, mold.statements[4].is_default) == ("A loan is 7 days.", False)
+    assert [c.ends for c in mold.cases] == ["waiting"], "a case that ends differently now replaces the old one"
+    assert "- **a cracked tool** First: send another one If that is not possible: refund it It ends: waiting" in mold.as_markdown()
+
+
+async def test_a_case_that_nobody_settled_is_asked_about_until_someone_knows(tmp_path):
+    lost = {"case": "a lost tool, long after", "first": "leave it to a person", "if_not_possible": "", "ends": "with a person", "said_in": [], "ask": "bo"}
+    it = case(tmp_path, ROUND, draft=WHOLE | {"cases": [CRACKED, lost, lost | {"case": "a stolen tool", "ask": "nobody-we-know"}]})
+    mold = await it.discover()
+    asked = [(a.persona_id, a.question) for a in it.world.asked if "in this case" in a.question]
+    assert [p for p, q in asked if "a lost tool" in q] == ["bo", "ada"], "bo does not know, so ada is asked too"
+    assert sorted(p for p, q in asked if "a stolen tool" in q) == ["ada", "bo"] and len(asked) == 4
+    assert "about the cases that nobody had settled" in it.mind.prompts("Corrections")[0]
+    assert mold.as_markdown().count("nobody said what happens first") == 2
 
 
 async def test_everyone_is_asked_what_success_is_first_and_what_we_forgot_before_enough(tmp_path):
@@ -173,7 +187,7 @@ HANDBOOK = Page("lending", "Lending", "L3: a member under 16 borrows only with a
 
 async def test_the_clients_own_pages_are_read_before_anyone_is_asked(tmp_path):
     under_16 = line("A member under 16 needs a parent's card.", "1.1", name="L3")
-    it = case(tmp_path, ROUND, ENOUGH, draft={"purpose": "Lending tools.", "statements": [under_16]})
+    it = case(tmp_path, ROUND, ENOUGH, draft={"purpose": "Lending tools.", "cases": [], "statements": [under_16]})
     it.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
     it.world._apps[FACTORY] = it.world._server(it.world.practice, factory=True)
     mold = await it.discover()
@@ -189,7 +203,7 @@ async def test_a_page_is_not_an_answer_and_does_not_use_up_a_question(tmp_path):
     it.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
     it.world._apps[FACTORY] = it.world._server(it.world.practice, factory=True)
     await it.discover()
-    assert len(it.world.asked) == 52, "as many as without the page"
+    assert len(it.world.asked) == 48, "as many as without the page"
 
     silent = case(tmp_path / "silent", ENOUGH)
     silent.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
@@ -229,7 +243,7 @@ async def test_questions_stop_at_the_worlds_limit_with_room_to_confirm(tmp_path)
     many = [asks(*(ask("ada", f"What about late tools, case {i}-{j}?") for j in range(12))) for i in range(8)]
     it = case(tmp_path, *many)
     await it.discover()
-    assert len(it.world.asked) == 52
+    assert len(it.world.asked) == 48
     assert [a.question for a in it.world.asked[-2:]] == [CLOSING_QUESTION] * 2
 
 

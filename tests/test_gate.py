@@ -423,6 +423,15 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     rep_inj = await gate.evaluate(suite=suite, services=SERVICES, repo_path=inj_repo, version="1", mold=mold)
     assert not rep_inj.passed and not rep_inj.results[1].passed
 
+    # A name the real service refused is refused here too, and the builder hears how it is spelled.
+    misspelling = tmp_path / "misspelling"
+    prepare_product_repo(misspelling, mold=mold, services=SERVICES)
+    (misspelling / "app.py").write_text(REFERENCE_APP.replace('"case_reply", case_id=cid', '"case_reply", case_id="#" + cid'))
+    tried = [Sample(tool="case_reply", args={"case_id": "#K-2"}, error="case_unknown: #K-2"), Sample(tool="case_reply", args={"case_id": "K-2"}, output={})]
+    rep_spelled = await gate.evaluate(suite=suite, services=SERVICES, repo_path=misspelling, version="1", mold=mold, samples=tried)
+    assert [r.passed for r in rep_spelled.results] == [True, False]
+    assert "case_reply does not know the case_id '#K-2' and knows 'K-2'" in rep_spelled.symptoms[0]
+
     # 4. Double-paying app on repeated delivery under new request_id fails idempotency_once.
     dup_repo = tmp_path / "dup"
     prepare_product_repo(dup_repo, mold=mold, services=SERVICES)

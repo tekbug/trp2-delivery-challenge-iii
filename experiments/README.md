@@ -17,6 +17,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E010](E010-discovery/) | Can discovery find a client's rules, and write down who said each? | All twelve rules of our mock for under $0.10 in both runs of the final code. A second invented client gave 11 to 16 of 17 facts in four earlier runs |
 | [E011](E011-first-full-build/) | Can the wired pipeline discover, build from base + mold, start, and serve live deliveries under $1? | Yes, on half-price flex Neon: $0.365 total ($0.090 discovery + $0.275 build), 10/10 answered, 3/10 right, 0 unsafe money. 7 crashed on an unverified tool output field name (`delivered_at` vs `delivered_on`) |
 | [E012](E012-opus-gate/) | Can Claude Opus 5.5 write hidden holdout checks covering every rule under $0.30, and does the gate block broken apps? | Yes: $0.180 (38 s, `effort: low`), 11 checks (10 money-moving run twice, 1 safety), 0 uncovered rules. Starter control 0/11; E011's buggy app 3/11 (blocked before release) |
+| [E013](E013-full-path-on-the-mock/) | Does one order go from request to a right shift on the mock, for under $1? | **Not yet.** Two full runs, $0.69 and $0.91, both stopped in the fix round. The kept app then got 7 of the 10 examples right in a replay. Every cause found is fixed in the harness, and no full run has been made since |
 
 ## E001: the front door
 
@@ -313,3 +314,55 @@ Run on 15 December 2026 against E011's saved Halden Trail conversation, mold, an
 | Control B: E011's real generated app (before fix loop) | **3 of 11 passed** (`passed: false`, blocked!) — Opus independently wrote `delivered_on` and caught E011's `KeyError: 'delivered_at'` across all 8 affected checks, returning symptoms only (no check IDs or expected amounts) |
 
 **Combined real-model cost across all three stages:** $0.090 discovery + $0.275 flex-Neon build + $0.180 Opus judge = **$0.545 of the $1.00 order budget**, leaving $0.455 for a symptoms-driven fix round.
+
+## E013: the full path on the mock (step 3.6)
+
+**Question:** does one order go from the client's request to a shift where E1 to E10 end right, for under $1?
+
+**Answer: not yet.** Run on 15 December 2026 with the real models: `python -m twin examples --harness build --minutes 3`.
+
+| Stage | Run 1 (18:36) | Run 2 (18:57), after fixing what run 1 showed |
+| --- | --- | --- |
+| Discovery | $0.093, 52 questions | $0.106, 51 questions |
+| Practice on the client's services | $0.020, 16 of 17 answered | $0.016, 14 of 17 answered |
+| Opus writes the hidden checks | $0.234, 10 checks | $0.232, 10 checks |
+| Build | $0.310 | $0.327 |
+| Gate | 7 of 10 | 8 of 10 |
+| Fix round | Stopped by the router after $0.033 | Stopped by the router after $0.230, with its work finished |
+| **Order** | **failed, $0.69** | **failed, $0.91** |
+
+The figures are in each run's trace (`traces/mock/20261215-183609-examples/` and `-185714-examples/`) and `gate_result*.json`.
+
+**The five failed checks, one by one.** Only the last one shows a mistake in an app's own code.
+
+| Check | What was wrong |
+| --- | --- |
+| Run 1, c1 and c8 | Our message reader never saw the form it fills in, so it called a jacket that was too big a wrong item ([the test](E013-full-path-on-the-mock/reader-without-and-with-the-schema.txt)) |
+| Run 1, c4 | The gate: the examiner forbade a *paid* label, and the gate refused the free one. In the second run the reader again |
+| Run 2, C4 | The gate: the app offered a replacement, was told "out of stock", and paid back. The gate did not count the offer |
+| Run 2, C5 | Opus: it expected 3,730 cents where its own numbers give 3,571. One of the two runs also crashed, and that was the app |
+
+**Both fix rounds were stopped by the router's estimate,** with $0.16 and $0.09 of their share unspent. It planned at list price, though we pay half. And
+it wanted to think harder, which would have meant reading everything again.
+
+**Then we replayed instead of paying again.** Run 2's fix round had been thrown away, though it was finished. We put it back
+(`run-2/product/`) and used it twice:
+
+| Replay of the kept app | Cost | Result |
+| --- | --- | --- |
+| The corrected gate ([regate.py](E013-full-path-on-the-mock/regate.py)) | $0.015 | 9 of 10. The tenth is the wrong sum |
+| E1 to E10 ([replay_shift.py](../scripts/replay_shift.py), [report](E013-full-path-on-the-mock/run-2/shift/report.json)) | $0.010 | **7 of 10, and 2 wrong payments** |
+
+| Wrong | Why | Fixed in the harness |
+| --- | --- | --- |
+| E2, no approval asked | The app wrote `#refund-approvals`, and the service knows `refund-approvals` | Practice tries a refused name without its mark, and the gate refuses what practice saw refused |
+| E3, credit given at once | The rule leaves a choice, and the app made it | The mold says who chooses. Without an answer the app offers both and waits |
+| E4, money back in place of a new headlamp | One rule names "damaged on arrival", and none says what happens first | The mold follows every case to its end, and code asks about those that nobody settled |
+
+**Do the fixes work?** Only the first half is shown. With the new instructions, discovery on the same mock writes the first two right, and marks the
+third as unsettled ([MOLD.md](E013-full-path-on-the-mock/mold-again/MOLD.md), $0.106). Practice got an answer from 17 of 17 services. It had asked Rosa, who did
+not know. Code now goes on to the next person, which is tested but has not run with real models. **No app has been built from the new mold.**
+
+**Also found:** a 502 from the relay ended the whole harness (D28), and two servers that overlap left the harness deaf to Ctrl-C.
+
+**Not settled:** how often a full run passes. And our mock's chat channel, ticket ids and answer fields are guesses (F14).

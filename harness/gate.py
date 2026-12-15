@@ -19,10 +19,11 @@ from .base.store import canonical_json
 from .deploy import DeployError, ProcessManager
 from .judge import Assertion, CheckCase, CheckSuite, MockResponse, uncovered_rules, worked_out
 from .mold import Mold
+from .practice import Sample, other_spellings
 from .serve import serving
 
-
 UNAVAILABLE = "503"
+MISSPELLED = "does not know the"
 
 
 def _value_matches(actual: Any, expected: Any, *, tol: float = 0.01) -> bool:
@@ -60,7 +61,9 @@ def _fits(args: dict[str, Any], a: Assertion) -> bool:
 
 class GateWorld:
     def __init__(self, services: list[dict[str, Any]], responses: list[MockResponse], *, app_token: str,
-                 virtual_now: str = "2026-12-15T09:00:00Z"):
+                 virtual_now: str = "2026-12-15T09:00:00Z", samples: list[Sample] | None = None):
+        self._spellings = other_spellings(samples or [])
+        self.misspelled: list[str] = []
         self.app_token = app_token
         self.virtual_now = virtual_now
         self._responses = list(responses)
@@ -133,6 +136,11 @@ class GateWorld:
             self._fail_left[idx] -= 1
             self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": UNAVAILABLE})
             raise ToolError("503 Service Unavailable: try again")
+        for name, value in args.items():
+            if isinstance(value, str) and (taken := self._spellings.get((tool, name, value))):
+                self.misspelled.append(f"{tool} {MISSPELLED} {name} {value!r} and knows {taken!r}")
+                self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": MISSPELLED})
+                raise ToolError(f"{name}_unknown: {value}")
         key = args.get("idempotency_key")
         non_key_args = {k: v for k, v in args.items() if k != "idempotency_key"}
         if key is not None:
@@ -267,6 +275,8 @@ def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
         if 0 < outcome.passed_runs < outcome.runs:
             text = (f"{text} (It went wrong in only {outcome.runs - outcome.passed_runs} of {outcome.runs} runs of the same case, so the facts "
                     "taken from the message changed. Say in the schema's descriptions and in the instructions exactly when each value applies.)")
+        if misspelled := {d.split(": ", 1)[-1] for d in outcome.details if MISSPELLED in d}:
+            text = f"{text} (`samples.json` shows that {'; '.join(sorted(misspelled))}.)"
         line = f"{tag} ({rules}): {text}"
         if line not in seen:
             seen.append(line)
@@ -293,6 +303,7 @@ class ReleaseGate:
         model_key: str = "",
         model_names: tuple[str, ...] = (),
         keep_dir: Path | None = None,
+        samples: list[Sample] | None = None,
     ) -> GateReport:
         if not suite.checks:
             report = GateReport(False, 0, 0, self.money_repeats, "empty check suite", uncovered_rules(mold, []), [], [])
@@ -305,7 +316,7 @@ class ReleaseGate:
             async with at_once:
                 return await self._run_case_once(
                     case, services=services, repo_path=repo_path, version=version,
-                    model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx, keep_dir=keep_dir,
+                    model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx, keep_dir=keep_dir, samples=samples,
                 )
 
         runs_of = [self.money_repeats if case.moves_money else 1 for case in suite.checks]
@@ -366,10 +377,11 @@ class ReleaseGate:
         model_names: tuple[str, ...],
         run_idx: int,
         keep_dir: Path | None = None,
+        samples: list[Sample] | None = None,
     ) -> list[str]:
         token = f"gate-{secrets.token_hex(8)}"
         first_now = case.deliveries[0].virtual_now if case.deliveries else "2026-12-15T09:00:00Z"
-        world = GateWorld(services, case.world_responses, app_token=token, virtual_now=first_now)
+        world = GateWorld(services, case.world_responses, app_token=token, virtual_now=first_now, samples=samples)
         with tempfile.TemporaryDirectory() as tmp:
             deployer = ProcessManager(Path(tmp) / "products")
             try:
@@ -417,6 +429,7 @@ class ReleaseGate:
                 await deployer.close()
             failures = evaluate_assertions(case, side_effects=world.side_effects, all_calls=world.all_calls,
                                            replies=replies, sent_request_ids=sent_ids)
+            failures += dict.fromkeys(world.misspelled)
             if keep_dir is not None:
                 self._keep_evidence(keep_dir / "runs", case.id, run_idx, failures, world.all_calls, replies, Path(tmp))
         return failures

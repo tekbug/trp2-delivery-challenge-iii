@@ -116,6 +116,8 @@ class Practice:
                 return
             for tool, args in new[:12]:
                 samples.append(await _call(world, known[tool], args, number=len(samples)))
+                if (other := without_marks(samples[-1])) and not any((s.tool, s.args) == (tool, other) for s in samples):
+                    samples.append(await _call(world, known[tool], other, number=len(samples)))
 
 
 async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any]]) -> list[Sample]:
@@ -130,6 +132,19 @@ async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any
         for value in list(dict.fromkeys(_named(lists, (name, "id", "slug", "name"))))[:12]:
             samples.append(await _call(world, service, {name: value}))
     return samples
+
+
+def without_marks(refused: Sample) -> dict[str, Any] | None:
+    """People write #sales and @ana. Many services know them as sales and ana, and refuse the mark without saying so."""
+    marked = [k for k, v in refused.args.items() if isinstance(v, str) and re.match(r"[#@]\w", v) and v in refused.error]
+    return refused.args | {k: refused.args[k][1:] for k in marked} if marked else None
+
+
+def other_spellings(samples: list[Sample]) -> dict[tuple[str, str, str], str]:
+    """What a service refused with a mark and took without it: (tool, input, refused) -> taken."""
+    taken = {(s.tool, k, v) for s in samples if not s.error for k, v in s.args.items() if isinstance(v, str)}
+    return {(s.tool, k, s.args[k]): v for s in samples if s.error for k, v in (without_marks(s) or {}).items()
+            if v != s.args[k] and (s.tool, k, v) in taken}
 
 
 def what_goes_in(services: list[dict[str, Any]]) -> list[dict[str, Any]]:
