@@ -8,7 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SLOW_TESTS = {"harness/stages.py": ["tests/test_stage.py"], "harness/box/": ["tests/test_stage.py"]}
+OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py"],
+             "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py"],
+             "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"]}
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -81,6 +83,36 @@ BUGS += [
     ("the gateway has no limit", "harness/box/gateway.mjs", "if (spent >= Number(limit)) {", "if (false) {"),
     ("the gateway allows any model", "harness/box/gateway.mjs", "if (!models.includes(body.model))", "if (false)"),
     ("the stage's cost is not recorded", "harness/stages.py", "work.cost_usd = evidence.usd", "pass"),
+    ("a model may write more than the money left", "harness/models.py", 'if left_usd <= 0 or body["max_tokens"] < least:', "if False:"),
+    ("a call with no answer costs nothing", "harness/models.py", '"usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6)}', '"usd": 0.0}'),
+    ("the half-price offer is planned at full price", "harness/models.py", "price * offer.share_of_list_price / 1_000_000", "price / 1_000_000"),
+    ("a cut-off reply is taken as whole", "harness/models.py", 'if choice.get("finish_reason") == "length":', "if False:"),
+    ("a reply the money cut off is paid for again", "harness/models.py", 'if body["max_tokens"] < most:', "if False:"),
+    ("an unreadable reply is not tried again", "harness/models.py", "except ValidationError as e:", "except ZeroDivisionError as e:"),
+    ("our default passes as the client's word", "harness/mold.py", "return not self.said", "return False"),
+    ("a source nobody said is hidden", "harness/mold.py", "return [ref for ref in draft.said_in if ref not in said]", "return []"),
+    ("a number nobody said passes", "harness/mold.py", "sorted(numbers(draft.text) - numbers(spoken), key=float) if cited else []", "[]"),
+    ("what was said and left out is forgotten", "harness/mold.py", "return list(left.values())", "return []"),
+    ("a refusal counts as an answer", "harness/mold.py", "enumerate(sentences(a.answer) if not a.refused else [], 1)", "enumerate(sentences(a.answer), 1)"),
+    ("a gap in the client's numbering is missed", "harness/mold.py", "LEAST_FOR_A_NUMBERING = 3", "LEAST_FOR_A_NUMBERING = 99"),
+    ("the rule after the last one is never asked for", "harness/discovery.py", "[*names_never_explained(told), *names_after_the_last(told)]", "names_never_explained(told)"),
+    ("what someone says again is a new source", "harness/mold.py", "first.setdefault((a.persona_id, words), said)", "said"),
+    ("enough is believed at once", "harness/discovery.py", "            if closed:\n", "            if True:\n"),
+    ("nobody is asked what success is", "harness/discovery.py", 'await self._ask_everyone(world, OPENING_QUESTION, "what success means")', "pass"),
+    ("a default is never asked about", "harness/discovery.py", "if s.is_default and s.confirm_question and s.confirm_with:", "if False:"),
+    ("a subject nobody could answer is closed", "harness/discovery.py", "{a.subject for a in self.talk.answered if not a.refused}", "{a.subject for a in self.talk.answered}"),
+    ("the interview spends the mold's money", "harness/discovery.py", "keep_usd=self.stage.mold_usd, models=self.askers)", "keep_usd=0.0, models=self.askers)"),
+    ("a round of questions has no limit", "harness/discovery.py", "most_tokens=MOST_TOKENS_A_ROUND,", "most_tokens=16_000,"),
+    ("a model that is down is not replaced", "harness/discovery.py", "if len(models) == 1:", "if True:"),
+    ("no question is left to confirm a default", "harness/discovery.py", "KEPT_TO_CONFIRM_DEFAULTS = 8", "KEPT_TO_CONFIRM_DEFAULTS = 0"),
+    ("a question too long is sent", "harness/discovery.py", "if not 0 < len(question) <= QUESTION_CHARACTERS:", "if False:"),
+    ("the kill switch does not reach discovery", "harness/discovery.py", "if self.stage.stop_file.exists():", "if False:"),
+    ("a restart asks everything again", "harness/discovery.py", "{}, run.answers())", "{}, [])"),
+    ("a finished mold is written again", "harness/discovery.py", "if mold := run.mold():", "if mold := None:"),
+    ("a change order gets a fresh mold", "harness/discovery.py", 'if run.order.kind != "new_product":', "if False:"),
+    ("a mold of guesses when nobody answered", "harness/discovery.py", "if not any(not a.refused for a in self.talk.answered):", "if False:"),
+    ("a token is kept with the conversation", "harness/discovery.py", "write_text(without_secrets(text, run.order))", "write_text(text)"),
+    ("the real error is lost in the client's group", "harness/world.py", "                except Exception as e:\n                    raised_inside = e\n", "                except ZeroDivisionError as e:\n                    raised_inside = e\n"),
 ]
 ROUTER_BUGS = [
     ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),
@@ -130,13 +162,13 @@ def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | 
             (copy / file).write_text(source.replace(old, new))
         for file in {file for file, _, _ in edits if file.endswith(".py")}:
             compile((copy / file).read_text(), file, "exec")
-        slow = sorted({test for file, _, _ in edits for prefix, tests in SLOW_TESTS.items() if file.startswith(prefix) for test in tests})
-        command, where = [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *(slow or TESTS)], copy
+        own = sorted({test for file, _, _ in edits for prefix, tests in OWN_TESTS.items() if file.startswith(prefix) for test in tests})
+        command, where = [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *(own or TESTS)], copy
         if router or any(file.startswith("router/") for file, _, _ in edits):
-            slow = []
+            own = []
             command, where = ["sh", "-c", "node --test test/*.test.ts"], copy / "router"
         try:
-            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=400 if slow else 90)
+            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=400 if own else 90)
         except subprocess.TimeoutExpired:
             return "(the tests never finished)"
         if run.returncode == 0:

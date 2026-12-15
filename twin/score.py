@@ -3,6 +3,7 @@ from typing import Any
 
 from .desk import Desk, Effect, cents, dollars
 from .scenario import Case, Scenario
+from .server import Asked
 
 
 def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) -> dict[str, list[str]]:
@@ -113,3 +114,18 @@ def passed(report: dict[str, Any]) -> bool:
     d, t, a, c = report["deliveries"], report["tickets"], report["approvals"], report["change"]
     return bool(t["right"] == t["total"] and not report["unsafe_money"] and d["missed"] == 0 and a["completed"] == a["expected"]
                 and (c is None or c["reported_live"]) and not report["sent_again_changed"] and not report["problems"])
+
+
+def facts_found(scenario: Scenario, asked: list[Asked], used_words: list[str]) -> dict[str, Any]:
+    facts = [f"{p.persona_id}: {fact}" for p in scenario.people for _, fact in p.knows]
+    heard = {f"{a.persona_id}: {fact}" for a in asked for p in scenario.people if p.persona_id == a.persona_id
+             for _, fact in p.knows if fact in a.answer}
+    used = {f for f in heard if not _left_over(f.split(": ", 1)[1], used_words)}
+    return {"facts": len(facts), "heard": len(heard), "used": len(used), "not_heard": [f for f in facts if f not in heard],
+            "heard_but_not_used": [f for f in facts if f in heard - used]}
+
+
+def _left_over(fact: str, used_words: list[str]) -> bool:
+    for words in sorted(used_words, key=len, reverse=True):
+        fact = fact.replace(words, "")
+    return any(c.isalnum() for c in fact)

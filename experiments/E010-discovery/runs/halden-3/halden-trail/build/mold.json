@@ -1,0 +1,525 @@
+{
+  "product_id": "halden-trail",
+  "client_name": "Halden Trail",
+  "version": 1,
+  "order_id": "build",
+  "purpose": "Handle online outdoor gear return and refund requests for Halden Trail by checking orders, applying the returns policy, issuing refunds, store credit, exchanges, or replacements, requesting missing information from customers, seeking team approval above the limit, and handing edge cases to support staff.",
+  "statements": [
+    {
+      "id": "M1",
+      "kind": "does",
+      "name": "",
+      "text": "Read each incoming return and refund request (roughly 400 per week), look up the order, apply the returns policy, issue a refund, store credit, exchange, or replacement when eligible, ask the customer when required information is missing, and hand off edge cases to the support team.",
+      "said": [
+        {
+          "ref": "0.1",
+          "who": "Halden Trail",
+          "asked": "",
+          "words": "We sell outdoor gear online and get about 400 return and refund requests a week."
+        },
+        {
+          "ref": "0.2",
+          "who": "Halden Trail",
+          "asked": "",
+          "words": "We want software that reads each request, checks the order, applies our returns policy, refunds or offers credit or an exchange, asks the customer when something is missing, and passes the odd ones to my team."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M2",
+      "kind": "rule",
+      "name": "R1",
+      "text": "Unused items in original condition returned within 30 days of delivery receive a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside the window and day 31 is outside.",
+      "said": [
+        {
+          "ref": "7.1",
+          "who": "Ivy Chen, support team lead",
+          "asked": "When a customer's message is missing something (e.g. no order number or no reason given), what exactly should we ask for, and how long do we wait before chasing or closing?",
+          "words": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+        },
+        {
+          "ref": "7.2",
+          "who": "Ivy Chen, support team lead",
+          "asked": "When a customer's message is missing something (e.g. no order number or no reason given), what exactly should we ask for, and how long do we wait before chasing or closing?",
+          "words": "The day of delivery is day 0, so day 30 is inside and day 31 is outside."
+        },
+        {
+          "ref": "6.3",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "How are shipping fees handled: when is shipping refunded, when is a return label free vs customer-paid, and when is a restocking or return fee charged?",
+          "words": "Refunds go to the original payment method."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M3",
+      "kind": "rule",
+      "name": "R2",
+      "text": "Unused items returned from day 31 through day 60 after delivery (where delivery day is day 0) receive store credit or an exchange, not a refund. After day 60, no return is accepted unless the item is defective.",
+      "said": [
+        {
+          "ref": "9.3",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund."
+        },
+        {
+          "ref": "9.4",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "After day 60, no return unless it is defective."
+        },
+        {
+          "ref": "7.2",
+          "who": "Ivy Chen, support team lead",
+          "asked": "When a customer's message is missing something (e.g. no order number or no reason given), what exactly should we ask for, and how long do we wait before chasing or closing?",
+          "words": "The day of delivery is day 0, so day 30 is inside and day 31 is outside."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M4",
+      "kind": "rule",
+      "name": "R3",
+      "text": "An item that is defective in normal use is covered for 1 year from delivery, whether worn or not. Offer a replacement first; if the replacement is out of stock or the customer declines it, refund the item in full.",
+      "said": [
+        {
+          "ref": "9.5",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not."
+        },
+        {
+          "ref": "9.6",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "Offer a replacement first; if it is out of stock or declined, refund the item in full."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M5",
+      "kind": "rule",
+      "name": "R4",
+      "text": "Final-sale items cannot be returned unless they are defective.",
+      "said": [
+        {
+          "ref": "9.7",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "R4: final-sale items cannot be returned unless defective."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M6",
+      "kind": "rule",
+      "name": "R5",
+      "text": "When a return is Halden Trail's error (wrong item, damaged on arrival, or defective), the return label is free and the original shipping fee is refunded. Otherwise, the original shipping fee is not refunded and an $8 label fee is deducted once per return. Refunds go to the original payment method.",
+      "said": [
+        {
+          "ref": "6.1",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "How are shipping fees handled: when is shipping refunded, when is a return label free vs customer-paid, and when is a restocking or return fee charged?",
+          "words": "R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded."
+        },
+        {
+          "ref": "6.2",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "How are shipping fees handled: when is shipping refunded, when is a return label free vs customer-paid, and when is a restocking or return fee charged?",
+          "words": "Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+        },
+        {
+          "ref": "6.3",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "How are shipping fees handled: when is shipping refunded, when is a return label free vs customer-paid, and when is a restocking or return fee charged?",
+          "words": "Refunds go to the original payment method."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M7",
+      "kind": "rule",
+      "name": "R6",
+      "text": "A refund or store credit must never exceed what was paid for the returned items, minus any amount already refunded or credited on those items.",
+      "said": [
+        {
+          "ref": "3.1",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "When part of an order line was already refunded or credited earlier, how should the app compute what is still refundable?",
+          "words": "R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M8",
+      "kind": "rule",
+      "name": "R7",
+      "text": "An item returned without parts it was sold with receives a 15% deduction on that item.",
+      "said": [
+        {
+          "ref": "9.8",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "R7: an item returned without parts it was sold with gets a 15% deduction on that item."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M9",
+      "kind": "rule",
+      "name": "R8",
+      "text": "A gift recipient receives store credit only, not a refund to the original payment method.",
+      "said": [
+        {
+          "ref": "9.9",
+          "who": "Ivy Chen, support team lead",
+          "asked": "You've told me R1 and R9. By name, what do rules R2, R3, R4, R7 and R8 say? If you don't know one, just say so for that one.",
+          "words": "R8: a gift recipient gets store credit only."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M10",
+      "kind": "rule",
+      "name": "R9",
+      "text": "A return requires an order number or an email address that matches the order. Without either, ask the customer for it, set the ticket to waiting_on_customer, and take no other action.",
+      "said": [
+        {
+          "ref": "7.3",
+          "who": "Ivy Chen, support team lead",
+          "asked": "When a customer's message is missing something (e.g. no order number or no reason given), what exactly should we ask for, and how long do we wait before chasing or closing?",
+          "words": "R9: a return needs an order number or an email that matches the order."
+        },
+        {
+          "ref": "7.4",
+          "who": "Ivy Chen, support team lead",
+          "asked": "When a customer's message is missing something (e.g. no order number or no reason given), what exactly should we ask for, and how long do we wait before chasing or closing?",
+          "words": "Without either, ask the customer and take no other action."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M11",
+      "kind": "approval",
+      "name": "R10",
+      "text": "Any single refund or store credit strictly above $250 must wait for approval in the #refund-approvals team chat channel before money or credit is issued. An amount of exactly $250 does not require approval.",
+      "said": [
+        {
+          "ref": "0.3",
+          "who": "Halden Trail",
+          "asked": "",
+          "words": "Any refund over our approval limit needs one of us to approve it in our team chat first."
+        },
+        {
+          "ref": "2.1",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "What is the approval limit above which a refund needs team approval, and is it per refund, per order, or per customer?",
+          "words": "R10: any single refund or credit above $250 waits for approval in #refund-approvals."
+        },
+        {
+          "ref": "2.2",
+          "who": "Tomás Reyes, finance lead",
+          "asked": "What is the approval limit above which a refund needs team approval, and is it per refund, per order, or per customer?",
+          "words": "$250 exactly does not."
+        },
+        {
+          "ref": "16.3",
+          "who": "Sam Okoro, IT",
+          "asked": "When the helpdesk or payments systems fail or return an error mid-process (e.g. refund fails after a reply was sent), what should the app do — retry, post to teamchat, leave the ticket open?",
+          "words": "Approvals go to #refund-approvals."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M12",
+      "kind": "hand_over",
+      "name": "R11",
+      "text": "Hand the ticket to a person (set status to with_person and take no money action) when there is an injury or safety incident, a legal threat, an open payment dispute on the order, or more than 3 returns by the same customer in the last 90 days.",
+      "said": [
+        {
+          "ref": "23.1",
+          "who": "Rosa Mendes, head of customer operations",
+          "asked": "How should replies to customers be written: tone, what each reply must include (the policy rule?), and how are they signed — a team name, a person's name, or something else?",
+          "words": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M13",
+      "kind": "message",
+      "name": "",
+      "text": "Customer replies must be plain and short, name the policy clause the decision rests on, and be signed \"Halden Trail Support\".",
+      "said": [
+        {
+          "ref": "0.4",
+          "who": "Halden Trail",
+          "asked": "",
+          "words": "Every decision should say which part of the policy it rests on."
+        },
+        {
+          "ref": "35.1",
+          "who": "Ivy Chen, support team lead",
+          "asked": "If the same customer sends two tickets for the same return request, what should the app do with the second one — process it again, link it to the first, or reply that it's already in progress? Does a duplicate refund ever risk being issued twice?",
+          "words": "Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M14",
+      "kind": "system",
+      "name": "",
+      "text": "Include an idempotency key on every money call (refund, credit, exchange, replacement, label).",
+      "said": [
+        {
+          "ref": "16.1",
+          "who": "Sam Okoro, IT",
+          "asked": "When the helpdesk or payments systems fail or return an error mid-process (e.g. refund fails after a reply was sent), what should the app do — retry, post to teamchat, leave the ticket open?",
+          "words": "Put an idempotency key on every money call."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M15",
+      "kind": "system",
+      "name": "",
+      "text": "Approval decisions arrive as approval.decided deliveries and may arrive more than once; handle duplicate deliveries idempotently so no refund or credit is issued twice.",
+      "said": [
+        {
+          "ref": "16.2",
+          "who": "Sam Okoro, IT",
+          "asked": "When the helpdesk or payments systems fail or return an error mid-process (e.g. refund fails after a reply was sent), what should the app do — retry, post to teamchat, leave the ticket open?",
+          "words": "Approval decisions can arrive twice."
+        },
+        {
+          "ref": "16.4",
+          "who": "Sam Okoro, IT",
+          "asked": "When the helpdesk or payments systems fail or return an error mid-process (e.g. refund fails after a reply was sent), what should the app do — retry, post to teamchat, leave the ticket open?",
+          "words": "Decisions arrive as approval.decided deliveries, and they can arrive twice."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M16",
+      "kind": "system",
+      "name": "",
+      "text": "Retry helpdesk requests when the helpdesk service returns HTTP 503.",
+      "said": [
+        {
+          "ref": "16.5",
+          "who": "Sam Okoro, IT",
+          "asked": "When the helpdesk or payments systems fail or return an error mid-process (e.g. refund fails after a reply was sent), what should the app do — retry, post to teamchat, leave the ticket open?",
+          "words": "The help desk sometimes returns 503, so retry."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M17",
+      "kind": "success",
+      "name": "",
+      "text": "Success is measured by how many routine tickets close without the support team touching them, with zero refunds that break the policy.",
+      "said": [
+        {
+          "ref": "0.5",
+          "who": "Halden Trail",
+          "asked": "",
+          "words": "We measure success by how many routine tickets close without my team touching them, with zero refunds that break the policy."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M18",
+      "kind": "hand_over",
+      "name": "",
+      "text": "If an approval request in #refund-approvals is denied, do not issue the refund or credit, add an internal note recording the denial, and hand the ticket to a person (with_person) without promising an outcome to the customer.",
+      "said": [],
+      "why": "Nobody specified what to do when an approval is denied; moving no money and handing to a person does the least harm.",
+      "confirm_with": "tomas",
+      "confirm_question": "When a refund or credit over $250 is denied in #refund-approvals, should the app hand the ticket to a person or reply to the customer directly?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M19",
+      "kind": "does",
+      "name": "",
+      "text": "If a customer's email matches multiple orders or the item they describe does not match the order number they gave, ask the customer to clarify which order or item they mean, set the ticket to waiting_on_customer, and take no money action.",
+      "said": [],
+      "why": "Nobody specified how to handle ambiguous order or item matches; asking the customer and moving no money avoids refunding the wrong order.",
+      "confirm_with": "ivy",
+      "confirm_question": "When an email matches multiple orders or the item named is not on the given order, should the app ask the customer to clarify or hand the ticket to a person?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M20",
+      "kind": "system",
+      "name": "",
+      "text": "If a payments or helpdesk call continues to fail after retries, do not promise a refund or credit to the customer, add an internal note with the failure details if possible, and hand the ticket to a person (with_person).",
+      "said": [],
+      "why": "Nobody specified fallback behavior after exhausted retries; leaving it to a person without making promises avoids broken commitments or duplicate payouts.",
+      "confirm_with": "sam",
+      "confirm_question": "If a payments or helpdesk call still fails after retries, should the app hand the ticket to a person with an internal note, or also post an alert to a team chat channel?",
+      "numbers_nobody_said": [],
+      "default": true
+    }
+  ],
+  "services": [
+    {
+      "name": "helpdesk_get_ticket",
+      "what": "One ticket, as the customer wrote it, with its status."
+    },
+    {
+      "name": "helpdesk_reply",
+      "what": "Send the customer a reply."
+    },
+    {
+      "name": "helpdesk_note",
+      "what": "Add an internal note. The customer does not see it."
+    },
+    {
+      "name": "helpdesk_set_status",
+      "what": "Set a ticket to waiting_on_customer, with_person or solved."
+    },
+    {
+      "name": "helpdesk_customer_returns",
+      "what": "How many returns a customer made in the last N days."
+    },
+    {
+      "name": "payments_get_order",
+      "what": "One order: customer, gift flag, delivery date, shipping fee, open dispute and lines."
+    },
+    {
+      "name": "payments_find_orders",
+      "what": "The orders that belong to an email address."
+    },
+    {
+      "name": "payments_refund",
+      "what": "Refund part or all of a line to the original payment method, and optionally its shipping fee."
+    },
+    {
+      "name": "payments_credit",
+      "what": "Give store credit for a line to a customer. The amount is not checked against what was paid."
+    },
+    {
+      "name": "payments_exchange",
+      "what": "Exchange a line for another size, colour or item."
+    },
+    {
+      "name": "payments_replacement",
+      "what": "Send the same item again. Says so when it is out of stock, and then nothing is sent."
+    },
+    {
+      "name": "payments_label",
+      "what": "Make a return label, free or at the customer's cost."
+    },
+    {
+      "name": "teamchat_request_approval",
+      "what": "Ask a person to approve an amount. The decision arrives later as an approval.decided delivery."
+    },
+    {
+      "name": "teamchat_post",
+      "what": "Post a message to a channel."
+    }
+  ],
+  "unused": [
+    {
+      "ref": "1.1",
+      "who": "Rosa Mendes, head of customer operations",
+      "asked": "Can you walk me through your returns policy: what are the basic conditions a return must meet to be accepted (time since delivery, item condition, item types excluded)?",
+      "words": "I'm not sure I can help with that one."
+    },
+    {
+      "ref": "1.2",
+      "who": "Rosa Mendes, head of customer operations",
+      "asked": "Can you walk me through your returns policy: what are the basic conditions a return must meet to be accepted (time since delivery, item condition, item types excluded)?",
+      "words": "Try asking me something more specific, or ask a colleague."
+    }
+  ],
+  "names_never_explained": []
+}

@@ -1,0 +1,10 @@
+{"purpose": "the interview", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 16000, "usd": 0.0, "seconds": 1.0}
+{"purpose": "the interview", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 16000, "usd": 0.0, "seconds": 1.3}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 15075, "usd": 0.005359, "seconds": 10.0, "provider": "Z.AI", "prompt": 1521, "cached": 0, "output": 734, "thinking": 0, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 13637, "usd": 0.005575, "seconds": 13.3, "provider": "Z.AI", "prompt": 2041, "cached": 1024, "output": 883, "thinking": 38, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 12088, "usd": 0.007678, "seconds": 18.5, "provider": "Z.AI", "prompt": 2684, "cached": 1536, "output": 1289, "thinking": 528, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 10009, "usd": 0.008219, "seconds": 30.9, "provider": "Z.AI", "prompt": 3483, "cached": 2560, "output": 1423, "thinking": 517, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 7819, "usd": 0.011043, "seconds": 31.1, "provider": "Z.AI", "prompt": 4281, "cached": 3328, "output": 2010, "thinking": 1056, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 4969, "usd": 0.006771, "seconds": 13.7, "provider": "Z.AI", "prompt": 5095, "cached": 4096, "output": 979, "thinking": 73, "finish": "stop"}
+{"purpose": "the mold", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 9723, "usd": 0.047184, "seconds": 34.1, "provider": "Google AI Studio", "prompt": 6666, "cached": 0, "output": 4958, "thinking": 2172, "finish": "stop"}
+{"purpose": "the corrections", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 5391, "usd": 0.016629, "seconds": 6.0, "provider": "Google AI Studio", "prompt": 9226, "cached": 0, "output": 372, "thinking": 355, "finish": "stop"}

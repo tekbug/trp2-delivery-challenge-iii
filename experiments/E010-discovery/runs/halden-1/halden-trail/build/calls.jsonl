@@ -1,0 +1,6 @@
+{"purpose": "the interview", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 9643, "usd": 0.035652, "seconds": 23.1, "prompt": 1374, "cached": 0, "output": 2102, "thinking": 1239, "finish": "stop"}
+{"purpose": "the interview", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 6985, "usd": 0.042531, "seconds": 30.3, "prompt": 2437, "cached": 0, "output": 2348, "thinking": 1422, "finish": "stop"}
+{"purpose": "the interview", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 3821, "usd": 0.036702, "seconds": 26.6, "prompt": 3719, "cached": 0, "output": 1703, "thinking": 1131, "finish": "stop"}
+{"purpose": "the interview", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 1170, "usd": 0.026535, "seconds": 19.2, "prompt": 4574, "cached": 1662, "output": 1170, "thinking": 1170, "finish": "length", "problem": "cut off at 1170 tokens"}
+{"purpose": "the mold", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 7314, "usd": 0.092316, "seconds": 46.7, "prompt": 4982, "cached": 0, "output": 5158, "thinking": 2536, "finish": "stop"}
+{"purpose": "the corrections", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 2522, "usd": 0.035388, "seconds": 13.5, "prompt": 7331, "cached": 0, "output": 893, "thinking": 678, "finish": "stop"}

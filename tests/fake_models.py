@@ -51,3 +51,42 @@ class FakeModels:
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+class FakeMind:
+    def __init__(self, replies: dict[str, list[Any]], *, cost: float | None = 0.001, refuse_first: int = 0, hang_on: str = "", down: tuple[str, ...] = (),
+                 cut_off: tuple[str, int] = ("", 0)):
+        self.replies = replies
+        self.cost = cost
+        self.refuse_first = refuse_first
+        self.hang_on = hang_on
+        self.down = down
+        self.cut_off = cut_off
+        self.bodies: list[dict[str, Any]] = []
+        self.released = asyncio.Event()
+        self._given: dict[str, int] = {}
+        self.app = Starlette(routes=[Route("/v1/chat/completions", self._complete, methods=["POST"])])
+
+    def _is_down(self, body: dict[str, Any]) -> bool:
+        return body["model"] in self.down or any(p in self.down for p in body.get("provider", {}).get("only", []))
+
+    def prompts(self, shape: str) -> list[str]:
+        return [b["messages"][-1]["content"] for b in self.bodies if b["response_format"]["json_schema"]["name"] == shape]
+
+    async def _complete(self, request: Request) -> JSONResponse:
+        body = await request.json()
+        self.bodies.append(body)
+        if len(self.bodies) <= self.refuse_first or self._is_down(body):
+            return JSONResponse({"error": {"message": "busy", "code": 503}}, status_code=503)
+        shape = body["response_format"]["json_schema"]["name"]
+        if shape == self.hang_on:
+            await self.released.wait()
+        turn = self._given.get(shape, 0)
+        self._given[shape] = turn + 1
+        reply = self.replies[shape][min(turn, len(self.replies[shape]) - 1)]
+        text = reply if isinstance(reply, str) else json.dumps(reply)
+        usage: dict[str, Any] = {"prompt_tokens": len(json.dumps(body)) // 4, "completion_tokens": len(text) // 4}
+        if self.cost is not None:
+            usage["cost"] = self.cost
+        return JSONResponse({"model": body["model"], "usage": usage,
+                             "choices": [{"finish_reason": "length" if shape == self.cut_off[0] and turn < self.cut_off[1] else "stop", "message": {"role": "assistant", "content": text}}]})

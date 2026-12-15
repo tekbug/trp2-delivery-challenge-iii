@@ -1,0 +1,18 @@
+{
+  "client": "Halden Trail",
+  "problem": "",
+  "seconds": 97,
+  "share_usd": 0.15,
+  "effort": "low",
+  "cost_usd": 0.076348,
+  "outcome": "passed",
+  "note": "50 questions, 21 statements, 2 of them our defaults. The interview ended at its limit of questions or rounds.",
+  "questions": 50,
+  "facts": 19,
+  "heard": 18,
+  "used": 18,
+  "not_heard": [
+    "tomas: Refunds go to the original payment method."
+  ],
+  "heard_but_not_used": []
+}

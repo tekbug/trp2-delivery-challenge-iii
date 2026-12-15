@@ -142,20 +142,22 @@ async def test_people_answer_what_they_are_asked(tmp_path):
     async def check(factory, app):
         ask = lambda who, what: factory.call("ask_person", persona_id=who, question=what)  # noqa: E731
         answers = [(await ask("tomas", "Which refunds need approval?"))["answer"], (await ask("ivy", "What about gifts?"))["answer"],
-                   (await ask("ivy", "How are you today?"))["answer"]]
+                   (await ask("ivy", "Which part of the policy lets the app set the ticket to solved, from a set of states?"))["answer"],
+                   (await ask("ivy", "What if they return one piece of a set?"))["answer"]]
         for bad in (("nobody", "Hello?"), ("ivy", "x" * 501)):
             with pytest.raises(WorldError):
                 await ask(*bad)
-        for _ in range(57):
+        for _ in range(56):
             await ask("rosa", "What does success look like?")
         with pytest.raises(WorldError, match="429"):
             await ask("rosa", "One more?")
         return answers
 
-    approval, gifts, nothing = await in_the_world(tmp_path, check)
+    approval, gifts, nothing, kits = await in_the_world(tmp_path, check)
     assert "R10" in approval and "R8" not in approval
     assert gifts == "R8: a gift recipient gets store credit only."
     assert not any(f"R{n}" in nothing for n in range(1, 13)), "nobody volunteers a rule"
+    assert kits.startswith("R12")
 
 
 async def test_the_practice_copy_keeps_its_rules_and_resets(tmp_path):

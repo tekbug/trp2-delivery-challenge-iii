@@ -1,0 +1,354 @@
+import asyncio
+import json
+import re
+from collections import Counter
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, MeteredModel, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .mold import NO_REASON, Answered, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
+from .orders import OrderRun, without_secrets
+from .world import WorldClient, WorldError, entering
+
+QUESTIONS_PER_ORDER = 60
+QUESTION_CHARACTERS = 500
+KEPT_TO_CONFIRM_DEFAULTS = 8
+KEPT_FOR_NUMBERED_RULES = 8
+FACTORY_ONLY = {"view", "ask_person", "mark_build_complete", "report_change_live", "practice_reset"}
+MOST_TOKENS_A_ROUND = 4000
+OPENING_QUESTION = "How will you measure the success of this app a month from now, and what would make you call it a failure?"
+CLOSING_QUESTION = ("Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in "
+                    "their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?")
+
+SUBJECTS = {
+    "outcomes": "every kind of request the app will meet, and what decides between one outcome and another",
+    "time": "limits of time: how long, how early or late, counted from when, and what happens beyond them",
+    "money": "what is paid, charged, held back, returned, capped or rounded, and who pays for what",
+    "already_done": "what happens when part of it was already paid, returned, used or changed before",
+    "special_people": "people treated differently: by age, account or history, or because someone else paid or asks for them",
+    "special_things": "goods, services, places or times that are treated differently or excluded",
+    "parts": "things sold, booked or used together, and what happens to one part of them",
+    "not_as_promised": "things that are incomplete, damaged, faulty or not what was asked for",
+    "approval": "what needs a person's approval, where it is asked, and how the decision comes back",
+    "to_a_person": "what must always go to a person",
+    "missing": "what to do when something is missing, does not match or cannot be found",
+    "repeats": "the same request or the same event arriving twice",
+    "systems": "what goes wrong with the services in the list, and what the app should do then",
+    "events": "events and scheduled jobs that are not a customer's message: which ones come, when, and what the app does with them",
+    "writing": "how the app writes to people: tone, what every message must contain, how it is signed"}
+
+INTERVIEWER = f"""You find out what a client needs before an app is built for them. The app will act on its own, on live requests, with real \
+consequences. Once it is built, nobody can be asked. The client's request leaves things out. Their people know them, but they answer \
+only what they are asked, and they will not tell you that you forgot to ask something.
+
+How to ask:
+- One subject per question, in plain words, at most 500 characters. Broad questions get vague answers.
+- Ask each person what their work would teach them.
+- Name the thing you are asking about. "What happens with X?" gets more than "are there other rules?"
+- When an answer gives a rule, ask what it leaves open: the exact limit, whether the limit itself is inside it, what it is counted from, \
+what happens beyond it, the exceptions, and which rule wins when two apply.
+- Say an unclear point aloud, with the readings you can see, and ask which one is right.
+- If two people disagree, go back to both and name the difference.
+- Never ask for what you already know. When someone only says again what they said before, that is all they have on it.
+- When someone does not know, the subject is still open: ask the person whose work comes closest to it.
+
+These are the subjects. Put the one a question is about in `subject`:
+{chr(10).join(f"- {name}: {about}" for name, about in SUBJECTS.items())}
+
+Cover every subject before you go deeper into any of them. Send up to 8 questions at a time, in the order they matter. In `why`, say in a \
+few words what in the app depends on the answer. Set `enough` to true, with no questions, only when you could write down what the app does \
+in every case without guessing."""
+
+WRITER = """You write the mold: the description that an app is built from. The builder reads only the mold and never meets the client, \
+so whatever you leave out will be missing from the app, and whatever you add will be taken as the client's word.
+
+Every sentence the client said has a number, such as 7.2. The request is 0.1, 0.2 and so on.
+
+- One statement for each thing the app must know. Make it complete on its own: every limit, what it is counted from, whether the limit \
+itself is inside, what happens beyond it, and every exception.
+- `said_in`: the numbers of the sentences the statement rests on. Every sentence that tells the app something must be used at least once.
+- `name`: the client's own name or number for a rule, when they gave one, because the app may have to name the rule it used. Otherwise "".
+- `kind`: does (what the app does), rule, approval (needs a person's approval), hand_over (goes to a person), message (how the app \
+writes), system (services, events, errors), success (how success is measured).
+- If the app needs something that nobody said, write it as our own default: leave `said_in` empty and say in `why` why you chose it. Choose \
+what does least harm when it is wrong: move no money, promise nothing, leave it to a person. If someone could still be asked, put their id in \
+`confirm_with` and the question in `confirm_question`. For every other statement leave those two "".
+- If a sentence can be read in two ways, or two people disagree, choose, and say in `why` how you chose. Otherwise leave `why` "" for what \
+the client said.
+- Never present your own idea as the client's. Never change a number.
+- Say what the app must do, not how to build it.
+
+`purpose` is one or two sentences: what the app is for, and for whom."""
+
+CHECKER = """Code has checked the draft below against what the client said. Send only the statements to change or add, each one whole. \
+Put the id of the statement it replaces in `replaces`, or "" for a new one. If nothing needs changing, send none."""
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    subject: Literal[*SUBJECTS]
+    persona_id: str
+    question: str
+    why: str
+
+
+class NextQuestions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[Question]
+    enough: bool
+
+
+class Stopped(Exception):
+    pass
+
+
+class Discovery:
+    def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON),
+                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.15, mold_usd: float = 0.09,
+                 review_usd: float = 0.02, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
+        self.upstream = upstream
+        self.prices = prices
+        self.keep = keep
+        self.stop_file = stop_file
+        self.askers = askers
+        self.writers = writers
+        self.effort = effort
+        self.most_usd = most_usd
+        self.mold_usd = mold_usd
+        self.review_usd = review_usd
+        self.rounds = rounds
+        self.seconds = seconds
+        self.pause_s = pause_s
+
+    async def run(self, run: OrderRun) -> Mold:
+        if run.order.kind != "new_product":
+            raise ValueError("a change starts from the mold of the product it changes, which discovery cannot do yet")
+        if mold := run.mold():
+            return mold
+        purse = Purse(self.most_usd)
+        with run.stage("discovery", harness="direct", model=self.writers[-1].model, most_usd=self.most_usd) as work:
+            talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers())
+            mold = None
+            try:
+                async with asyncio.timeout(self.seconds):
+                    mold, ended = await _Interview(self, run, purse, talk).mold()
+                run.keep_mold(mold)
+                defaults = sum(s.is_default for s in mold.statements)
+                work.note = f"{len(talk.answered)} questions, {len(mold.statements)} statements, {defaults} of them our defaults. {ended}"
+            except TimeoutError:
+                work.note = f"ran past its {self.seconds:g} seconds"
+                raise
+            except (Stopped, OutOfMoney, ModelFailed, WorldError) as e:
+                work.note = str(e)
+                raise
+            finally:
+                work.cost_usd, work.tokens_in, work.tokens_out = purse.spent_usd, purse.tokens("prompt"), purse.tokens("output")
+                self._save(run, talk, mold, purse)
+        return mold
+
+    def _save(self, run: OrderRun, talk: Conversation, mold: Mold | None, purse: Purse) -> None:
+        folder = self.keep / run.order.product_id / run.order.order_id.replace("/", "_")
+        folder.mkdir(parents=True, exist_ok=True)
+        files = {"conversation.md": talk.as_markdown(), "conversation.jsonl": _jsonl(vars(a) for a in talk.answered),
+                 "calls.jsonl": _jsonl(purse.calls)}
+        if mold:
+            files |= {"MOLD.md": mold.as_markdown(), "mold.json": mold.as_json()}
+        for name, text in files.items():
+            (folder / name).write_text(without_secrets(text, run.order))
+
+
+class _Interview:
+    def __init__(self, stage: Discovery, run: OrderRun, purse: Purse, talk: Conversation):
+        self.stage = stage
+        self.run = run
+        self.purse = purse
+        self.talk = talk
+        self.setting = ""
+        self.askers, self.writers = self._in_turn(stage.askers), self._in_turn(stage.writers)
+
+    def _in_turn(self, offers: tuple[Offer, ...]) -> list[MeteredModel]:
+        return [MeteredModel(self.stage.upstream, offer, self.stage.prices, self.purse, effort=self.stage.effort, pause_s=self.stage.pause_s,
+                             tries=3 if offer == offers[-1] else 2) for offer in offers]
+
+    async def mold(self) -> tuple[Mold, str]:
+        order = self.run.order
+        self._stop_if_told()
+        async with entering(order.world.mcp_url, order.world.factory_token) as world:
+            view, tools = await world.call("view"), await world.tools()
+            self.talk.people |= people_in(view)
+            services = [Service(name=t["name"], what=t.get("description") or "") for t in tools if t["name"] not in FACTORY_ONLY]
+            self.setting = "\n".join([f"The client: {order.client_name}", "", "Their people:",
+                                      *(f"- {pid}: {who}" for pid, who in self.talk.people.items()), "", "The services the app may use:",
+                                      *(f"- {s.name}: {s.what}" for s in services)])
+            ended = await self._ask_until_enough(world)
+            if not any(not a.refused for a in self.talk.answered):
+                raise ModelFailed("none of the client's people answered a question")
+            draft = await self._write(WRITER, "Write the mold.", Draft, "the mold", least_tokens=4000, keep_usd=self.stage.review_usd)
+            purpose, statements = draft.purpose, self._grounded(draft)
+            statements, review = await self._review(world, draft, statements)
+        statements = [s.model_copy(update={"id": f"M{i}"}) for i, s in enumerate(statements, 1)]
+        return Mold(product_id=order.product_id, client_name=order.client_name, version=1, order_id=order.order_id, purpose=purpose,
+                    statements=statements, services=services, unused=unused(self.talk.said(), statements),
+                    names_never_explained=names_never_explained(self.talk.rules_told())), f"{ended} {review}".strip()
+
+    async def _ask_until_enough(self, world: WorldClient) -> str:
+        await self._ask_everyone(world, OPENING_QUESTION, "what success means")
+        closed = any(a.question == CLOSING_QUESTION for a in self.talk.answered)
+        for _ in range(self.stage.rounds):
+            left = self._questions_left() - KEPT_TO_CONFIRM_DEFAULTS
+            if not closed:
+                left -= len(self.talk.people) + (KEPT_FOR_NUMBERED_RULES if self.talk.rules_told() else 0)
+            if left <= 0:
+                break
+            turn = self._what_is_open(left)
+            try:
+                wanted = await self._write(INTERVIEWER, turn, NextQuestions, "the interview", least_tokens=2000, most_tokens=MOST_TOKENS_A_ROUND,
+                                           keep_usd=self.stage.mold_usd, models=self.askers)
+            except OutOfMoney:
+                await self._close(world)
+                return "The interview stopped early to leave money for the mold."
+            if not wanted.enough and wanted.questions:
+                got = [await self._ask(world, q.persona_id, q.question, q.why, q.subject) for q in wanted.questions[:left]]
+                if any(got):
+                    continue
+            if closed:
+                return ""
+            await self._close(world)
+            closed = True
+        await self._close(world)
+        return "The interview ended at its limit of questions or rounds."
+
+    def _what_is_open(self, left: int) -> str:
+        parts = []
+        asked = {a.subject for a in self.talk.answered if not a.refused}
+        if never := [f"- {name}: {about}" for name, about in SUBJECTS.items() if name not in asked]:
+            parts.append("Nobody has been asked about these subjects. Ask about them first:\n" + "\n".join(never))
+        if missing := names_never_explained(self.talk.rules_told()):
+            parts.append(f"Going by their own numbering, nobody has told us what these say: {', '.join(missing)}. Ask for them by name.")
+        return "\n\n".join([*parts, f"You may ask {left} more questions. What do you ask next?"])
+
+    async def _close(self, world: WorldClient) -> None:
+        await self._ask_everyone(world, CLOSING_QUESTION, "what we did not think of")
+        heard = -1
+        while heard < (heard := sum(map(len, self.talk.rules_told().values()))):
+            told = self.talk.rules_told()
+            for name in [*names_never_explained(told), *names_after_the_last(told)]:
+                for persona_id, _ in Counter(told[name[0]].values()).most_common():
+                    if self._questions_left() > KEPT_TO_CONFIRM_DEFAULTS and int(name[1:]) not in self.talk.rules_told()[name[0]]:
+                        await self._ask(world, persona_id, f"Your rules are numbered. Is there a rule {name}, and what does it say?",
+                                        "a number nobody has explained")
+
+    async def _ask_everyone(self, world: WorldClient, question: str, why: str) -> None:
+        for persona_id in self.talk.people or {a.persona_id for a in self.talk.answered}:
+            await self._ask(world, persona_id, question, why)
+
+    async def _ask(self, world: WorldClient, persona_id: str, question: str, why: str, subject: str = "") -> bool:
+        self._stop_if_told()
+        question = question.strip()
+        if any(a.persona_id == persona_id and a.question.casefold() == question.casefold() for a in self.talk.answered):
+            return False
+        if not self._questions_left():
+            return False
+        if not 0 < len(question) <= QUESTION_CHARACTERS:
+            answer, refused = f"a question has 1 to {QUESTION_CHARACTERS} characters, and this one has {len(question)}", True
+        else:
+            answer, refused = await self._answer(world, persona_id, question)
+        answered = Answered(len(self.talk.answered) + 1, persona_id, question, why, answer, refused, subject)
+        self.run.keep_answer(answered)
+        self.talk.answered.append(answered)
+        self.run.at("discovering", "ask the client's people", f"{len(self.talk.answered)} questions asked.")
+        return not refused
+
+    async def _answer(self, world: WorldClient, persona_id: str, question: str) -> tuple[str, bool]:
+        for attempt in range(3):
+            try:
+                reply = await world.call("ask_person", persona_id=persona_id, question=question)
+                return words_of(reply), False
+            except WorldError as e:
+                if attempt == 2 or re.search(r"\b4\d\d\b", str(e)):
+                    return str(e), True
+                await asyncio.sleep(self.stage.pause_s * 2**attempt)
+        raise AssertionError("unreachable")
+
+    def _grounded(self, draft: Draft) -> list[Statement]:
+        said = self.talk.said()
+        return [grounded(s, f"M{i}", said) for i, s in enumerate(draft.statements, 1)]
+
+    async def _review(self, world: WorldClient, draft: Draft, statements: list[Statement]) -> tuple[list[Statement], str]:
+        said, last = self.talk.said(), len(self.talk.answered)
+        for s in statements:
+            if s.is_default and s.confirm_question and s.confirm_with:
+                await self._ask(world, s.confirm_with, s.confirm_question, f"our default {s.id}: {s.text}"[:200])
+        found = [f"{s.id} points at {', '.join(refs)}, which nobody said." for s, d in zip(statements, draft.statements)
+                 if (refs := unknown_refs(d, said))]
+        found += [f"{s.id} has numbers that are not in the sentences it rests on: {', '.join(s.numbers_nobody_said)}. Correct them, or say in "
+                  "`why` how they follow." for s in statements if s.numbers_nobody_said]
+        found += [f"{s.id} is our default and gives no reason." for s in statements if s.is_default and s.why == NO_REASON]
+        if left := unused(said, statements):
+            found.append("No statement uses these sentences. Add what each of them tells the app, however short it is. Leave out only greetings and "
+                         "people saying that they do not know:\n"
+                         + "\n".join(f"{w.ref} {w.words}" for w in left))
+        if answers := self.talk.script(after=last):
+            found.append(f"We asked about your defaults. Where the answer settles one, replace it with what was said:\n\n{answers}")
+        if not found:
+            return statements, ""
+        listed = "\n".join(f"{s.id}: {d.model_dump_json()}" for s, d in zip(statements, draft.statements))
+        turn = f"{CHECKER}\n\nThe draft:\n{listed}\n\nWhat the check found:\n\n" + "\n\n".join(found)
+        try:
+            corrections = await self._write(WRITER, turn, Corrections, "the corrections", least_tokens=1500, upto=last)
+        except (OutOfMoney, ModelFailed) as e:
+            return statements, f"The draft was not corrected: {e}."
+        said, by_id = self.talk.said(), {s.id: s for s in statements}
+        for i, c in enumerate(corrections.statements, len(statements) + 1):
+            statement_id = c.replaces if c.replaces in by_id else f"M{i}"
+            by_id[statement_id] = grounded(c, statement_id, said)
+        return list(by_id.values()), ""
+
+    async def _write[Shape: BaseModel](self, role: str, turn: str, shape: type[Shape], purpose: str, *, least_tokens: int,
+                                       most_tokens: int = 16_000, keep_usd: float = 0.0, upto: int | None = None,
+                                       models: list[MeteredModel] | None = None) -> Shape:
+        self._stop_if_told()
+        talk = Conversation(self.talk.client_name, self.talk.request, self.talk.people, self.talk.answered[:upto])
+        messages = [{"role": "system", "content": role}, {"role": "user", "content": f"{self.setting}\n\n{talk.script()}\n\n{turn}"}]
+        models = self.writers if models is None else models
+        while True:
+            try:
+                return await models[0].ask(messages, shape, purpose=purpose, least_tokens=least_tokens, most_tokens=most_tokens,
+                                           keep_usd=keep_usd)
+            except ModelFailed:
+                if len(models) == 1:
+                    raise
+                models.pop(0)
+
+    def _questions_left(self) -> int:
+        return QUESTIONS_PER_ORDER - len(self.talk.answered)
+
+    def _stop_if_told(self) -> None:
+        if self.stage.stop_file.exists():
+            raise Stopped("stopped by a person")
+
+
+def people_in(view: Any) -> dict[str, str]:
+    if isinstance(view, dict):
+        if isinstance(pid := view.get("persona_id"), str):
+            about = [str(view[k]) for k in ("name", "role", "title") if view.get(k)]
+            return {pid: ", ".join(about) or pid}
+        return {pid: who for value in view.values() for pid, who in people_in(value).items()}
+    if isinstance(view, list):
+        return {pid: who for value in view for pid, who in people_in(value).items()}
+    return {}
+
+
+def words_of(reply: Any) -> str:
+    if isinstance(reply, dict):
+        return str(reply["answer"]) if "answer" in reply else json.dumps(reply, ensure_ascii=False)
+    return str(reply)
+
+
+def _jsonl(rows: Iterator[dict] | list[dict]) -> str:
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)

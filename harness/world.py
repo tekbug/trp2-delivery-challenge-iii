@@ -45,14 +45,19 @@ async def entering(mcp_url: str, token: str):
         if response.status_code >= 400:
             refusals.append(response.status_code)
 
-    entered = False
+    entered, raised_inside = False, None
     try:
         async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=60,
                                       event_hooks={"response": [note_refusal]}) as http:
             async with Client(streamable_http_client(mcp_url, http_client=http)) as client:
                 entered = True
-                yield WorldClient(client, refusals)
+                try:
+                    yield WorldClient(client, refusals)
+                except Exception as e:
+                    raised_inside = e
     except Exception as e:
         if entered or not refusals:
             raise
         raise WorldError(f"The world refused to open{http_status(refusals)}") from e
+    if raised_inside:
+        raise raised_inside

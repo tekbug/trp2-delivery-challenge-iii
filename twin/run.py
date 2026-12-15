@@ -262,6 +262,7 @@ class Run:
             "help_desk_503s": self.live.unavailable,
             "questions": [{"order": a.order_id, "person": a.persona_id, "question": a.question, "answer": a.answer}
                           for a in self.world.asked],
+            "facts_heard": {k: v for k, v in score.facts_found(self.scenario, self.world.asked, []).items() if k in ("facts", "heard", "not_heard")},
             "live_calls_before_release": self.world.live_calls_before_release,
             "order_states": self.states, "problems": self.problems, "log": self.log}
         report["passed"] = score.passed(report)

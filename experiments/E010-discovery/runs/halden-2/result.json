@@ -1,0 +1,37 @@
+{
+  "client": "Halden Trail",
+  "problem": "OutOfMoney: $0.0541 is too little for the mold",
+  "seconds": 105,
+  "share_usd": 0.15,
+  "effort": "low",
+  "cost_usd": 0.075925,
+  "outcome": "failed",
+  "note": "$0.0541 is too little for the mold",
+  "questions": 52,
+  "facts": 19,
+  "heard": 18,
+  "used": 0,
+  "not_heard": [
+    "ivy: R7: an item returned without parts it was sold with gets a 15% deduction on that item."
+  ],
+  "heard_but_not_used": [
+    "rosa: At least 70% of routine tickets closed without a person, and zero policy breaches.",
+    "rosa: R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days.",
+    "tomas: R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.",
+    "tomas: R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.",
+    "tomas: R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.",
+    "tomas: Refunds go to the original payment method.",
+    "ivy: R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside.",
+    "ivy: R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective.",
+    "ivy: R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.",
+    "ivy: R4: final-sale items cannot be returned unless defective.",
+    "ivy: R8: a gift recipient gets store credit only.",
+    "ivy: R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.",
+    "ivy: R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices.",
+    "ivy: Replies are plain and short, name the clause, and sign \"Halden Trail Support\".",
+    "sam: Test mode only.",
+    "sam: Put an idempotency key on every money call. Approval decisions can arrive twice.",
+    "sam: Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice.",
+    "sam: The help desk sometimes returns 503, so retry."
+  ]
+}

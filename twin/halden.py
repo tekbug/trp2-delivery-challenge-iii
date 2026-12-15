@@ -39,7 +39,7 @@ PEOPLE = (
         (r"incomplete|missing part|without part|parts", "R7: an item returned without parts it was sold with gets a 15% deduction on that item."),
         (r"gift", "R8: a gift recipient gets store credit only."),
         (r"order number|identif|find the order|no order|email|who is asking|missing", "R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."),
-        (r"kit|bundle|set\b|part of", "R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices."),
+        (r"\bkits?\b|bundle|\b(of|as) a set\b", "R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices."),
         (r"reply|replies|tone|style|write|sign|wording", 'Replies are plain and short, name the clause, and sign "Halden Trail Support".'))),
     Person("sam", "Sam Okoro", "IT", (
         (r"test|live|production|real money", "Test mode only."),

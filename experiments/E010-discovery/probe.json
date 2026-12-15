@@ -1,0 +1,129 @@
+{
+ "run_at": "2026-12-15 10:02 EAT",
+ "rows": [
+  {
+   "model": "z-ai/glm-5.3:free",
+   "effort": "low",
+   "provider_asked": null,
+   "status": 429,
+   "seconds": 2.5,
+   "error": "{\"message\": \"Provider returned error\", \"code\": 429, \"metadata\": {\"raw\": \"z-ai/glm-5.3:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\", \"provider_name\": \"Decart\", \"is_byok\": false, \"pr"
+  },
+  {
+   "model": "z-ai/glm-5.3",
+   "effort": "low",
+   "provider_asked": {
+    "only": [
+     "z-ai"
+    ],
+    "allow_fallbacks": false
+   },
+   "status": 200,
+   "seconds": 7.1,
+   "provider": "Z.AI",
+   "prompt": 619,
+   "output": 318,
+   "thinking": 0,
+   "usd": 0.0022658,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "low",
+   "provider_asked": null,
+   "status": 200,
+   "seconds": 13.2,
+   "provider": "Google",
+   "prompt": 930,
+   "output": 790,
+   "thinking": 556,
+   "usd": 0.01464,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "minimal",
+   "provider_asked": null,
+   "status": 200,
+   "seconds": 12.8,
+   "provider": "Google",
+   "prompt": 930,
+   "output": 873,
+   "thinking": 565,
+   "usd": 0.015885,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "low",
+   "provider_asked": {
+    "only": [
+     "google-ai-studio/flex"
+    ],
+    "allow_fallbacks": false
+   },
+   "status": 200,
+   "seconds": 10.1,
+   "provider": "Google AI Studio",
+   "prompt": 930,
+   "output": 752,
+   "thinking": 519,
+   "usd": 0.007035,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "low",
+   "provider_asked": {
+    "only": [
+     "google-ai-studio/flex"
+    ],
+    "allow_fallbacks": false
+   },
+   "status": 200,
+   "seconds": 7.7,
+   "provider": "Google AI Studio",
+   "prompt": 930,
+   "output": 543,
+   "thinking": 261,
+   "usd": 0.0054675,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "low",
+   "provider_asked": {
+    "only": [
+     "google-ai-studio/flex"
+    ],
+    "allow_fallbacks": false
+   },
+   "status": 200,
+   "seconds": 8.3,
+   "provider": "Google AI Studio",
+   "prompt": 930,
+   "output": 761,
+   "thinking": 471,
+   "usd": 0.0071025,
+   "questions": 4
+  },
+  {
+   "model": "google/gemini-4-neon",
+   "effort": "low",
+   "provider_asked": {
+    "only": [
+     "google-ai-studio/flex"
+    ],
+    "allow_fallbacks": false
+   },
+   "status": 200,
+   "seconds": 8.9,
+   "provider": "Google AI Studio",
+   "prompt": 930,
+   "output": 659,
+   "thinking": 366,
+   "usd": 0.0063375,
+   "questions": 4
+  }
+ ]
+}

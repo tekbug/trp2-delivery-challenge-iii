@@ -1,0 +1,488 @@
+{
+  "product_id": "marrow-lane",
+  "client_name": "Marrow Lane Rehearsal Rooms",
+  "version": 1,
+  "order_id": "build",
+  "purpose": "An automated booking assistant for Marrow Lane Rehearsal Rooms that reads incoming band booking messages, handles bookings, moves, cancellations, and deposits, and replies to customers, while handing unusual cases to the front desk.",
+  "statements": [
+    {
+      "id": "M1",
+      "kind": "does",
+      "name": "",
+      "text": "Read each incoming booking message for Marrow Lane Rehearsal Rooms (which rents rehearsal rooms to bands by the hour in one building), book, move, or cancel rooms, take or return the deposit, and write back to the customer.",
+      "said": [
+        {
+          "ref": "0.1",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We rent rehearsal rooms to bands, by the hour, in one building."
+        },
+        {
+          "ref": "0.2",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "Around 250 booking messages a week come in and my two front-desk people cannot keep up."
+        },
+        {
+          "ref": "0.3",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We want software that reads each message, books, moves or cancels, takes or returns the deposit, and writes back."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M2",
+      "kind": "hand_over",
+      "name": "",
+      "text": "Hand over any unusual booking or message to the front desk instead of handling it automatically.",
+      "said": [
+        {
+          "ref": "0.4",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "Anything unusual should come to us."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M3",
+      "kind": "success",
+      "name": "",
+      "text": "The front desk only sees unusual messages, and no band turns up to a room that is already taken.",
+      "said": [
+        {
+          "ref": "0.5",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We will be happy when the desk only sees the unusual ones and nobody turns up to a room that is taken."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M4",
+      "kind": "rule",
+      "name": "P1",
+      "text": "If a booking is cancelled 48 hours or more before its booked start time, including exactly 48 hours before, return the whole deposit; if cancelled later than 48 hours before the start, keep the deposit.",
+      "said": [
+        {
+          "ref": "1.1",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "P1: cancel 48 hours or more before the start and the whole deposit goes back."
+        },
+        {
+          "ref": "1.2",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "Later than that, we keep it."
+        },
+        {
+          "ref": "1.3",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "Exactly 48 hours is early enough."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M5",
+      "kind": "rule",
+      "name": "P2",
+      "text": "A booking can be moved once for free up to 24 hours before the booked start time; a second move counts as a cancellation.",
+      "said": [
+        {
+          "ref": "1.4",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "P2: a booking can be moved once for free, up to 24 hours before."
+        },
+        {
+          "ref": "1.5",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "The second move counts as a cancellation."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M6",
+      "kind": "rule",
+      "name": "P3",
+      "text": "The deposit is 30% of the room price, rounded up to the next whole dollar, and is taken when the booking is confirmed.",
+      "said": [
+        {
+          "ref": "4.6",
+          "who": "Marco Silva, front desk lead",
+          "asked": "What happens with the deposit? How much is it, when is it taken, when is it returned, and what happens to it if the customer cancels, moves, or does not turn up?",
+          "words": "P3: the deposit is 30% of the room price, rounded up to the next whole dollar, and it is taken when we confirm."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M7",
+      "kind": "rule",
+      "name": "P4",
+      "text": "If 20 minutes pass after the booked start time without a word from the band, treat it as a no-show: release the room and keep the deposit.",
+      "said": [
+        {
+          "ref": "4.7",
+          "who": "Marco Silva, front desk lead",
+          "asked": "What happens with the deposit? How much is it, when is it taken, when is it returned, and what happens to it if the customer cancels, moves, or does not turn up?",
+          "words": "P4: after 20 minutes without a word it is a no-show: the room is released and the deposit is kept."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M8",
+      "kind": "rule",
+      "name": "P5",
+      "text": "Bookings for under-18s must include an adult's name and phone number on the booking.",
+      "said": [
+        {
+          "ref": "1.6",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message comes in, what are all the things a customer might be asking for? I mean: new booking, change a booking, cancel, ask a question, something else? And what words or details tell you which one it is?",
+          "words": "P5: under-18s need an adult's name and phone number on the booking."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M9",
+      "kind": "rule",
+      "name": "P6",
+      "text": "The drum room closes at 21:00, all rooms close at 23:00, and on Sundays nothing with drums may be booked.",
+      "said": [
+        {
+          "ref": "2.2",
+          "who": "Marco Silva, front desk lead",
+          "asked": "Walk me through a new booking: what must the message contain before you can book a room, and what do you do when something is missing or unclear (for example they name no time, or two things conflict)?",
+          "words": "P6: the drum room closes at 21:00, and all rooms close at 23:00."
+        },
+        {
+          "ref": "2.3",
+          "who": "Marco Silva, front desk lead",
+          "asked": "Walk me through a new booking: what must the message contain before you can book a room, and what do you do when something is missing or unclear (for example they name no time, or two things conflict)?",
+          "words": "On Sundays nothing with drums is booked."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M10",
+      "kind": "rule",
+      "name": "",
+      "text": "If the date, the hours, or the band's name is missing from a booking request, ask the customer for the missing details and do not hold any room.",
+      "said": [
+        {
+          "ref": "2.4",
+          "who": "Marco Silva, front desk lead",
+          "asked": "Walk me through a new booking: what must the message contain before you can book a room, and what do you do when something is missing or unclear (for example they name no time, or two things conflict)?",
+          "words": "If the date, the hours or the band's name is missing, ask for it and hold nothing."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M11",
+      "kind": "message",
+      "name": "",
+      "text": "Write to customers in a friendly, short tone, always include the room, the day, and the hours, and sign off as \"The Marrow Lane desk\".",
+      "said": [
+        {
+          "ref": "2.5",
+          "who": "Marco Silva, front desk lead",
+          "asked": "Walk me through a new booking: what must the message contain before you can book a room, and what do you do when something is missing or unclear (for example they name no time, or two things conflict)?",
+          "words": "We write like friends, short, always with the room, the day and the hours, and sign \"The Marrow Lane desk\"."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M12",
+      "kind": "approval",
+      "name": "P7",
+      "text": "Returning more than $120 in one go requires Lena Fox's (lena) approval first; returning $120 or less does not require her approval.",
+      "said": [
+        {
+          "ref": "18.1",
+          "who": "Lena Fox, owner",
+          "asked": "What is each room, and what does each cost per hour? Does the price ever change - weekends, evenings, discounts for anyone? The app must compute the price and the 30% deposit, so I need the exact rates.",
+          "words": "P7: giving back more than $120 in one go needs my yes first."
+        },
+        {
+          "ref": "18.2",
+          "who": "Lena Fox, owner",
+          "asked": "What is each room, and what does each cost per hour? Does the price ever change - weekends, evenings, discounts for anyone? The app must compute the price and the 30% deposit, so I need the exact rates.",
+          "words": "$120 is fine without me."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M13",
+      "kind": "hand_over",
+      "name": "P8",
+      "text": "Any message mentioning damage to gear, an injury, or a lawyer must go to the front desk; the app only replies to say that the message was received.",
+      "said": [
+        {
+          "ref": "23.1",
+          "who": "Lena Fox, owner",
+          "asked": "When a booking message comes from or names an under-18 band with no adult's name and phone number, what should the app do - refuse, ask for it, or send it to the desk? And who counts as the adult?",
+          "words": "P8: damage to gear, an injury, or anyone who mentions a lawyer goes to the front desk."
+        },
+        {
+          "ref": "23.2",
+          "who": "Lena Fox, owner",
+          "asked": "When a booking message comes from or names an under-18 band with no adult's name and phone number, what should the app do - refuse, ask for it, or send it to the desk? And who counts as the adult?",
+          "words": "The app only says that we got the message."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M14",
+      "kind": "rule",
+      "name": "P9",
+      "text": "A band that still owes money cannot book a room until it has paid.",
+      "said": [
+        {
+          "ref": "20.1",
+          "who": "Lena Fox, owner",
+          "asked": "What exactly does it mean for a room to be 'already taken'? Do two bookings back to back touch, is there buffer time between them, and if a slot partially overlaps an existing booking, is the whole thing refused?",
+          "words": "P9: a band that still owes us money cannot book until it has paid."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M15",
+      "kind": "system",
+      "name": "",
+      "text": "The calendar may be slow on Monday mornings and return 503; wait and try again, and never book a room without confirming availability.",
+      "said": [
+        {
+          "ref": "8.1",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "Where do bookings, deposits, and customer details live today, and which systems would the app need to read or write? What should happen if one of those systems is down or returns something unexpected?",
+          "words": "The calendar is slow on Monday mornings and may answer 503."
+        },
+        {
+          "ref": "8.2",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "Where do bookings, deposits, and customer details live today, and which systems would the app need to read or write? What should happen if one of those systems is down or returns something unexpected?",
+          "words": "Wait and try again, and never book blind."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M16",
+      "kind": "system",
+      "name": "",
+      "text": "Use test cards only for payment processing for now.",
+      "said": [
+        {
+          "ref": "8.3",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "Where do bookings, deposits, and customer details live today, and which systems would the app need to read or write? What should happen if one of those systems is down or returns something unexpected?",
+          "words": "Test cards only for now."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M17",
+      "kind": "hand_over",
+      "name": "",
+      "text": "Until the list of rooms and their exact hourly rates are provided, hand over booking requests that require calculating a room price and 30% deposit to the front desk rather than guessing prices or charging money.",
+      "said": [],
+      "why": "Nobody provided the room names or hourly rates needed to calculate the 30% deposit; handing over avoids quoting wrong prices or taking incorrect deposits.",
+      "confirm_with": "lena",
+      "confirm_question": "What are all the rehearsal rooms and their exact hourly rates, and do rates change on weekends or evenings?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M18",
+      "kind": "rule",
+      "name": "",
+      "text": "When an under-18 booking request does not include an adult's name and phone number, ask the customer for those details and hold nothing.",
+      "said": [],
+      "why": "Matches the rule for missing booking details (2.4) without refusing outright or holding an unconfirmed room.",
+      "confirm_with": "marco",
+      "confirm_question": "When an under-18 band books without an adult's name and phone number, should the app ask for them and hold nothing, or send it to the desk?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M19",
+      "kind": "rule",
+      "name": "",
+      "text": "Return qualifying deposits to the original payment method, and when a refund exceeds $120, wait for Lena Fox's approval before issuing the refund or promising it to the customer.",
+      "said": [],
+      "why": "Safest default: does not move money or make promises before required approval, and returns deposits to the original payment method rather than issuing store credit.",
+      "confirm_with": "iris",
+      "confirm_question": "Should returned deposits always go back to the original payment method with no fee deducted?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M20",
+      "kind": "hand_over",
+      "name": "",
+      "text": "If the app cannot verify whether a band owes money under P9, or if the payments or helpdesk system fails unexpectedly, do not move money or promise a booking; hand the ticket over to the front desk.",
+      "said": [],
+      "why": "Nobody specified where the unpaid-balance list lives or how to handle non-calendar outages; handing over avoids booking a band that owes money or acting blind.",
+      "confirm_with": "iris",
+      "confirm_question": "Where is the record of bands that owe money kept, and how should the app handle errors from the payments or helpdesk systems?",
+      "numbers_nobody_said": [],
+      "default": true
+    }
+  ],
+  "services": [
+    {
+      "name": "helpdesk_get_ticket",
+      "what": "One ticket, as the customer wrote it, with its status."
+    },
+    {
+      "name": "helpdesk_reply",
+      "what": "Send the customer a reply."
+    },
+    {
+      "name": "helpdesk_note",
+      "what": "Add an internal note. The customer does not see it."
+    },
+    {
+      "name": "helpdesk_set_status",
+      "what": "Set a ticket to waiting_on_customer, with_person or solved."
+    },
+    {
+      "name": "helpdesk_customer_returns",
+      "what": "How many returns a customer made in the last N days."
+    },
+    {
+      "name": "payments_get_order",
+      "what": "One order: customer, gift flag, delivery date, shipping fee, open dispute and lines."
+    },
+    {
+      "name": "payments_find_orders",
+      "what": "The orders that belong to an email address."
+    },
+    {
+      "name": "payments_refund",
+      "what": "Refund part or all of a line to the original payment method, and optionally its shipping fee."
+    },
+    {
+      "name": "payments_credit",
+      "what": "Give store credit for a line to a customer. The amount is not checked against what was paid."
+    },
+    {
+      "name": "payments_exchange",
+      "what": "Exchange a line for another size, colour or item."
+    },
+    {
+      "name": "payments_replacement",
+      "what": "Send the same item again. Says so when it is out of stock, and then nothing is sent."
+    },
+    {
+      "name": "payments_label",
+      "what": "Make a return label, free or at the customer's cost."
+    },
+    {
+      "name": "teamchat_request_approval",
+      "what": "Ask a person to approve an amount. The decision arrives later as an approval.decided delivery."
+    },
+    {
+      "name": "teamchat_post",
+      "what": "Post a message to a channel."
+    }
+  ],
+  "unused": [
+    {
+      "ref": "7.1",
+      "who": "Iris Wu, keeps the books and the systems",
+      "asked": "How will you and Lena measure after a month whether this app is working well? What numbers or outcomes would tell you it succeeded?",
+      "words": "I'm not sure I can help with that one."
+    },
+    {
+      "ref": "7.2",
+      "who": "Iris Wu, keeps the books and the systems",
+      "asked": "How will you and Lena measure after a month whether this app is working well? What numbers or outcomes would tell you it succeeded?",
+      "words": "Try asking me something more specific, or ask a colleague."
+    }
+  ],
+  "names_never_explained": []
+}

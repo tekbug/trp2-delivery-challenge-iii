@@ -26,6 +26,10 @@ every row at 3.
 | A person wants every agent stage stopped now (part of F12) | `touch var/STOP` stops them, and no new one starts until the file is gone | `test_stage.py` |
 | The builder reaches the internet or the key (part of F8) | Its box reaches only the model gateway, which holds the key and allows only our models | `test_stage.py`, E009 |
 | A failed stage leaves half a change | The product goes back to how it was, and the change is kept in the stage's record | `test_stage.py` |
+| The mold says something nobody said | Every statement names the sentences it rests on, and code fills in the words. Without one, it is marked as our default | `test_discovery.py` |
+| Something a person said never reaches the mold | Code lists the sentences nobody used and sends them back once. What is still left is listed in the mold | `test_discovery.py` |
+| The harness restarts in the middle of discovery | It goes on with the answers it has, and asks nothing twice | `test_discovery.py` |
+| Discovery's model is down, cut off, or writes without end | The next model takes over. Every round has a limit, and money for the mold is kept back | `test_discovery.py`, E010 |
 | A build writes something false, or a client's data, into the memory of the models | Only well-formed facts come back, and they cannot loosen a rule | `test_memory.py`, router tests R2 |
 
 ## Open
@@ -34,7 +38,7 @@ every row at 3.
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
 | F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
-| F3 | **A stage passes its own maximum while running.** Solved for agent stages (15 Dec). Open for the judge, which calls Opus directly. One call already under way can still pass the share by its own cost | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
+| F3 | **A stage passes its own maximum while running.** Solved for agent stages (15 Dec). Discovery, which calls its models directly, refuses a call it could not pay for (`MeteredModel`). Open for the judge, which can use the same. One call already under way can still pass the share by its own cost | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
 | F4 | **An agent fails but its program reports success** (E004). Handled for agent stages on 15 Dec, see above | An empty build treated as finished | 3 |
 | F5 | **None of our models is offered in Saturday's sandbox.** The router replaces a missing model only from its own list | The stage does nothing | 9: fill the roles from the service's list |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
@@ -48,13 +52,15 @@ every row at 3.
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
 | F15 | **Neon is down.** It is the only model allowed to write, so it has no backup | The build fails after four retries, and the order must be tried again | 3: the stage runner starts the stage again |
 | F16 | **A first app costs more than $0.50 to build.** One small page cost $0.12 to $0.15 (E008) | The build stops unfinished | 3: the base does the hard parts, then measure |
-
 | F17 | **The harness dies during a stage.** The box ends by itself 30 seconds after the stage's time limit (two deadlines, one in each container), but a restart starts a new stage at once, and the old containers stay until removed | Up to one stage's share spent twice | 3.4: remove left boxes when the harness starts |
+| F18 | **Discovery asks the wrong person and moves on.** The right person is never asked about that subject (E010, run halden-8) | One rule missing from the app. In that run, how replies are signed | 3.4 |
+
 ## How we think agents will fail
 
 Predictions, written before the first build, so that we can say later which were right.
 
 1. The builder gets a boundary wrong: day 30 or 31, exactly $250 or one cent more.
 2. The builder fits the solved examples instead of the rule, so a new case breaks it.
-3. Discovery stops too early. People answer only what they are asked, and the missed rule looks like a wrong decision later.
+3. Discovery stops too early. People answer only what they are asked, and the missed rule looks like a wrong decision later. **Half right
+   (E010):** it never stopped early by choice. It used its questions to go deeper into a few subjects and missed whole others.
 4. The judge writes checks for the rules that are easy to check, and leaves one without any.

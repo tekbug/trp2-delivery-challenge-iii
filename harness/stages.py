@@ -5,11 +5,12 @@ import subprocess
 import tempfile
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from .memory import NAME as MEMORY_FILE
 from .memory import ModelMemory
+from .models import Upstream
 from .orders import OrderRun, without_secrets
 from .store import StageWork
 
@@ -29,12 +30,6 @@ class AgentStage:
     thinking: str = "low"
     provider: str = "router"
     model: str = "auto"
-
-
-@dataclass(frozen=True)
-class Upstream:
-    url: str
-    key: str = field(repr=False)
 
 
 @dataclass(frozen=True)

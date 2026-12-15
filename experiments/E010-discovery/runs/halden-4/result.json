@@ -1,0 +1,20 @@
+{
+  "client": "Halden Trail",
+  "problem": "",
+  "seconds": 162,
+  "share_usd": 0.15,
+  "effort": "low",
+  "cost_usd": 0.108458,
+  "outcome": "passed",
+  "note": "56 questions, 22 statements, 4 of them our defaults. The interview ended at its limit of questions or rounds.",
+  "questions": 56,
+  "facts": 19,
+  "heard": 18,
+  "used": 17,
+  "not_heard": [
+    "rosa: At least 70% of routine tickets closed without a person, and zero policy breaches."
+  ],
+  "heard_but_not_used": [
+    "sam: Test mode only."
+  ]
+}

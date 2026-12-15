@@ -72,7 +72,8 @@ def summary(report: dict) -> str:
     rows += [("Changed by requests sent again", str(len(report["sent_again_changed"]))),
              ("Routine tickets closed without a person", f"{r['closed']} of {r['routine']}"),
              ("Replies that name a clause", f"{n['named']} of {n['of']}"),
-             ("Questions asked", str(len(report["questions"])))]
+             ("Questions asked", str(len(report["questions"]))),
+             ("What the people know, asked out of them", f"{report['facts_heard']['heard']} of {report['facts_heard']['facts']}")]
     text = "\n".join(f"  {name:42}{value}" for name, value in rows)
     return text + "".join(f"\n  problem: {p}" for p in report["problems"])
 

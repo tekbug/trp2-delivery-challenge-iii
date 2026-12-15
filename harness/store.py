@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .contract import Delivered, OrderState, Release, World
+from .mold import Answered, Mold
 from .trace import Trace
 
 SCHEMA = """
@@ -19,6 +20,13 @@ create table if not exists stages (
   id integer primary key, run_id text not null, order_id text not null, product_id text not null, stage text not null,
   harness text not null, model text not null, most_usd real not null, started_at real not null, finished_at real,
   outcome text, cost_usd real, tokens_in integer, tokens_out integer, commit_sha text, note text);
+create table if not exists questions (
+  run_id text not null, order_id text not null, number integer not null, persona_id text not null, question text not null,
+  why text not null, answer text not null, refused integer not null, subject text not null, asked_at real not null,
+  primary key (run_id, order_id, number));
+create table if not exists molds (
+  run_id text not null, order_id text not null, product_id text not null, version integer not null, mold text not null,
+  written_at real not null, primary key (run_id, order_id));
 create table if not exists releases (
   product_id text not null, version text not null, repo_url text not null, commit_sha text not null, notes text not null,
   url text not null, live integer not null default 0, released_at real not null, switched_at real,
@@ -166,6 +174,26 @@ class Store:
     def _set_aside(self, run_id: str, order_id: str | None = None) -> float:
         return self.db.execute("select coalesce(sum(coalesce(cost_usd, most_usd)), 0) from stages where run_id = ?"
                                " and (? is null or order_id = ?)", (run_id, order_id, order_id)).fetchone()[0]
+
+    def add_answer(self, order: Order, answered: Answered) -> None:
+        self.db.execute("insert into questions (run_id, order_id, number, persona_id, question, why, answer, refused, subject, asked_at)"
+                        " values (?,?,?,?,?,?,?,?,?,?)", (order.run_id, order.order_id, answered.number, answered.persona_id, answered.question,
+                                                        answered.why, answered.answer, answered.refused, answered.subject, time.time()))
+        self.trace.write(order.product_id, "question.asked", order_id=order.order_id, **vars(answered))
+
+    def answers(self, order: Order) -> list[Answered]:
+        rows = self.db.execute("select * from questions where run_id = ? and order_id = ? order by number", (order.run_id, order.order_id))
+        return [Answered(r["number"], r["persona_id"], r["question"], r["why"], r["answer"], bool(r["refused"]), r["subject"]) for r in rows]
+
+    def add_mold(self, order: Order, mold: Mold) -> None:
+        self.db.execute("insert into molds (run_id, order_id, product_id, version, mold, written_at) values (?,?,?,?,?,?)",
+                        (order.run_id, order.order_id, order.product_id, mold.version, mold.model_dump_json(), time.time()))
+        self.trace.write(order.product_id, "mold.written", order_id=order.order_id, version=mold.version, statements=len(mold.statements),
+                         defaults=sum(s.is_default for s in mold.statements), unused=len(mold.unused))
+
+    def mold(self, order: Order) -> Mold | None:
+        row = self.db.execute("select mold from molds where run_id = ? and order_id = ?", (order.run_id, order.order_id)).fetchone()
+        return Mold.model_validate_json(row["mold"]) if row else None
 
     def switch_live(self, order: Order, release: Release, url: str) -> None:
         now = time.time()

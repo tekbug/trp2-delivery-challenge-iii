@@ -6,6 +6,18 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**★ D20. Nobody tells you which rule you forgot, but the numbering does.** The client's people named R6 and R8, and never mentioned
+R7. Code now sees such a gap and asks for it by name. Then a run missed R12, the last one, which leaves no gap. So it also asks "is
+there an R12?" Neither question costs model money. (E010)
+
+**★ D19. A cheap model asks well and loses the checklist.** For a sixth of the price, GLM heard about as much of Halden as Neon
+did (16 to 18 of 19 facts, against 17 in Neon's one run). But it dug into a few subjects and never reached others. Once code kept the
+list, it heard 15 and 16 of 17 facts from our second invented client, against 13 and 11 before. *So:* the model asks, and code keeps track of what was asked. (E010)
+
+**D18. The same model is sold at half price.** Google sells Neon at $1.50 and $7.50 for work that can wait, against $3 and $15. It
+answered every call and was no slower. But our money limit still planned at full price and cut the mold off halfway. *So:* a limit
+needs the price of the exact offer, not of the model. (E010)
+
 **D17. Three planted bugs were "caught" by the wrong test.** We expected each bug in the stage runner to break the test written for it.
 The planted bugs run four at a time, and one test looked at every container on the machine, so it failed because of another run's
 containers. Once that test looked only at its own box, the right tests caught all three. *So:* when a planted bug is caught, read

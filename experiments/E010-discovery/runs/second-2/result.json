@@ -1,0 +1,23 @@
+{
+  "client": "Marrow Lane Rehearsal Rooms",
+  "problem": "",
+  "seconds": 194,
+  "share_usd": 0.15,
+  "effort": "low",
+  "cost_usd": 0.121938,
+  "outcome": "passed",
+  "note": "16 questions, 18 statements, 4 of them our defaults. The interview stopped early to leave money for the mold.",
+  "questions": 16,
+  "facts": 17,
+  "heard": 11,
+  "used": 11,
+  "not_heard": [
+    "lena: P9: a band that still owes us money cannot book until it has paid.",
+    "marco: If the date, the hours or the band's name is missing, ask for it and hold nothing.",
+    "iris: The calendar sends the same event twice now and then. Never take a deposit twice for one booking.",
+    "iris: Every evening at 18:00 a schedule.reminders event comes. Write to every band that plays the next day, once.",
+    "iris: Bands with a monthly account pay no deposit. Their bookings go on the invoice.",
+    "iris: Test cards only for now."
+  ],
+  "heard_but_not_used": []
+}

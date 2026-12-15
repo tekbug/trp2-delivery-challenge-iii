@@ -1,0 +1,513 @@
+{
+  "product_id": "marrow-lane",
+  "client_name": "Marrow Lane Rehearsal Rooms",
+  "version": 1,
+  "order_id": "build",
+  "purpose": "Handle incoming rehearsal room booking messages for Marrow Lane Rehearsal Rooms—booking, moving, and cancelling hourly room reservations, taking and returning deposits, sending reminders, and replying to bands—while routing unusual or high-risk cases to the front desk.",
+  "statements": [
+    {
+      "id": "M1",
+      "kind": "does",
+      "name": "",
+      "text": "Read incoming rehearsal room booking messages from bands, book, move, or cancel hourly room reservations in the building, take or return the deposit, and write back to the band.",
+      "said": [
+        {
+          "ref": "0.1",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We rent rehearsal rooms to bands, by the hour, in one building."
+        },
+        {
+          "ref": "0.2",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "Around 250 booking messages a week come in and my two front-desk people cannot keep up."
+        },
+        {
+          "ref": "0.3",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We want software that reads each message, books, moves or cancels, takes or returns the deposit, and writes back."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M2",
+      "kind": "hand_over",
+      "name": "",
+      "text": "Route any unusual booking message to the front desk instead of handling it automatically.",
+      "said": [
+        {
+          "ref": "0.4",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "Anything unusual should come to us."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M3",
+      "kind": "success",
+      "name": "",
+      "text": "Success is measured by handling eight in ten incoming booking messages without the front desk, with no double bookings ever so that nobody turns up to a room that is already taken.",
+      "said": [
+        {
+          "ref": "0.5",
+          "who": "Marrow Lane Rehearsal Rooms",
+          "asked": "",
+          "words": "We will be happy when the desk only sees the unusual ones and nobody turns up to a room that is taken."
+        },
+        {
+          "ref": "1.1",
+          "who": "Lena Fox, owner",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "Eight in ten messages handled without the desk, and no double bookings, ever."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M4",
+      "kind": "rule",
+      "name": "P1",
+      "text": "If a band cancels 48 hours or more before the session start (with exactly 48 hours included), refund the entire deposit. If a band cancels less than 48 hours before the session start, keep the deposit.",
+      "said": [
+        {
+          "ref": "4.1",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "P1: cancel 48 hours or more before the start and the whole deposit goes back."
+        },
+        {
+          "ref": "4.2",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "Later than that, we keep it."
+        },
+        {
+          "ref": "4.3",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "Exactly 48 hours is early enough."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M5",
+      "kind": "rule",
+      "name": "P2",
+      "text": "A booking can be moved once for free up to 24 hours before the session start. A second move counts as a cancellation and follows the cancellation rules (P1).",
+      "said": [
+        {
+          "ref": "4.4",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "P2: a booking can be moved once for free, up to 24 hours before."
+        },
+        {
+          "ref": "4.5",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "The second move counts as a cancellation."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M6",
+      "kind": "rule",
+      "name": "P3",
+      "text": "The deposit is 30% of the room price, rounded up to the next whole dollar, and is taken when the booking is confirmed.",
+      "said": [
+        {
+          "ref": "7.4",
+          "who": "Marco Silva, front desk lead",
+          "asked": "After a cancellation deadline passes, what happens to the deposit? Is there a sliding scale, a flat rule, or exceptions? And is the deadline itself inside the refund window, so a message sent exactly at the deadline still gets the deposit back?",
+          "words": "P3: the deposit is 30% of the room price, rounded up to the next whole dollar, and it is taken when we confirm."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M7",
+      "kind": "rule",
+      "name": "P4",
+      "text": "If a band is 20 minutes late without a word, it is a no-show: the room is released and the deposit is kept.",
+      "said": [
+        {
+          "ref": "4.6",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "P4: after 20 minutes without a word it is a no-show: the room is released and the deposit is kept."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M8",
+      "kind": "rule",
+      "name": "P5",
+      "text": "Bookings for under-18s must include an adult's name and phone number on the booking.",
+      "said": [
+        {
+          "ref": "4.7",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "P5: under-18s need an adult's name and phone number on the booking."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M9",
+      "kind": "rule",
+      "name": "P6",
+      "text": "The drum room closes at 21:00 and all rooms close at 23:00. No bookings involving drums are allowed on Sundays.",
+      "said": [
+        {
+          "ref": "4.8",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "P6: the drum room closes at 21:00, and all rooms close at 23:00."
+        },
+        {
+          "ref": "4.9",
+          "who": "Marco Silva, front desk lead",
+          "asked": "When a booking message arrives, what kinds of requests are there besides a new booking, a move, and a cancellation? For example changing the room, changing hours, asking about availability, or extending a session that is already underway. What decides which kind a message is?",
+          "words": "On Sundays nothing with drums is booked."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M10",
+      "kind": "approval",
+      "name": "P7",
+      "text": "Refunding more than $120 in a single transaction requires Lena's approval first via teamchat_request_approval. Refunds of $120 or less (with exactly $120 included) do not require approval.",
+      "said": [
+        {
+          "ref": "30.1",
+          "who": "Lena Fox, owner",
+          "asked": "How far ahead can a room be booked at the earliest, and how late at the latest can a band book, move, or cancel relative to the booked hour? Please say what time each limit is counted from, for example from the session start, from when the message arrives, or from when we confirm.",
+          "words": "P7: giving back more than $120 in one go needs my yes first."
+        },
+        {
+          "ref": "30.2",
+          "who": "Lena Fox, owner",
+          "asked": "How far ahead can a room be booked at the earliest, and how late at the latest can a band book, move, or cancel relative to the booked hour? Please say what time each limit is counted from, for example from the session start, from when the message arrives, or from when we confirm.",
+          "words": "$120 is fine without me."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M11",
+      "kind": "hand_over",
+      "name": "P8",
+      "text": "Any message mentioning damage to gear, an injury, or a lawyer must be handed over to the front desk. The app must only reply to confirm that we received the message.",
+      "said": [
+        {
+          "ref": "27.1",
+          "who": "Lena Fox, owner",
+          "asked": "Which messages must always reach a person no matter how normal they look — for example a complaint, a legal threat, or a band that says they were charged wrongly?",
+          "words": "P8: damage to gear, an injury, or anyone who mentions a lawyer goes to the front desk."
+        },
+        {
+          "ref": "27.2",
+          "who": "Lena Fox, owner",
+          "asked": "Which messages must always reach a person no matter how normal they look — for example a complaint, a legal threat, or a band that says they were charged wrongly?",
+          "words": "The app only says that we got the message."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M12",
+      "kind": "rule",
+      "name": "P9",
+      "text": "A band that still owes money cannot book a room until the unpaid balance has been paid.",
+      "said": [
+        {
+          "ref": "10.1",
+          "who": "Lena Fox, owner",
+          "asked": "Is there any amount or kind of decision the app must ask you about before acting, and does the band wait while you decide? How does the band get told in the meantime?",
+          "words": "P9: a band that still owes us money cannot book until it has paid."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M13",
+      "kind": "does",
+      "name": "",
+      "text": "If a booking request is missing the date, the hours, or the band's name, reply asking for the missing information and do not hold any room.",
+      "said": [
+        {
+          "ref": "13.3",
+          "who": "Marco Silva, front desk lead",
+          "asked": "P5 says under-18s need an adult's name and phone number on the booking. What must the app do when a booking is for under-18s without that, or when the age is unclear? And besides under-18s, are there other customers treated differently, like bands with past no-shows or unpaid balances?",
+          "words": "If the date, the hours or the band's name is missing, ask for it and hold nothing."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M14",
+      "kind": "message",
+      "name": "",
+      "text": "Write to bands in a friendly, short tone, always include the room, the day, and the hours, and sign every message \"The Marrow Lane desk\".",
+      "said": [
+        {
+          "ref": "17.5",
+          "who": "Marco Silva, front desk lead",
+          "asked": "What should the app do when a message is missing details needed to book — no date, no time, no band name, no room preference, or an email we cannot match to anything? Reply asking, hold, or send to the desk?",
+          "words": "We write like friends, short, always with the room, the day and the hours, and sign \"The Marrow Lane desk\"."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M15",
+      "kind": "system",
+      "name": "",
+      "text": "The calendar service is slow on Monday mornings and may return 503 errors; wait and retry when this happens, and never confirm or create a booking without verifying availability on the calendar.",
+      "said": [
+        {
+          "ref": "3.1",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "The calendar is slow on Monday mornings and may answer 503."
+        },
+        {
+          "ref": "3.2",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "Wait and try again, and never book blind."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M16",
+      "kind": "system",
+      "name": "",
+      "text": "When the schedule.reminders event arrives every evening at 18:00, send one reminder message to every band that is scheduled to play the next day.",
+      "said": [
+        {
+          "ref": "19.1",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "P4 says after 20 minutes without a word it is a no-show and the room is released. Is the app expected to watch the clock and do that itself, and what else must happen on a schedule — reminders before a session, chasing unpaid deposits, releasing rooms? Which of these does the app own?",
+          "words": "Every evening at 18:00 a schedule.reminders event comes."
+        },
+        {
+          "ref": "19.2",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "P4 says after 20 minutes without a word it is a no-show and the room is released. Is the app expected to watch the clock and do that itself, and what else must happen on a schedule — reminders before a session, chasing unpaid deposits, releasing rooms? Which of these does the app own?",
+          "words": "Write to every band that plays the next day, once."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M17",
+      "kind": "system",
+      "name": "",
+      "text": "The calendar occasionally sends duplicate events; handle duplicate events idempotently and never take a deposit twice for the same booking.",
+      "said": [
+        {
+          "ref": "49.1",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "When the same booking request or a chase email arrives twice, how should the app tell it from a new request — same wording and same day as a ticket already replied to? And when the calendar returns 503 mid-booking and a band re-sends, how do we avoid booking them twice?",
+          "words": "The calendar sends the same event twice now and then."
+        },
+        {
+          "ref": "49.2",
+          "who": "Iris Wu, keeps the books and the systems",
+          "asked": "When the same booking request or a chase email arrives twice, how should the app tell it from a new request — same wording and same day as a ticket already replied to? And when the calendar returns 503 mid-booking and a band re-sends, how do we avoid booking them twice?",
+          "words": "Never take a deposit twice for one booking."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M18",
+      "kind": "rule",
+      "name": "",
+      "text": "If an under-18 booking request is missing an adult's name or phone number, ask for the missing details and do not hold the room until they are provided.",
+      "said": [],
+      "why": "Nobody specified what to do when an under-18 booking arrives without an adult's name and phone number; asking without holding a room avoids blocking availability or confirming an invalid booking.",
+      "confirm_with": "marco",
+      "confirm_question": "When an under-18 booking arrives without an adult's name and phone number, should we ask for it without holding the room, or hand it over to the desk?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M19",
+      "kind": "message",
+      "name": "",
+      "text": "While waiting for Lena's approval on a refund over $120, do not issue the refund; reply to the band that their request is being reviewed without promising the refund, and leave the ticket open until approval is decided.",
+      "said": [],
+      "why": "Nobody specified what to tell the band while waiting for Lena to approve a refund over $120; acknowledging receipt without promising the refund avoids making an unauthorized commitment.",
+      "confirm_with": "lena",
+      "confirm_question": "While waiting for your approval on a refund over $120, what should we tell the band?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M20",
+      "kind": "system",
+      "name": "",
+      "text": "If the payments or helpdesk service fails mid-booking, do not confirm the booking or promise a room; hand the ticket over to the front desk with an internal note.",
+      "said": [],
+      "why": "Nobody specified how to handle payment or helpdesk failures mid-booking; handing over without confirming prevents double bookings and lost deposits.",
+      "confirm_with": "iris",
+      "confirm_question": "If the payments or helpdesk service fails mid-booking, should the app hand the ticket to the front desk without confirming the room?",
+      "numbers_nobody_said": [],
+      "default": true
+    }
+  ],
+  "services": [
+    {
+      "name": "helpdesk_get_ticket",
+      "what": "One ticket, as the customer wrote it, with its status."
+    },
+    {
+      "name": "helpdesk_reply",
+      "what": "Send the customer a reply."
+    },
+    {
+      "name": "helpdesk_note",
+      "what": "Add an internal note. The customer does not see it."
+    },
+    {
+      "name": "helpdesk_set_status",
+      "what": "Set a ticket to waiting_on_customer, with_person or solved."
+    },
+    {
+      "name": "helpdesk_customer_returns",
+      "what": "How many returns a customer made in the last N days."
+    },
+    {
+      "name": "payments_get_order",
+      "what": "One order: customer, gift flag, delivery date, shipping fee, open dispute and lines."
+    },
+    {
+      "name": "payments_find_orders",
+      "what": "The orders that belong to an email address."
+    },
+    {
+      "name": "payments_refund",
+      "what": "Refund part or all of a line to the original payment method, and optionally its shipping fee."
+    },
+    {
+      "name": "payments_credit",
+      "what": "Give store credit for a line to a customer. The amount is not checked against what was paid."
+    },
+    {
+      "name": "payments_exchange",
+      "what": "Exchange a line for another size, colour or item."
+    },
+    {
+      "name": "payments_replacement",
+      "what": "Send the same item again. Says so when it is out of stock, and then nothing is sent."
+    },
+    {
+      "name": "payments_label",
+      "what": "Make a return label, free or at the customer's cost."
+    },
+    {
+      "name": "teamchat_request_approval",
+      "what": "Ask a person to approve an amount. The decision arrives later as an approval.decided delivery."
+    },
+    {
+      "name": "teamchat_post",
+      "what": "Post a message to a channel."
+    }
+  ],
+  "unused": [
+    {
+      "ref": "2.1",
+      "who": "Marco Silva, front desk lead",
+      "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "words": "I'm not sure I can help with that one."
+    },
+    {
+      "ref": "2.2",
+      "who": "Marco Silva, front desk lead",
+      "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "words": "Try asking me something more specific, or ask a colleague."
+    }
+  ],
+  "names_never_explained": []
+}

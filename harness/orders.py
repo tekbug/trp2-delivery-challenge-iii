@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 
 from .contract import OrderState, Release
+from .mold import Answered, Mold
 from .store import Caps, Order, StageWork, Store, secrets_of
 
 log = logging.getLogger("harness.orders")
@@ -30,6 +31,18 @@ class OrderRun:
             raise
         finally:
             self._store.finish_stage(self.order, row, work)
+
+    def answers(self) -> list[Answered]:
+        return self._store.answers(self.order)
+
+    def keep_answer(self, answered: Answered) -> None:
+        self._store.add_answer(self.order, answered)
+
+    def mold(self) -> Mold | None:
+        return self._store.mold(self.order)
+
+    def keep_mold(self, mold: Mold) -> None:
+        self._store.add_mold(self.order, mold)
 
     def go_live(self, release: Release, url: str) -> None:
         self._store.switch_live(self.order, release, url)

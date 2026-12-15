@@ -17,7 +17,7 @@ says it wants something "that the refund desk does not cover".
 | The course asks | What we understood | Where it is |
 | --- | --- | --- |
 | A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, tested on our mock |
-| Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Not built |
+| Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built, not connected |
 | A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | Not built |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Records and cap built. No stage exists yet |
 | Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Not built |

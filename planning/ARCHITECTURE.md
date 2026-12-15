@@ -11,7 +11,7 @@ flowchart LR
     DOOR --> RUN["Order runner<br/>orders.py"]
     DOOR --> CH["Traffic channel<br/>channel.py"]
     RUN --> PIPE["Stages"]
-    PIPE --> D["Discover<br/>Neon"] --> B["Build<br/>our router:<br/>GLM reads, Neon writes"] --> J["Judge<br/>Opus writes hidden checks"] --> G["Gate<br/>code runs the checks"]
+    PIPE --> D["Discover<br/>GLM asks, Neon writes the mold"] --> B["Build<br/>our router:<br/>GLM reads, Neon writes"] --> J["Judge<br/>Opus writes hidden checks"] --> G["Gate<br/>code runs the checks"]
     G -- "what failed, never the check" --> B
     RUN --> DB[("Store and ledger<br/>store.py")]
     CH --> DB
@@ -42,6 +42,9 @@ flowchart LR
 | `trace.py` | Write down every event in order, with secrets hidden |
 | `world.py` | Talk to the client's world with one of the two tokens |
 | `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
+| `discovery.py` | Ask the client's people, in rounds, until enough is known. Then have the mold written, check it and correct it once |
+| `mold.py` | What a mold is: numbered sentences, statements with their sources, defaults, and the checks code makes |
+| `models.py` | Call a model directly, within a fixed amount of money, with a typed reply. For discovery now and the judge next |
 | `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |

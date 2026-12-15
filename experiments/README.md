@@ -14,6 +14,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E007](E007-updated-router-offline/) | Does the updated router hold when models fail or money runs out? | Yes, in all 8 cases |
 | [E008](E008-small-real-build/) | Does routing save money on a real build? | About a third on one small page, two runs each |
 | [E009](E009-stage-runner/) | Does the stage runner work with real models? | Yes: 11 of 11 hidden checks, $0.156, nothing but the gateway reachable |
+| [E010](E010-discovery/) | Can discovery find a client's rules, and write down who said each? | All twelve rules of our mock for under $0.10 in both runs of the final code. A second invented client gave 11 to 16 of 17 facts in four earlier runs |
 
 ## E001: the front door
 
@@ -242,3 +243,38 @@ effort. `run.py` wrote [result.json](E009-stage-runner/result.json), and the sta
 
 E008's routed builds at low effort cost $0.149 and $0.124, so the box adds nothing to the price. One run, so this shows that the runner
 works, not what a build costs.
+
+## E010: discovery, with real models
+
+**Question:** does `harness/discovery.py` get a client's unwritten rules out of their people, and does every rule say who said it?
+
+Twelve runs on 15 December 2026, for $1.39 with the probe. The people are our mock's: they answer a question when it contains a word
+they know. `halden` is our mock of the brief's example, 19 facts with twelve numbered rules. `second` is an invented rehearsal-room
+business, 17 facts with nine numbered rules, written before the first run. `probe.py` compares the models on one small request.
+
+| Run | What was new | Heard | In the mold | Cost |
+| --- | --- | --- | --- | --- |
+| halden-1 | Neon asks and writes, with a share of $0.30 | 17 of 19 | 17 | $0.269 |
+| halden-2 | GLM asks, Neon writes at half price | 18 of 19 | **No mold:** cut off, because the limit planned at full price | $0.076 |
+| halden-3 | Right price, shorter rounds, gaps in the numbering | 16 of 19 | 16 | $0.081 |
+| second-1 | | 13 of 17 | 13 | $0.112 |
+| halden-4 | Code keeps the list of subjects | 18 of 19 | 17 | $0.108 |
+| second-2 | | 11 of 17 | 11. GLM wrote 13,804 tokens in one reply, and the interview ended after one round | $0.122 |
+| halden-5 | Everyone is asked about success, and a limit per round | 18 of 19 | 18 | $0.090 |
+| second-3 | | 15 of 17 | 15 | $0.110 |
+| halden-6 | The same code again | 16 of 19, without R12 | 16 | $0.093 |
+| second-4 | | 16 of 17 | 16 | $0.099 |
+| halden-7 | "Is there an R12?" **The final code** | 18 of 19 | 18, all twelve rules | $0.076 |
+| halden-8 | The same code again | 17 of 19 | 17, all twelve rules | $0.090 |
+
+- **No mold misread a rule** in the two we read line by line, halden-5 and second-3.
+- **Free GLM refused every call** again.
+- **Four early finds were luck.** In halden-1, 2, 4 and 5, R12 first came out because the mock took "set the ticket to…" or "the gift
+  flag is set" for a question about sets. In halden-7 and 8 it was asked for properly: "Is there a rule R12?", and a question about
+  things sold as a bundle. The mock no longer accepts the bare word. We put every recorded question of halden-7 and 8 to the stricter
+  mock, and each answer stayed the same.
+- **What was missed** in the final runs: how replies are signed, "test mode only", and one sentence that another rule repeats.
+
+**Limits.** The mock's people answer by keyword, so real ones may tell more, or less. We wrote both clients, and we knew their rules when
+we wrote the 15 subjects. Halden was run eight times, so the code has been fitted to it. The second client was not run on the final code.
+The honest test is Friday's client.

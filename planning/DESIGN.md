@@ -22,6 +22,9 @@ actions. Code can be checked before release.
 | 6 | Versions are processes that share one product database. *Planned* | A container and a database each | The sandbox runs one container, and version 2 must finish approvals version 1 asked for | A change that alters stored data needs care |
 | 7 | Deliveries opened after a change order wait for the new version. *Planned* | The old version answers | The client's rule has already changed | If the change is not built before the shift ends |
 | 8 | The judge is Claude Opus 5.5 and never builds. GLM and Neon build. *Planned* | The same model with another prompt | The same model makes the same mistake twice. Week 1 followed the same rule: when Opus joined the router's list, Neon took over as judge | All three can misread a vague rule. Our base and mock were written with Claude too, so the judge may share blind spots with those |
+| 7b | The mold cites sentences by number, and code fills in the words. **Built** (`harness/mold.py`) | Letting the model quote | A number cannot be misquoted, and code can see which sentences nobody used | A right source with a wrong meaning. The judge reads the conversation for that |
+| 7c | Code keeps the interview's checklist: 15 subjects, two fixed questions, and gaps in the client's own numbering. **Built** (`harness/discovery.py`) | Asking the model to cover everything | GLM never reached whole subjects, though its instructions listed them (E010) | A subject that is not among our 15, if the client does not number their rules |
+| 7d | Every default carries its reason, and is asked about while questions are left. **Built** | Guessing quietly | A default is a question we forgot to ask | When nobody knows the answer |
 | 8b | The judge reads the people's own words, not only the mold. *Planned* | Checks written from the mold alone | Neon writes the mold. If it misread a rule, checks made from the mold would repeat the mistake | If the question was never asked, nobody has the answer |
 | 8c | The judge writes the checks and code runs them. *Planned* | Asking the judge "is this good?" | Pass or fail must be the same every time, and an opinion is not | Tone and wording, where an opinion is all there is |
 | 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | Saturday's sandbox may not allow Docker inside our container. Then a separate system user, with a local gateway |
@@ -43,21 +46,24 @@ each **call**. It is Week 1's router with nine changes, listed in [ROUTER.md](RO
 
 | Stage | Who | Share of the $1 | Why |
 | --- | --- | --- | --- |
-| Discovery: ask, then write the mold | Neon, no router | $0.15 | A missed rule is the most expensive mistake. Switching inside a conversation loses the reasoning |
+| Discovery: ask | GLM, no router. Neon if GLM is down | $0.15, with the mold | Asking cost a sixth as much on GLM. Code keeps the checklist it would forget (E010) |
+| Discovery: write the mold | Neon, at half price | in the same $0.15 | The builder sees only the mold, so this is where a mistake costs most. Measured: $0.08 to $0.12 for both |
 | Plan and build | **Router: GLM and Neon** | $0.50 | This is the work the router was made for |
 | Judge: write the checks, explain a failure | Opus | $0.30 | It must not be a builder |
 | Kept back | | $0.05 | |
 | Read one live message | GLM first | Not part of an order | One small call per delivery. Measured on our mock's 46 tickets, and Neon takes over if GLM misreads |
 
-The shares and the two unassigned stages (discovery, live messages) are our proposal. The first whole app replaces the guesses.
+The shares and the unassigned stage (live messages) are our proposal. The first whole app replaces the guesses.
 
 **The settings are files, not code:** [policy.yaml](../router/policy.yaml) (the rules), [prices.json](../router/prices.json),
 [models.json](../router/models.json) and [settings.json](../router/settings.json) (how Pi reaches and uses the models).
 
-**Four choices matter more than they look:**
+**Five choices matter more than they look:**
 
 - **The free model has a backup.** It refused all 31 calls on the night we tried it (E006). Paid GLM takes over at about a cent a
   build, not Neon.
+- **Neon is sold at half price for work that can wait** ("flex"). It answered every call in E010, so the mold is written there. Builds do
+  not use it yet.
 - **Paid GLM is pinned to one provider.** 50 offers of "GLM 5.3" cost from $0.07 to $2.10 for the same input, many of them shrunk to 4
   bits. Unpinned, both the price and the quality could change between calls.
 - **A build starts at low effort.** At medium, Neon's thinking was 41% and 66% of the cost of two builds, and neither finished under
@@ -79,7 +85,8 @@ order over $1. A stage that never reports its cost is counted at its maximum. Bu
 
 **Inside an agent stage** there are two limits. The router keeps each reply within the money left and stops when too little is left. The
 gateway, outside the box, refuses every call once the share is spent. One call already under way can still pass the share by its own
-cost: in the test, $0.60 was spent of $0.50. **Still missing:** a limit for the judge, which calls Opus directly.
+cost: in the test, $0.60 was spent of $0.50. Discovery calls its models
+directly, and refuses a call that could cost more than is left. **Still missing:** a limit for the judge, which can use the same code.
 
 **Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app we do not know yet. The base must do the hard parts,
 so that agents write only the client's rules.

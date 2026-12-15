@@ -14,8 +14,13 @@ class Person:
 
     def answer(self, question: str) -> str:
         words = question.lower()
-        said = [answer for topic, answer in self.knows if re.search(topic, words)]
+        said = [answer for topic, answer in self.knows if re.search(topic, words) or _named(answer, question)]
         return " ".join(said) if said else "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+
+
+def _named(answer: str, question: str) -> bool:
+    label = re.match(r"[A-Z]\d+(?=:)", answer)
+    return bool(label and re.search(rf"\b{label[0]}\b", question))
 
 
 @dataclass(frozen=True)
