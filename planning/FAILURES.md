@@ -1,6 +1,6 @@
 # Failures: what can go wrong, and what happens then
 
-Updated 15 December 2026. Handled means a test or an experiment shows it. Everything else is listed as open, with where it gets
+Updated 16 December 2026. Handled means a test or an experiment shows it. Everything else is listed as open, with where it gets
 fixed. Open items that are still open on Saturday go into `CLAIMS.md`: a gap that grading finds and we did not write down caps
 every row at 3.
 
@@ -54,31 +54,31 @@ every row at 3.
 | Builder and judge guess what the services answer (was F19) | Practice calls the client's practice copy first, and both get the real answers. A made-up field in a check is sent back | `test_practice.py`, `test_gate.py` |
 | The app uses a name in a spelling the service does not know | Practice tries it without its mark. The gate refuses the wrong spelling and tells the builder the right one | `test_practice.py`, `test_gate.py` |
 | A rule names a case, and no rule says what happens first in it | The mold follows every case to its end and names the sentence. Code asks up to three people about a case that has none | `test_discovery.py`. Not yet with real models |
+| A decision comes before the app has saved its request (was F24) | `base` holds it until that request is done, and sends it to the version that asked. If nothing is being worked on, it goes to the app at once | `test_base.py`, `test_twin.py` |
+| The practice step tries no action (was F25) | Code calls every service with what the answers so far hold, and asks for the refusals. The model comes after that, and is told once when it stops too early | `test_practice.py`: 17 of 17 services on the mock without a model. Not yet on a real run |
+| A service refuses `#sales` without naming it | It is tried again without its mark whatever the refusal says. Before, this never worked on the real service | `test_practice.py` |
+| A restart counts an unfinished stage at its full share (was F28) | Each stage notes what it has spent while it runs, with the call it is in at its highest price | `test_records.py` |
+| The correction of the rules is cut off for lack of money | $0.055 is kept for it, where it needed about $0.04 and had $0.02 | The costs in E015. Not yet with real models |
 
 ## Open
 
 | # | What goes wrong | What it would cost us | Fixed in plan step |
 | --- | --- | --- | --- |
-| F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
-| F3 | **A stage passes its own maximum while running.** Solved for agent stages (gateway + router), discovery (`MeteredModel`), and judge (`MeteredAnthropic`). One call already under way can still pass the share by its own cost | Money past the $1 cap, up to one in-flight call | Handled (monitor in 3.6) |
 | F20 | **A fix round finds no money.** A first app costs about $0.78, so one fix round fits, and no more | The order fails, because nothing goes live with a failed check (the user's decision) | Open |
 | F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |
-| F24 | **An approval comes before the app has saved its request, and is dropped** (TK-124 and TK-139, E015) | Approved refunds are never paid | Before Friday |
-| F25 | **The practice step tries no action,** so builder and examiner never see what a refund or an exchange answers. Done by hand in E015 | Guessed fields, wrong refusals | Before Friday |
-| F26 | **"Keeping the rest of the kit" is read as missing parts,** and the customer gets 15% too little (TK-109, E015) | Wrong refunds | Before Friday |
-| F27 | **The cap hides a fee that was never taken off** when part of the price was given back before (TK-119, E015) | $8 too much for each such refund | Before Friday |
-| F28 | **A restart counts an unfinished stage at its full share.** Restarts used up a whole order on paper | The order stops with money left | Before Friday |
+| F26 | **"Keeping the rest of the kit" is read as missing parts,** and the customer gets 15% too little (TK-109, E015). The builder is now told to name what looks like a fact and is not, and the examiner writes a check for it. Not yet shown with real models | Wrong refunds | Next build |
+| F27 | **The cap hides a fee that was never taken off** when part of the price was given back before (TK-119, E015). Builder and examiner have the rule now, and the mock no longer accepts the wrong amount. Not yet shown with real models | $8 too much for each such refund | Next build |
 | F23 | **The gate passes an app that is wrong where no rule speaks.** 10 of 10 checks, and 5 of 33 tickets wrong, two of them with money (E014). The instructions are corrected, and not yet shown with real models | Wrong payments | 4, next first build |
 | F21 | **GLM answers only 20 calls a minute for a new account.** The gate's readings use that up, and Neon takes over at a higher price | Slower and dearer live answers in a busy shift | 5: watch it in the first real run |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3.6 / 4 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
-| F8 | **The builder reads the checks or the practice answers.** Box isolation + `checks_dir` outside `products_dir` + disjoint models built (15 Dec). Full end-to-end proof in step 6 | The gate proves nothing | Proved in 6 |
-| F9 | **Builder and judge misread the same rule the same way.** Judge now reads raw conversation on Opus 5.5 (`test_gate.py`, E012); full planted-bug proof in step 6 | A wrong app passes the gate | Proved in 6 |
+| F8 | **The builder reads the checks or the practice answers.** Its box holds only the product, the checks lie outside, and the models differ. All three are tested, and nobody has tried to break out of the box | The gate proves nothing | 9 |
+| F9 | **Builder and examiner misread the same rule the same way.** The examiner reads the conversation itself, and still both missed two amounts in E015. No record shows yet which bugs planted in an app the checks catch | A wrong app passes the gate | Next build |
 | F10 | **A customer's message gives the app orders.** The reader frames the text, the judge writes a safety check, and it passed in both runs (E013). The mock's shift with a hidden instruction has not been played with a built app | Money moved against the rules | 4 |
 | F11 | **The change takes longer to build than the shift lasts.** Tried once with real models, and it did not go live (E014). New work waits, so nothing wrong is paid, but nothing is solved either | The points for the change, and every ticket after it | 4, next rehearsal |
 | F12 | **Nobody can stop a run halfway.** Agent stages, discovery, and examiner stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 4 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
-| F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: the contract check first, then run 1. Guessed: the chat channel's spelling, the ticket ids, the fields inside a payment answer |
+| F14 | **Our mock is wrong about Sim Hours** where the Halden run showed nothing: another client may use other services, scheduled jobs or signed webhooks | We pass at home and fail there | Friday: one contract check and the practice copy first |
 | F15 | **Neon is down.** It is the only model allowed to write, so it has no backup. `BuildPipeline` retries within remaining build budget | The build fails after retries | 3.6 |
 | F16 | **A first app costs more than its share.** Three first builds cost $0.275, $0.310 and $0.327, and whole orders $0.69 and $0.91 (E011, E013) | The build stops unfinished | 4: a change order must cost less than a first app |
 

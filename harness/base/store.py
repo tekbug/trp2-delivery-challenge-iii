@@ -48,6 +48,7 @@ create table if not exists state (
   primary key (namespace, item_key)
 );
 """
+NEWS = "(kind like '%.decided' or kind like '%.settled')"
 
 
 class ActionConflictError(Exception):
@@ -122,14 +123,27 @@ class ProductStore:
 
     def begun_by(self, key: str, value: Any) -> str | None:
         """The version that first met this item: in a request, in what a service answered, or in what was saved."""
-        said = [json.dumps(value, ensure_ascii=False)] if isinstance(value, str) else [f'"{k}":{json.dumps(value)}{end}' for k in (key, "id") for end in ",}"]
-        has = " or ".join(["instr({0}, ?) > 0"] * len(said))
+        has, said = self._says(key, value)
         found = [self.db.execute(f"select version, {at} as at from {table} where {has.format(text)} order by at limit 1", said).fetchone()
-                 for table, text, at in (("deliveries", "payload", "received_at"), ("actions", "args_json", "created_at"),
+                 for table, text, at in ((f"(select * from deliveries where not {NEWS})", "payload", "received_at"), ("actions", "args_json", "created_at"),
                                          ("actions", "coalesce(result_json, '')", "updated_at"))]
         found.append(self.db.execute("select policy_version as version, updated_at as at from state where item_key = ? and policy_version != ''"
                                      " order by at limit 1", (str(value),)).fetchone())
         return min((r for r in found if r), key=lambda r: r["at"], default={"version": None})["version"]
+
+    def may_still_come(self, key: str, value: Any) -> bool:
+        """News about an item can be here before the request that made the item has ended, or even before the app has heard of it."""
+        has, said = self._says(key, value)
+        made = self.db.execute("select d.status from actions a join deliveries d using (request_id)"
+                               f" where {has.format('coalesce(a.result_json, char(0))')} order by a.updated_at limit 1", said).fetchone()
+        if made:
+            return made["status"] is None
+        return self.begun_by(key, value) is None and self.db.execute(f"select 1 from deliveries where status is null and not {NEWS}").fetchone() is not None
+
+    @staticmethod
+    def _says(key: str, value: Any) -> tuple[str, list[str]]:
+        said = [json.dumps(value, ensure_ascii=False)] if isinstance(value, str) else [f'"{k}":{json.dumps(value)}{end}' for k in (key, "id") for end in ",}"]
+        return "(" + " or ".join(["instr({0}, ?) > 0"] * len(said)) + ")", said
 
     def finished_like(self, kind: str, payload: dict[str, Any]) -> dict[str, str] | None:
         row = self.db.execute("select status, summary from deliveries where kind = ? and payload = ? and status in ('handled', 'deferred')"

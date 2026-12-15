@@ -75,6 +75,8 @@ class RetryPolicy:
     give_up_after_s: float = 60.0
     busy_pause_s: float = 0.05
     stale_after_s: float = 30.0
+    wait_for_item_s: float = 180.0
+    item_pause_s: float = 0.1
 
 
 class WorldTools(Protocol):
@@ -288,6 +290,19 @@ class ProductRuntime:
                 return version
         return None
 
+    async def _until_known(self, request_id: str, kind: str, payload: dict[str, Any]) -> None:
+        """A person can decide on a request before the service has told the app its number. The decision then waits for the app,
+        and goes to the version that made the request."""
+        own = f"{kind.split('.')[0]}_id"
+        if not payload.get(own) or not self.store.may_still_come(own, payload[own]):
+            return
+        self.store.record_step(request_id, self.version, "delivery.early", {"kind": kind, own: payload[own]})
+        give_up_at = time.monotonic() + self.retry.wait_for_item_s
+        while self.store.may_still_come(own, payload[own]) and time.monotonic() < give_up_at:
+            await asyncio.sleep(self.retry.item_pause_s)
+        if (version := self.store.begun_by(own, payload[own])) not in (None, self.version):
+            raise TransientWorldError(f"{payload[own]} belongs to version {version}")
+
     async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> Reply:
         """What happens only once, such as a ticket being opened, has one result, whatever request_id it comes with."""
         self.store.record_delivery(request_id, kind, virtual_now, payload, self.version)
@@ -298,6 +313,8 @@ class ProductRuntime:
             if done:
                 self.store.record_step(request_id, self.version, "delivery.reused", done)
                 return Reply(done["status"], done["summary"])
+            if happens_once and not kind.endswith(".created"):
+                await self._until_known(request_id, kind, payload)
             self.store.record_step(request_id, self.version, "delivery.started", {"kind": kind, "virtual_now": virtual_now})
             ctx = DeliveryContext(runtime=self, request_id=request_id, kind=kind, virtual_now=virtual_now, payload=payload)
             try:

@@ -42,7 +42,7 @@ from twin.world import SmallWorld
 
 pytestmark = pytest.mark.anyio
 ROOT = Path(__file__).resolve().parent.parent
-FAST_RETRY = RetryPolicy(max_attempts=4, first_pause_s=0.01, longest_pause_s=0.04, give_up_after_s=5.0,
+FAST_RETRY = RetryPolicy(item_pause_s=0.01, max_attempts=4, first_pause_s=0.01, longest_pause_s=0.04, give_up_after_s=5.0,
                          busy_pause_s=0.01, stale_after_s=5.0)
 
 
@@ -324,6 +324,45 @@ async def test_version_two_finishes_pending_work_started_by_version_one_via_shar
     assert sum(1 for name, _ in world.calls if name == "ledger_pay") == 1
     store_v1.close()
     store_v2.close()
+
+
+async def test_a_decision_that_is_quicker_than_the_answer_waits_for_the_request(tmp_path):
+    store, asked, answers = ProductStore(tmp_path / "product.db"), asyncio.Event(), asyncio.Event()
+    tries = iter([True, False])
+
+    class SlowWorld:
+        async def call(self, tool, **args):
+            asked.set()
+            await answers.wait()
+            return {"approval_id": "ap_1"}
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        if ctx.kind == "ticket.created":
+            number = (await ctx.act(action_key(ctx.payload["ticket_id"], "ask"), "gate_ask", item=ctx.payload["ticket_id"]))["approval_id"]
+            if next(tries):
+                raise RuntimeError("fell over before it saved anything")
+            ctx.save_state("asked", number, "T-1")
+            return Reply("deferred", "asked")
+        known = ctx.load_state("asked", ctx.payload["approval_id"])
+        return Reply("handled", f"paid for {known.value} by rules {ctx.version}" if known else "unknown")
+
+    old, new = (ProductRuntime(handler=handler, store=store, world=SlowWorld(), version=v, retry=FAST_RETRY) for v in "12")
+    ticket, decision = ("ticket.created", NOW, {"ticket_id": "T-1"}), ("approval.decided", NOW, {"approval_id": "ap_1", "decision": "approved"})
+    making = asyncio.create_task(old.deliver("r1", *ticket))
+    await asked.wait()
+    early, to_the_wrong_version = asyncio.create_task(old.deliver("e1", *decision)), asyncio.create_task(new.deliver("e1", *decision))
+    answers.set()
+    with pytest.raises(RuntimeError, match="fell over"):
+        await making
+    await asyncio.sleep(0.05)
+    assert not early.done(), "the service has named it, and the app has not saved it yet"
+    await old.deliver("r1", *ticket)
+    assert await early == Reply("handled", "paid for T-1 by rules 1")
+    with pytest.raises(TransientWorldError, match="belongs to version 1"):
+        await to_the_wrong_version
+    assert new.begun_by(decision[0], decision[2]) == "1", "so the next try goes to the version that asked"
+    assert (await old.deliver("e2", "approval.decided", NOW, {"approval_id": "ap_77"})).summary == "unknown", "nothing is being worked on, so nothing is waited for"
+    store.close()
 
 
 async def test_who_began_an_item_goes_by_its_own_id_also_when_only_a_service_named_it(tmp_path):
