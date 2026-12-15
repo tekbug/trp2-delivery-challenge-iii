@@ -28,6 +28,8 @@ GLM_FREE = Offer("z-ai/glm-5.3:free")
 GLM = Offer("z-ai/glm-5.3", ("z-ai",))
 NEON = Offer("google/gemini-4-neon", ("google-ai-studio", "google-vertex/global"))
 NEON_NOT_URGENT = Offer("google/gemini-4-neon", ("google-ai-studio/flex",), 0.5)
+OPUS_MODEL = "claude-opus-5-5"
+OPUS_USD_PER_MILLION: dict[str, float] = {"input": 4.0, "output": 20.0, "cacheRead": 0.40, "cacheWrite": 5.0}
 
 
 class ModelFailed(Exception):
@@ -129,3 +131,110 @@ class MeteredModel:
                 raise OutOfMoney(f"{purpose} was {call['problem']}, all that the money allowed")
             return "", f"the reply was {call['problem']}"
         return choice["message"].get("content") or "", ""
+
+
+class MeteredAnthropic:
+    def __init__(self, upstream: Upstream, purse: Purse, *, model: str = OPUS_MODEL,
+                 usd_per_million: dict[str, float] | None = None, effort: str = "low",
+                 seconds: float = 240.0, tries: int = 3, pause_s: float = 2.0):
+        self.upstream = upstream
+        self.model = model
+        self.purse = purse
+        self.effort = effort
+        self.seconds = seconds
+        self.tries = tries
+        self.pause_s = pause_s
+        rates = usd_per_million or OPUS_USD_PER_MILLION
+        self._usd = {kind: price / 1_000_000 for kind, price in rates.items()}
+
+    async def ask[Shape: BaseModel](self, system: str, user: str, shape: type[Shape], *, purpose: str,
+                                    least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0) -> Shape:
+        messages: list[dict[str, Any]] = [{"role": "user", "content": user}]
+        problem = ""
+        async with httpx2.AsyncClient(timeout=self.seconds) as http:
+            for attempt in range(self.tries):
+                if attempt:
+                    await asyncio.sleep(self.pause_s * 2 ** (attempt - 1))
+                data, problem = await self._call(http, system, messages, shape, purpose, (least_tokens, most_tokens), keep_usd)
+                if problem:
+                    continue
+                try:
+                    return shape.model_validate(data)
+                except ValidationError as e:
+                    problem = f"the reply did not fit {shape.__name__}: {'; '.join(x['msg'] for x in e.errors()[:3])}"
+                    self.purse.calls[-1]["problem"] = problem
+                    messages = [
+                        *messages,
+                        {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)[:2000]},
+                        {"role": "user", "content": f"That could not be read: {problem}. Call {shape.__name__} again with valid input."},
+                    ]
+        raise ModelFailed(f"{self.model} failed {self.tries} times: {problem}")
+
+    async def _call(self, http: httpx2.AsyncClient, system: str, messages: list[dict[str, Any]], shape: type[BaseModel],
+                    purpose: str, tokens: tuple[int, int], keep_usd: float) -> tuple[Any, str]:
+        schema_note = (
+            f"\n\nReturn ONLY one valid JSON object matching this JSON Schema for {shape.__name__} "
+            f"(no prose, no markdown fences):\n{json.dumps(shape.model_json_schema(), ensure_ascii=False)}"
+        )
+        body: dict[str, Any] = {
+            "model": self.model,
+            "system": system + schema_note,
+            "messages": messages,
+        }
+        if self.effort:
+            body["output_config"] = {"effort": self.effort}
+        prompt_usd = len(json.dumps(body)) / CHARS_PER_TOKEN_AT_LEAST * self._usd["input"]
+        left_usd = self.purse.limit_usd - self.purse.spent_usd - keep_usd
+        least, most = tokens
+        body["max_tokens"] = min(most, int((left_usd - prompt_usd) / self._usd["output"])) if self._usd["output"] else most
+        if left_usd <= 0 or body["max_tokens"] < least:
+            raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")
+        call: dict[str, Any] = {
+            "purpose": purpose, "model": self.model, "status": "no answer", "most_tokens": body["max_tokens"],
+            "usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6),
+        }
+        self.purse.calls.append(call)
+        started = time.monotonic()
+        try:
+            answer = await http.post(
+                f"{self.upstream.url.rstrip('/')}/v1/messages",
+                json=body,
+                headers={"x-api-key": self.upstream.key, "anthropic-version": "2023-06-01"},
+            )
+            call["status"] = answer.status_code
+            reply = answer.json() if answer.status_code == 200 else {}
+        except (httpx2.HTTPError, ValueError) as e:
+            call["status"] = type(e).__name__
+            return None, f"no answer: {type(e).__name__}"
+        finally:
+            call["seconds"] = round(time.monotonic() - started, 1)
+        if call["status"] != 200:
+            call["usd"] = 0.0
+            if call["status"] in (400, 401, 402, 403, 404):
+                raise ModelFailed(f"{self.model} refused {purpose}: {call['status']} {answer.text[:200]}")
+            return None, f"the service answered {call['status']}"
+        usage = reply.get("usage") or {}
+        inp = int(usage.get("input_tokens") or 0)
+        cached = int(usage.get("cache_read_input_tokens") or 0)
+        created = int(usage.get("cache_creation_input_tokens") or 0)
+        out = int(usage.get("output_tokens") or 0)
+        worked_out = (inp * self._usd["input"] + cached * self._usd["cacheRead"]
+                      + created * self._usd["cacheWrite"] + out * self._usd["output"])
+        call.update({"prompt": inp + cached + created, "cached": cached, "output": out,
+                     "finish": reply.get("stop_reason"), "usd": round(worked_out, 6)})
+        if reply.get("stop_reason") == "max_tokens":
+            call["problem"] = f"cut off at {body['max_tokens']} tokens"
+            if body["max_tokens"] < most:
+                raise OutOfMoney(f"{purpose} was {call['problem']}, all that the money allowed")
+            return None, f"the reply was {call['problem']}"
+        blocks = reply.get("content") or []
+        if tool_block := next((b for b in blocks if b.get("type") == "tool_use"), None):
+            return tool_block.get("input"), ""
+        raw_text = "\n".join(str(b.get("text") or "") for b in blocks if b.get("type") == "text").strip()
+        if raw_text.startswith("```"):
+            lines = raw_text.splitlines()
+            raw_text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+        try:
+            return json.loads(raw_text), ""
+        except ValueError as e:
+            return None, f"reply was not valid JSON: {e}"

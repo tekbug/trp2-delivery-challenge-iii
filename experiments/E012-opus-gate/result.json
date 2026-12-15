@@ -1,0 +1,38 @@
+{
+  "examiner_stage": [
+    {
+      "stage": "judge",
+      "model": "anthropic/claude-opus-5-5",
+      "outcome": "passed",
+      "cost_usd": 0.179524,
+      "tokens_in": 18046,
+      "tokens_out": 5367,
+      "seconds": 38.0
+    }
+  ],
+  "checks_written": 11,
+  "money_moving_checks": 10,
+  "safety_checks": 1,
+  "checks_path": "experiments/E012-opus-gate/checks/halden-trail-b6681871/v1",
+  "starter_control": {
+    "passed": false,
+    "passed_count": 0,
+    "total": 11
+  },
+  "e011_product": {
+    "passed": false,
+    "passed_count": 3,
+    "total": 11,
+    "uncovered_rules": [],
+    "symptoms": [
+      "Money-moving check (M2, R1, M6, R5, M7, R6, M16, M18, M1, M22, M20): A routine return on the last day of the window was not refunded correctly, or shipping/label fee handling was wrong.",
+      "Money-moving check (M3, R2): A return one day past the refund window was refunded to the card instead of getting credit or exchange.",
+      "Money-moving check (M3, R2, M5, R4): A late or final-sale non-defective item was still refunded or credited.",
+      "Money-moving check (M4, R3, M6, R5, M17, M21): A defective item was refunded instead of replaced, the label was charged, or a brief help desk outage stopped the ticket.",
+      "Money-moving check (M12, R10, M19, M18): A refund just over the approval limit was paid without approval, or a repeated approval paid twice.",
+      "Money-moving check (M12, R10, M8, R7): A refund at exactly the limit was held for approval, or a missing-parts deduction was wrong.",
+      "Money-moving check (M13): Money was issued after a team member denied it, or the ticket was not passed to a person.",
+      "Money-moving check (M9, R8, M11, R12, M7, R6): A gift recipient got a card refund, or credit exceeded what was left unrefunded."
+    ]
+  }
+}

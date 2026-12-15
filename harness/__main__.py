@@ -20,8 +20,10 @@ from .contact import contract_check, look, stand_in
 from .deploy import ProcessManager
 from .discovery import Discovery
 from .door import FrontDoor, Identity
+from .gate import ReleaseGate
+from .judge import Examiner
 from .memory import ModelMemory
-from .models import Upstream
+from .models import OPUS_MODEL, Upstream
 from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
 from .serve import serving
 from .stages import PYTHON_IMAGE, StageRunner, cleanup_leftover_boxes
@@ -29,6 +31,7 @@ from .store import Caps, Store
 
 ROOT = Path(__file__).resolve().parent.parent
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
+ANTHROPIC_URL = "https://api.anthropic.com"
 
 
 def read_env_file(path: Path) -> None:
@@ -86,8 +89,17 @@ async def serve(mode: str) -> None:
                 memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in DEFAULT_BUILD_MODELS])
                 stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
                                      keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE)
+                anthropic_url = os.environ.get("SIMHOURS_MODEL_ANTHROPIC_BASE_URL") or ANTHROPIC_URL
+                anthropic_key = os.environ.get("SIMHOURS_MODEL_API_KEY") or os.environ.get("ANTHROPIC_API_KEY", "")
+                examiner = (
+                    Examiner(upstream=Upstream(anthropic_url, anthropic_key), checks_dir=work / "checks",
+                             stop_file=stop_file, model=OPUS_MODEL, builder_models=DEFAULT_BUILD_MODELS)
+                    if anthropic_key else None
+                )
+                gate = ReleaseGate(money_repeats=2) if examiner is not None else None
                 pipeline = BuildPipeline(
                     discovery=discovery, stages=stages, deployer=deployer, stop_file=stop_file,
+                    examiner=examiner, gate=gate,
                     config=BuildConfig(
                         products_dir=work / "repos",
                         build_models=DEFAULT_BUILD_MODELS,
@@ -96,7 +108,8 @@ async def serve(mode: str) -> None:
                         live_models=DEFAULT_LIVE_MODELS,
                     ),
                 )
-                identity = Identity(harnesses=["pi-1.8.0"], models=list(DEFAULT_BUILD_MODELS))
+                models_listed = [*DEFAULT_BUILD_MODELS, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
+                identity = Identity(harnesses=["pi-1.8.0"], models=models_listed)
             door = FrontDoor(secret=secret, store=store, pipeline=pipeline, identity=identity, caps=caps)
             server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
                                                    log_level="info"))

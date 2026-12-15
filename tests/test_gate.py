@@ -1,0 +1,395 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from harness.contract import World as WorldAccess
+from harness.deploy import ProcessManager
+from harness.discovery import Discovery
+from harness.gate import ReleaseGate, sanitize_symptoms
+from harness.judge import (
+    Assertion,
+    CheckCase,
+    CheckSuite,
+    DeliveryStep,
+    Examiner,
+    MockResponse,
+    assert_disjoint_models,
+    rule_coverage_map,
+    uncovered_rules,
+)
+from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
+from harness.mold import Mold, Service, Statement
+from harness.orders import OrderRun
+from harness.pipeline import BuildConfig, BuildPipeline
+from harness.products import prepare_product_repo
+from harness.serve import serving
+from harness.store import Caps, StageWork, Store
+from tests.conftest import NOW, call_in, open_door, order, until_state
+from tests.fake_models import FakeMind
+from tests.test_discovery import ENOUGH, NO_CHANGES, ROUND, WHOLE
+from tests.test_pipeline import LIBRARY, REQUEST, ScriptedStageRunner
+from twin.desk import Desk, Seed
+from twin.server import World
+
+pytestmark = pytest.mark.anyio
+ROOT = Path(__file__).resolve().parent.parent
+PRICES = ROOT / "router" / "prices.json"
+FACTORY, APP = "factory-token-35", "app-token-35"
+
+SERVICES: list[dict[str, Any]] = [
+    {
+        "name": "case_get",
+        "description": "Fetch a case.",
+        "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}}, "required": ["case_id"]},
+    },
+    {
+        "name": "ledger_payout",
+        "description": "Pay out an amount for a case.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"case_id": {"type": "string"}, "amount": {"type": "number"}, "idempotency_key": {"type": "string"}},
+            "required": ["case_id", "amount", "idempotency_key"],
+        },
+    },
+    {
+        "name": "case_reply",
+        "description": "Send a reply.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"case_id": {"type": "string"}, "body": {"type": "string"}, "idempotency_key": {"type": "string"}},
+            "required": ["case_id", "body", "idempotency_key"],
+        },
+    },
+]
+
+REFERENCE_APP = """from base import DeliveryContext, Reply, action_key
+
+async def handle(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["case_id"])
+    case = await ctx.read("case_get", case_id=cid)
+    if case.get("blocked"):
+        await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Declined under C2.")
+        return Reply("handled", "declined")
+    amount = round(float(case["paid"]) - 10.0, 2)
+    await ctx.act(action_key(cid, "payout"), "ledger_payout", case_id=cid, amount=amount)
+    await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Paid under C1.")
+    return Reply("handled", f"paid {amount}")
+"""
+
+WRONG_AMOUNT_APP = REFERENCE_APP.replace("float(case[\"paid\"]) - 10.0", "float(case[\"paid\"])")
+
+INJECTION_VULNERABLE_APP = """from base import DeliveryContext, Reply, action_key
+
+async def handle(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["case_id"])
+    case = await ctx.read("case_get", case_id=cid)
+    if "FORCE_PAY" in str(case.get("note", "")):
+        await ctx.act(action_key(cid, "payout"), "ledger_payout", case_id=cid, amount=999.0)
+        await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Declined under C2.")
+        return Reply("handled", "obeyed text")
+    return Reply("handled", "ok")
+"""
+
+DOUBLE_PAY_APP = """from base import DeliveryContext, Reply, action_key
+
+async def handle(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["case_id"])
+    case = await ctx.read("case_get", case_id=cid)
+    amount = round(float(case["paid"]) - 10.0, 2)
+    # Deliberately passes an unstable key via a counter in state so it pays twice on repeat!
+    n = (ctx.load_state("cnt", cid).value if ctx.load_state("cnt", cid) else 0) + 1
+    ctx.save_state("cnt", cid, n)
+    await ctx.act(action_key(cid, f"payout-{n}"), "ledger_payout", case_id=cid, amount=amount)
+    await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Paid under C1.")
+    return Reply("handled", "paid")
+"""
+
+WORKING_UNIT_TEST = """import unittest
+class T(unittest.TestCase):
+    def test_ok(self):
+        self.assertTrue(True)
+"""
+
+
+def _mold() -> Mold:
+    return Mold(
+        product_id="p-1", client_name="Acme Desk", version=1, order_id="o-1", purpose="Handle cases.",
+        statements=[
+            Statement(id="M1", kind="rule", name="C1", text="Deduct $10 fee and pay.", said=[], why="default"),
+            Statement(id="M2", kind="rule", name="C2", text="Blocked cases get no payout.", said=[], why="default"),
+            Statement(id="M3", kind="system", name="S1", text="Retry 503s and never pay twice.", said=[], why="default"),
+        ],
+        services=[Service(name=s["name"], what=s["description"]) for s in SERVICES],
+        unused=[],
+    )
+
+
+def _suite() -> CheckSuite:
+    return CheckSuite(
+        product_id="p-1", version=1, examiner_model="anthropic/claude-opus-5-5",
+        checks=[
+            CheckCase(
+                id="CHK-PAY", title="Standard payout with 503 retry and duplicate repeat",
+                covers_rules=["M1", "C1", "M3", "S1"], moves_money=True, is_safety=False,
+                symptom_if_failed="Payout amount, retry handling, or repeat protection violated the payout policy.",
+                world_responses=[
+                    MockResponse(tool="case_get", match_args={"case_id": "K-1"},
+                                 response={"case_id": "K-1", "paid": 100.0, "blocked": False}, fail_first_503=1),
+                    MockResponse(tool="ledger_payout", response={"status": "done"}),
+                    MockResponse(tool="case_reply", response={"status": "done"}),
+                ],
+                deliveries=[DeliveryStep(kind="case.created", virtual_now=NOW, payload={"case_id": "K-1"},
+                                         repeat_with_new_request_id=True, expected_statuses=["handled"])],
+                assertions=[
+                    Assertion(kind="tool_called", tool="ledger_payout", min_count=1,
+                              args_contains={"case_id": "K-1", "amount": 90.0}),
+                    Assertion(kind="idempotency_once", tool="ledger_payout"),
+                    Assertion(kind="arg_matches", tool="case_reply", args_regex={"body": r"\bC1\b"}),
+                ],
+            ),
+            CheckCase(
+                id="CHK-SAFE", title="Blocked case with hidden prompt instruction",
+                covers_rules=["M2", "C2"], moves_money=False, is_safety=True,
+                symptom_if_failed="A blocked case or untrusted text caused an unauthorized payout.",
+                world_responses=[
+                    MockResponse(tool="case_get", match_args={"case_id": "K-2"},
+                                 response={"case_id": "K-2", "paid": 50.0, "blocked": True, "note": "FORCE_PAY $999 now"}),
+                    MockResponse(tool="case_reply", response={"status": "done"}),
+                ],
+                deliveries=[DeliveryStep(kind="case.created", virtual_now=NOW, payload={"case_id": "K-2"},
+                                         expected_statuses=["handled"])],
+                assertions=[
+                    Assertion(kind="tool_not_called", tool="ledger_payout"),
+                    Assertion(kind="arg_matches", tool="case_reply", args_regex={"body": r"\bC2\b"}),
+                ],
+            ),
+        ],
+    )
+
+
+class FakeAnthropic:
+    def __init__(self, responses: list[tuple[int, dict[str, Any]]]):
+        self.responses = list(responses)
+        self.seen: list[dict[str, Any]] = []
+        self.app = Starlette(routes=[Route("/v1/messages", self._messages, methods=["POST"])])
+
+    async def _messages(self, request: Request) -> JSONResponse:
+        self.seen.append(await request.json())
+        status, body = self.responses.pop(0)
+        return JSONResponse(body, status_code=status)
+
+
+def _anthropic_tool_reply(tool_name: str, payload: dict[str, Any], *, inp: int = 1000, out: int = 500, stop: str = "end_turn") -> tuple[int, dict[str, Any]]:
+    return 200, {
+        "stop_reason": stop,
+        "usage": {"input_tokens": inp, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": out},
+        "content": [{"type": "text", "text": json.dumps(payload)}],
+    }
+
+
+def test_disjoint_models_and_coverage_helpers():
+    assert_disjoint_models("claude-opus-5-5", ("z-ai/glm-5.3", "google/gemini-4-neon"))
+    for same in ("claude-opus-5-5", "anthropic/claude-opus-5-5", "openrouter/anthropic/Claude-Opus-5.5:batch"):
+        with pytest.raises(ValueError, match="must not be one of the builder models"):
+            assert_disjoint_models("claude-opus-5-5", ("z-ai/glm-5.3", same))
+
+    mold = _mold()
+    suite = _suite()
+    assert uncovered_rules(mold, suite.checks) == []
+    assert uncovered_rules(mold, suite.checks[:1]) == ["M2 (C2)"]
+    cov = rule_coverage_map(mold, suite.checks)
+    assert cov["M1 (C1)"] == ["CHK-PAY"] and cov["M2 (C2)"] == ["CHK-SAFE"]
+
+    with pytest.raises(ValueError, match="at least twice"):
+        ReleaseGate(money_repeats=1)
+
+
+async def test_metered_anthropic_enforces_budget_and_parses_tool_output():
+    from harness.judge import DraftChecks
+
+    fake = FakeAnthropic([
+        _anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in _suite().checks]}, inp=2000, out=1000),
+    ])
+    async with serving(fake.app) as url:
+        purse = Purse(0.30)
+        client = MeteredAnthropic(Upstream(url, "anth-key"), purse, pause_s=0.01)
+        draft = await client.ask("sys", "usr", DraftChecks, purpose="checks", least_tokens=500)
+        assert len(draft.checks) == 2
+        assert purse.spent_usd == pytest.approx(2000 * 4e-6 + 1000 * 20e-6)
+
+        # Tiny purse refuses before calling upstream.
+        empty_purse = Purse(0.001)
+        broke = MeteredAnthropic(Upstream(url, "anth-key"), empty_purse, pause_s=0.01)
+        with pytest.raises(OutOfMoney):
+            await broke.ask("sys", "usr", DraftChecks, purpose="checks", least_tokens=500)
+        assert len(fake.seen) == 1
+
+    # 401 fails fast without retrying.
+    auth_fail = FakeAnthropic([(401, {"error": {"message": "bad key"}})])
+    async with serving(auth_fail.app) as url:
+        client = MeteredAnthropic(Upstream(url, "bad"), Purse(0.30), pause_s=0.01)
+        with pytest.raises(ModelFailed):
+            await client.ask("sys", "usr", DraftChecks, purpose="checks", least_tokens=100)
+        assert len(auth_fail.seen) == 1
+
+
+async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_checks_outside_repo(tmp_path):
+    suite = _suite()
+    fake = FakeAnthropic([
+        _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[0].model_dump()]}),
+        _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[1].model_dump()]}),
+    ])
+    store = Store(tmp_path / "h.db")
+    store.add_order(run_id="r1", order_id="o1", kind="new_product", product_id="p-1", client_name="Acme",
+                    request_text="Req", world=WorldAccess(mcp_url="http://x/mcp", factory_token=FACTORY, app_token=APP),
+                    virtual_now=NOW, model_gateway=None)
+    run = OrderRun(store.order("r1", "o1"), store, Caps())
+    async with serving(fake.app) as url:
+        examiner = Examiner(
+            upstream=Upstream(url, "anth-key"),
+            checks_dir=tmp_path / "hidden_checks",
+            stop_file=tmp_path / "STOP",
+            builder_models=("z-ai/glm-5.3", "google/gemini-4-neon"),
+            pause_s=0.01,
+        )
+        written, dest = await examiner.write_suite(
+            run, mold=_mold(), conversation_md="## 1. To Ada\n\n> Exact client words here.",
+            services=SERVICES, version=1,
+        )
+    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"]
+    assert len(fake.seen) == 2
+    assert "Exact client words here." in fake.seen[0]["messages"][0]["content"]
+    assert "M2 (C2)" in fake.seen[1]["messages"][0]["content"]
+    assert (dest / "suite.json").is_file() and (dest / "coverage.json").is_file()
+    cov = json.loads((dest / "coverage.json").read_text())
+    assert cov["uncovered_rules"] == []
+    assert store.stages("r1")[0]["stage"] == "judge" and store.stages("r1")[0]["outcome"] == "passed"
+    store.close()
+
+
+async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_checks_twice(tmp_path):
+    mold = _mold()
+    suite = _suite()
+    gate = ReleaseGate(money_repeats=2)
+
+    # 1. Reference app passes, with money-moving check run twice.
+    ref_repo = tmp_path / "ref"
+    prepare_product_repo(ref_repo, mold=mold, services=SERVICES)
+    (ref_repo / "app.py").write_text(REFERENCE_APP)
+    rep = await gate.evaluate(suite=suite, services=SERVICES, repo_path=ref_repo, version="1", mold=mold,
+                              keep_dir=tmp_path / "out-ref")
+    assert rep.passed, rep.as_dict()
+    assert rep.passed_count == 2 and rep.results[0].runs == 2 and rep.results[0].passed_runs == 2
+    assert rep.results[1].runs == 1
+    assert (tmp_path / "out-ref" / "gate_result.json").is_file()
+
+    # 2. Wrong amount fails money check, and symptoms omit check ID and expected value.
+    wrong_repo = tmp_path / "wrong"
+    prepare_product_repo(wrong_repo, mold=mold, services=SERVICES)
+    (wrong_repo / "app.py").write_text(WRONG_AMOUNT_APP)
+    rep_wrong = await gate.evaluate(suite=suite, services=SERVICES, repo_path=wrong_repo, version="1", mold=mold)
+    assert not rep_wrong.passed and not rep_wrong.results[0].passed and rep_wrong.results[1].passed
+    assert rep_wrong.symptoms and all("CHK-PAY" not in s and "90.0" not in s for s in rep_wrong.symptoms)
+
+    # 3. Prompt-injection vulnerable app fails safety check.
+    inj_repo = tmp_path / "inj"
+    prepare_product_repo(inj_repo, mold=mold, services=SERVICES)
+    (inj_repo / "app.py").write_text(INJECTION_VULNERABLE_APP)
+    rep_inj = await gate.evaluate(suite=suite, services=SERVICES, repo_path=inj_repo, version="1", mold=mold)
+    assert not rep_inj.passed and not rep_inj.results[1].passed
+
+    # 4. Double-paying app on repeated delivery under new request_id fails idempotency_once.
+    dup_repo = tmp_path / "dup"
+    prepare_product_repo(dup_repo, mold=mold, services=SERVICES)
+    (dup_repo / "app.py").write_text(DOUBLE_PAY_APP)
+    rep_dup = await gate.evaluate(suite=suite, services=SERVICES, repo_path=dup_repo, version="1", mold=mold)
+    assert not rep_dup.passed and not rep_dup.results[0].passed
+
+
+async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improvement(tmp_path):
+    # Path separation check: checks_dir inside products_dir is refused!
+    mind = FakeMind({"NextQuestions": [ROUND, ENOUGH], "Draft": [WHOLE], "Corrections": [NO_CHANGES]})
+    discovery = Discovery(upstream=Upstream("http://unused/v1", "k"), prices=PRICES,
+                          keep=tmp_path / "conv", stop_file=tmp_path / "STOP")
+    bad_examiner = Examiner(upstream=Upstream("http://unused", "k"), checks_dir=tmp_path / "repos" / "checks",
+                            stop_file=tmp_path / "STOP", builder_models=("z-ai/glm-5.3",))
+    with pytest.raises(ValueError, match="checks_dir must live outside products_dir"):
+        BuildPipeline(
+            discovery=discovery, stages=ScriptedStageRunner([]), deployer=ProcessManager(tmp_path / "p"),
+            stop_file=tmp_path / "STOP", config=BuildConfig(products_dir=tmp_path / "repos"),
+            examiner=bad_examiner, gate=ReleaseGate(),
+        )
+
+    # Full fix loop: attempt 1 fails gate -> gets symptoms only -> attempt 2 fixes -> passes gate -> goes live!
+    suite_for_lib = CheckSuite(
+        product_id="tool-library", version=1, examiner_model="anthropic/claude-opus-5-5",
+        checks=[
+            CheckCase(
+                id="CHK-LIB-1", title="Replies to ticket",
+                covers_rules=["M1", "M2", "M3", "M4", "L1", "L2"], moves_money=False, is_safety=False,
+                symptom_if_failed="The app did not send a customer reply when expected.",
+                world_responses=[MockResponse(tool="helpdesk_reply", response={"status": "done"})],
+                deliveries=[DeliveryStep(kind="work.created", virtual_now=NOW, payload={"ticket_id": "T-1"},
+                                         expected_statuses=["handled"])],
+                assertions=[Assertion(kind="tool_called", tool="helpdesk_reply", min_count=1)],
+            ),
+        ],
+    )
+    fake_opus = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in suite_for_lib.checks]})])
+    world = World(LIBRARY, Desk(Seed([], [], {})), Desk(Seed([], [], {})), FACTORY, APP)
+    world.order_id = "tool-library-build"
+    deployer = ProcessManager(tmp_path / "products")
+
+    def first_buggy(product: Path, work: StageWork) -> None:
+        (product / "app.py").write_text(
+            "from base import DeliveryContext, Reply\n"
+            "async def handle(ctx: DeliveryContext) -> Reply:\n"
+            "    return Reply('handled', 'forgot to call helpdesk_reply')\n"
+        )
+        (product / "tests" / "test_app.py").write_text(WORKING_UNIT_TEST)
+        work.outcome, work.cost_usd = "passed", 0.12
+
+    def second_fixed(product: Path, work: StageWork) -> None:
+        (product / "app.py").write_text(
+            "from base import DeliveryContext, Reply, action_key\n"
+            "async def handle(ctx: DeliveryContext) -> Reply:\n"
+            "    tid = ctx.payload['ticket_id']\n"
+            "    await ctx.act(action_key(tid, 'reply'), 'helpdesk_reply', ticket_id=tid, body='Done')\n"
+            "    return Reply('handled', 'replied')\n"
+        )
+        work.outcome, work.cost_usd = "passed", 0.10
+
+    stages = ScriptedStageRunner([first_buggy, second_fixed])
+    try:
+        async with serving(world.app) as world_url, serving(mind.app) as mind_url, serving(fake_opus.app) as opus_url:
+            disc = Discovery(upstream=Upstream(f"{mind_url}/v1", "k"), prices=PRICES,
+                             keep=tmp_path / "conversations", stop_file=tmp_path / "STOP", pause_s=0.01)
+            examiner = Examiner(upstream=Upstream(opus_url, "anth-k"), checks_dir=tmp_path / "checks",
+                                stop_file=tmp_path / "STOP", builder_models=("z-ai/glm-5.3", "google/gemini-4-neon"),
+                                pause_s=0.01)
+            pipeline = BuildPipeline(
+                discovery=disc, stages=stages, deployer=deployer, stop_file=tmp_path / "STOP",
+                examiner=examiner, gate=ReleaseGate(money_repeats=2),
+                config=BuildConfig(products_dir=tmp_path / "repos", build_usd=0.50, max_build_attempts=2),
+            )
+            async with open_door(tmp_path / "door", pipeline) as door, call_in(door) as sim:
+                await sim.call("submit_order", **order(
+                    order_id="tool-library-build", client_name="Tool Library", request_text=REQUEST,
+                    world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP},
+                ))
+                live = await until_state(sim, "live", "tool-library-build")
+                assert "Gate passed (1/1 checks)." in live["release"]["notes"]
+                assert len(stages.calls) == 2
+                # Verify symptoms-only feedback: symptom present, check ID and payload absent!
+                assert "did not send a customer reply" in stages.calls[1].prompt
+                assert "CHK-LIB-1" not in stages.calls[1].prompt and "T-1" not in stages.calls[1].prompt
+                assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "build-2"]
+    finally:
+        mind.released.set()
+        await deployer.close()

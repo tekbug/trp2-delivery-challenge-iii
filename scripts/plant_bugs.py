@@ -8,13 +8,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py", "tests/test_pipeline.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py"],
+OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py", "tests/test_pipeline.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py", "tests/test_gate.py"],
              "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py", "tests/test_pipeline.py"],
              "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"],
              "harness/base/": ["tests/test_base.py"],
              "harness/products.py": ["tests/test_pipeline.py"],
              "harness/deploy.py": ["tests/test_pipeline.py"],
-             "harness/pipeline.py": ["tests/test_pipeline.py"]}
+             "harness/pipeline.py": ["tests/test_pipeline.py", "tests/test_gate.py"],
+             "harness/judge.py": ["tests/test_gate.py"],
+             "harness/gate.py": ["tests/test_gate.py"]}
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -87,12 +89,12 @@ BUGS += [
     ("the gateway has no limit", "harness/box/gateway.mjs", "if (spent >= Number(limit)) {", "if (false) {"),
     ("the gateway allows any model", "harness/box/gateway.mjs", "if (!models.includes(body.model))", "if (false)"),
     ("the stage's cost is not recorded", "harness/stages.py", "work.cost_usd = evidence.usd", "pass"),
-    ("a model may write more than the money left", "harness/models.py", 'if left_usd <= 0 or body["max_tokens"] < least:', "if False:"),
+    ("a model may write more than the money left", "harness/models.py", 'if left_usd <= 0 or body["max_tokens"] < least:\n            raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")\n        call: dict[str, Any] = {"purpose": purpose, "model": self.offer.model,', 'if False:\n            raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")\n        call: dict[str, Any] = {"purpose": purpose, "model": self.offer.model,'),
     ("a call with no answer costs nothing", "harness/models.py", '"usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6)}', '"usd": 0.0}'),
     ("the half-price offer is planned at full price", "harness/models.py", "price * offer.share_of_list_price / 1_000_000", "price / 1_000_000"),
     ("a cut-off reply is taken as whole", "harness/models.py", 'if choice.get("finish_reason") == "length":', "if False:"),
-    ("a reply the money cut off is paid for again", "harness/models.py", 'if body["max_tokens"] < most:', "if False:"),
-    ("an unreadable reply is not tried again", "harness/models.py", "except ValidationError as e:", "except ZeroDivisionError as e:"),
+    ("a reply the money cut off is paid for again", "harness/models.py", 'if body["max_tokens"] < most:\n                raise OutOfMoney(f"{purpose} was {call[\'problem\']}, all that the money allowed")\n            return "", f"the reply was {call[\'problem\']}"', 'if False:\n                raise OutOfMoney(f"{purpose} was {call[\'problem\']}, all that the money allowed")\n            return "", f"the reply was {call[\'problem\']}"'),
+    ("an unreadable reply is not tried again", "harness/models.py", 'return shape.model_validate_json(text)\n                except ValidationError as e:', 'return shape.model_validate_json(text)\n                except ZeroDivisionError as e:'),
     ("our default passes as the client's word", "harness/mold.py", "return not self.said", "return False"),
     ("a source nobody said is hidden", "harness/mold.py", "return [ref for ref in draft.said_in if ref not in said]", "return []"),
     ("a number nobody said passes", "harness/mold.py", "sorted(numbers(draft.text) - numbers(spoken), key=float) if cited else []", "[]"),
@@ -150,6 +152,19 @@ BUGS += [
     ("3.4: build retry ignores spent budget", "harness/pipeline.py", "left_usd = round(self.config.build_usd - spent_usd, 6)", "left_usd = self.config.build_usd"),
     ("3.4: factory tools leaked into services.json", "harness/pipeline.py", 'return [t for t in tools if t["name"] not in FACTORY_ONLY]', "return tools"),
     ("F17: leftover containers not removed on startup", "harness/stages.py", 'await _docker("rm", "-f", *containers, check=False)', "pass"),
+]
+BUGS += [
+    ("3.5: examiner allowed to share builder model", "harness/judge.py", "if bare_model(builder) == judge_bare:", "if False:"),
+    ("3.5: checks_dir allowed inside products_dir", "harness/pipeline.py", "if _path_inside(examiner.checks_dir, config.products_dir):", "if False:"),
+    ("3.5: uncovered mold rules ignored", "harness/judge.py", "if covered.isdisjoint(keys):", "if False:"),
+    ("3.5: examiner skips coverage follow-up", "harness/judge.py", "if missing and not self.stop_file.exists():", "if False:"),
+    ("3.5: money check allowed to run once", "harness/gate.py", "if money_repeats < 2:", "if False:"),
+    ("3.5: money check not repeated", "harness/gate.py", "runs = self.money_repeats if case.moves_money else 1", "runs = 1"),
+    ("3.5: forbidden tool check bypassed", "harness/gate.py", 'if a.kind == "tool_not_called":\n        if effective:', 'if a.kind == "tool_not_called":\n        if False:'),
+    ("3.5: idempotency_once accepts multiple effects", "harness/gate.py", "if len(effects) != 1:", "if len(effects) == 0:"),
+    ("3.5: symptoms leak check_id to builder", "harness/gate.py", 'line = f"{tag} ({rules}): {text}"', 'line = f"{outcome.check_id}: {text}"'),
+    ("3.5: gate allows release when checks fail", "harness/gate.py", "passed = not env_error and not gaps and passed_count == len(suite.checks)", "passed = True"),
+    ("3.5: anthropic client ignores budget cap", "harness/models.py", 'if left_usd <= 0 or body["max_tokens"] < least:\n            raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")\n        call: dict[str, Any] = {\n            "purpose": purpose, "model": self.model,', 'if False:\n            raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")\n        call: dict[str, Any] = {\n            "purpose": purpose, "model": self.model,'),
 ]
 ROUTER_BUGS = [
     ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),

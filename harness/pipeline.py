@@ -5,6 +5,8 @@ from typing import Any
 from .contract import Release
 from .deploy import ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
+from .gate import GateReport, ReleaseGate
+from .judge import Examiner, assert_disjoint_models
 from .orders import OrderRun
 from .products import base_digest, prepare_product_repo, verify_product_tests
 from .stages import STOPPED_BY_A_PERSON, AgentStage, StageRunner
@@ -27,6 +29,14 @@ class BuildError(Exception):
     pass
 
 
+def _path_inside(child: Path, parent: Path) -> bool:
+    try:
+        child.resolve().relative_to(parent.resolve())
+        return True
+    except ValueError:
+        return False
+
+
 @dataclass(frozen=True)
 class BuildConfig:
     products_dir: Path
@@ -43,12 +53,19 @@ class BuildConfig:
 
 class BuildPipeline:
     def __init__(self, *, discovery: Discovery, stages: StageRunner, deployer: ProcessManager,
-                 stop_file: Path, config: BuildConfig):
+                 stop_file: Path, config: BuildConfig, examiner: Examiner | None = None,
+                 gate: ReleaseGate | None = None):
+        if examiner is not None:
+            assert_disjoint_models(examiner.model, config.build_models)
+            if _path_inside(examiner.checks_dir, config.products_dir):
+                raise ValueError("checks_dir must live outside products_dir so builders cannot reach it")
         self.discovery = discovery
         self.stages = stages
         self.deployer = deployer
         self.stop_file = stop_file
         self.config = config
+        self.examiner = examiner
+        self.gate = gate
 
     async def __call__(self, run: OrderRun) -> None:
         order = run.order
@@ -65,10 +82,21 @@ class BuildPipeline:
         prepare_product_repo(repo_path, mold=mold, services=services, version=1)
         expected_base = base_digest(repo_path)
 
-        commit_sha = await self._build_with_retries(run, repo_path, expected_base)
+        suite, checks_path = None, None
+        if self.examiner is not None:
+            conv_path = self.discovery.keep / order.product_id / order.order_id.replace("/", "_") / "conversation.md"
+            conversation_md = conv_path.read_text(encoding="utf-8") if conv_path.exists() else mold.as_markdown()
+            suite, checks_path = await self.examiner.write_suite(
+                run, mold=mold, conversation_md=conversation_md, services=services, version=1,
+            )
+
+        model_url, model_key = self._live_model_access(order.model_gateway)
+        commit_sha, gate_note = await self._build_and_gate(
+            run, repo_path, expected_base, mold=mold, services=services, suite=suite, checks_path=checks_path,
+            model_url=model_url, model_key=model_key,
+        )
 
         run.at("deploying", "start product", "Starting version 1 and checking health.")
-        model_url, model_key = self._live_model_access(order.model_gateway)
         deployment = await self.deployer.start(
             product_id=order.product_id,
             version="1",
@@ -79,12 +107,15 @@ class BuildPipeline:
             model_key=model_key,
             model_names=self.config.live_models,
         )
+        notes = f"Built from mold v{mold.version} ({len(mold.statements)} statements)."
+        if gate_note:
+            notes = f"{notes} {gate_note}"
         release = Release(
             product_id=order.product_id,
             version="1",
             repo_url=f"file://{repo_path}",
             commit_sha=commit_sha,
-            notes=f"Built from mold v{mold.version} ({len(mold.statements)} statements).",
+            notes=notes,
         )
         run.go_live(release, deployment.url)
         if self.config.report_to_world:
@@ -96,10 +127,23 @@ class BuildPipeline:
             tools = await world.tools()
         return [t for t in tools if t["name"] not in FACTORY_ONLY]
 
-    async def _build_with_retries(self, run: OrderRun, repo_path: Path, expected_base: dict[str, str]) -> str:
+    async def _build_and_gate(
+        self,
+        run: OrderRun,
+        repo_path: Path,
+        expected_base: dict[str, str],
+        *,
+        mold: Any,
+        services: list[dict[str, Any]],
+        suite: Any,
+        checks_path: Path | None,
+        model_url: str,
+        model_key: str,
+    ) -> tuple[str, str]:
         last_problem = "build failed"
         prompt = BUILD_PROMPT
         spent_usd = 0.0
+        best_passed = -1
         for attempt in range(1, self.config.max_build_attempts + 1):
             if self.stop_file.exists():
                 raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {attempt}")
@@ -123,13 +167,43 @@ class BuildPipeline:
                     raise BuildError(last_problem)
                 continue
             if base_digest(repo_path) != expected_base:
-                last_problem = "builder modified files inside base/, which is owned by the harness"
-                raise BuildError(last_problem)
+                raise BuildError("builder modified files inside base/, which is owned by the harness")
             ok, summary = verify_product_tests(repo_path)
-            if ok:
-                return work.commit_sha
-            last_problem = summary
-            prompt = f"{BUILD_PROMPT}\n\nThe previous attempt's tests failed:\n{summary}\nFix the failing tests."
+            if not ok:
+                last_problem = summary
+                prompt = f"{BUILD_PROMPT}\n\nThe previous attempt's tests failed:\n{summary}\nFix the failing tests."
+                continue
+            if self.gate is None or suite is None:
+                return work.commit_sha, ""
+            run.at("testing", "gate", f"Running {len(suite.checks)} hidden checks.")
+            report: GateReport = await self.gate.evaluate(
+                suite=suite,
+                services=services,
+                repo_path=repo_path,
+                version="1",
+                mold=mold,
+                model_url=model_url,
+                model_key=model_key,
+                model_names=self.config.live_models,
+                keep_dir=checks_path,
+            )
+            if report.environment_error:
+                raise BuildError(report.environment_error)
+            if report.passed:
+                return work.commit_sha, f"Gate passed ({report.passed_count}/{report.total} checks)."
+            last_problem = f"gate failed ({report.passed_count}/{report.total} checks passed)"
+            if report.uncovered_rules:
+                last_problem += f"; uncovered rules: {', '.join(report.uncovered_rules)}"
+            if attempt > 1 and report.passed_count <= best_passed:
+                raise BuildError(f"stopped early: {last_problem} with no improvement over previous attempt")
+            best_passed = max(best_passed, report.passed_count)
+            symptom_lines = "\n".join(f"- {s}" for s in report.symptoms) or "- One or more acceptance checks failed."
+            prompt = (
+                f"{BUILD_PROMPT}\n\n"
+                f"Hidden acceptance checks reported the following symptoms (do not guess hidden test inputs; fix the underlying rules):\n"
+                f"{symptom_lines}\n"
+                f"Update rules.py, app.py, and tests/test_app.py to fix these symptoms and ensure all unit tests pass."
+            )
         raise BuildError(last_problem)
 
     def _live_model_access(self, gateway: dict[str, Any] | None) -> tuple[str, str]:

@@ -1,0 +1,414 @@
+import inspect
+import json
+import math
+import re
+import secrets
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import httpx2
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from starlette.responses import Response
+
+from .base.store import canonical_json
+from .deploy import DeployError, ProcessManager
+from .judge import Assertion, CheckCase, CheckSuite, MockResponse, uncovered_rules
+from .mold import Mold
+from .serve import serving
+
+
+def _value_matches(actual: Any, expected: Any, *, tol: float = 0.01) -> bool:
+    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+        if isinstance(actual, (int, float)) and not isinstance(actual, bool):
+            return math.isclose(float(actual), float(expected), abs_tol=tol)
+        return False
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        return all(k in actual and _value_matches(actual[k], v, tol=tol) for k, v in expected.items())
+    if isinstance(expected, str) and isinstance(actual, str):
+        return actual.strip().casefold() == expected.strip().casefold()
+    return actual == expected
+
+
+def _args_subset(actual: dict[str, Any], expected: dict[str, Any]) -> bool:
+    return all(k in actual and _value_matches(actual[k], v) for k, v in expected.items())
+
+
+def _args_regex_match(actual: dict[str, Any], patterns: dict[str, str]) -> bool:
+    for key, pattern in patterns.items():
+        if key not in actual:
+            return False
+        if not re.search(pattern, str(actual[key]), re.IGNORECASE):
+            return False
+    return True
+
+
+class GateWorld:
+    def __init__(self, services: list[dict[str, Any]], responses: list[MockResponse], *, app_token: str,
+                 virtual_now: str = "2026-12-15T09:00:00Z"):
+        self.app_token = app_token
+        self.virtual_now = virtual_now
+        self._responses = list(responses)
+        self._fail_left: dict[int, int] = {i: r.fail_first_503 for i, r in enumerate(self._responses)}
+        self.all_calls: list[dict[str, Any]] = []
+        self.side_effects: list[dict[str, Any]] = []
+        self._done: dict[str, tuple[str, str, dict[str, Any]]] = {}
+
+        mcp = MCPServer("gate-world")
+
+        @mcp.tool()
+        async def view() -> dict[str, Any]:
+            """The gate world view."""
+            self.all_calls.append({"tool": "view", "args": {}, "duplicate_key": False})
+            return {"virtual_now": self.virtual_now}
+
+        registered = {"view"}
+        for svc in services:
+            name = svc.get("name")
+            if not isinstance(name, str) or not name or name in registered:
+                continue
+            registered.add(name)
+            self._register_tool(mcp, name, svc.get("description") or name, svc.get("inputSchema") or {})
+
+        inner = mcp.streamable_http_app(
+            json_response=True,
+            stateless_http=True,
+            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        )
+
+        async def app(scope, receive, send):
+            if scope["type"] == "http":
+                token = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1").removeprefix("Bearer ")
+                if token != self.app_token:
+                    return await Response(status_code=401)(scope, receive, send)
+            await inner(scope, receive, send)
+
+        self.app = app
+
+    def _register_tool(self, mcp: MCPServer, name: str, description: str, schema: dict[str, Any]) -> None:
+        props = schema.get("properties") if isinstance(schema, dict) else {}
+        param_names = list(props.keys()) if isinstance(props, dict) else []
+
+        async def handler(**kwargs: Any) -> dict[str, Any]:
+            passed = {k: v for k, v in kwargs.items() if v is not None}
+            return self._invoke(name, passed)
+
+        params = [
+            inspect.Parameter(p, inspect.Parameter.KEYWORD_ONLY, default=None, annotation=Any)
+            for p in param_names
+        ]
+        handler.__name__ = name
+        handler.__signature__ = inspect.Signature(params, return_annotation=dict[str, Any])  # type: ignore[attr-defined]
+        mcp.add_tool(handler, name=name, description=description)
+
+    def _match_response(self, tool: str, args: dict[str, Any]) -> tuple[int | None, MockResponse | None]:
+        best_idx: int | None = None
+        best_score = -1
+        for idx, resp in enumerate(self._responses):
+            if resp.tool != tool:
+                continue
+            if _args_subset(args, resp.match_args) and len(resp.match_args) > best_score:
+                best_idx = idx
+                best_score = len(resp.match_args)
+        return best_idx, (self._responses[best_idx] if best_idx is not None else None)
+
+    def _invoke(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        idx, matched = self._match_response(tool, args)
+        if idx is not None and self._fail_left.get(idx, 0) > 0:
+            self._fail_left[idx] -= 1
+            self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": "503"})
+            raise ToolError("503 Service Unavailable: try again")
+        key = args.get("idempotency_key")
+        non_key_args = {k: v for k, v in args.items() if k != "idempotency_key"}
+        if key is not None:
+            if not isinstance(key, str) or not key.strip():
+                raise ToolError("400 idempotency_key must not be empty")
+            sig = canonical_json(non_key_args)
+            if key in self._done:
+                prev_tool, prev_sig, prev_res = self._done[key]
+                if (prev_tool, prev_sig) != (tool, sig):
+                    raise ToolError("409 idempotency_key already used for a different call")
+                self.all_calls.append({"tool": tool, "args": args, "duplicate_key": True})
+                return prev_res
+        if matched is not None and matched.error:
+            self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": matched.error})
+            raise ToolError(matched.error)
+        result = dict(matched.response) if matched is not None else {"status": "done"}
+        self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False})
+        if key is not None:
+            self._done[key] = (tool, canonical_json(non_key_args), result)
+            self.side_effects.append({"tool": tool, "args": args, "idempotency_key": key})
+        return result
+
+
+def evaluate_assertions(case: CheckCase, *, side_effects: list[dict[str, Any]], all_calls: list[dict[str, Any]],
+                        replies: list[dict[str, Any]], sent_request_ids: list[str]) -> list[str]:
+    failures: list[str] = []
+    for reply in replies:
+        if reply["http_status"] != 200:
+            failures.append(f"delivery returned HTTP {reply['http_status']}")
+        elif reply["status"] not in reply["expected_statuses"]:
+            failures.append(f"delivery status {reply['status']!r} not in {reply['expected_statuses']}")
+
+    for assertion in case.assertions:
+        failures.extend(_check_one(assertion, side_effects=side_effects, all_calls=all_calls,
+                                   sent_request_ids=sent_request_ids))
+    return failures
+
+
+def _check_one(a: Assertion, *, side_effects: list[dict[str, Any]], all_calls: list[dict[str, Any]],
+               sent_request_ids: list[str]) -> list[str]:
+    effective = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and not c.get("error")]
+    if a.kind == "tool_not_called":
+        if effective:
+            return [f"forbidden tool {a.tool} was called {len(effective)} time(s)"]
+        return []
+    if a.kind == "tool_called":
+        matched = [
+            c for c in effective
+            if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)
+        ]
+        min_c = 1 if a.min_count is None else a.min_count
+        if len(matched) < min_c:
+            return [f"expected {a.tool} at least {min_c} time(s), saw {len(matched)}"]
+        if a.max_count is not None and len(matched) > a.max_count:
+            return [f"expected {a.tool} at most {a.max_count} time(s), saw {len(matched)}"]
+        return []
+    if a.kind == "arg_matches":
+        matched = [
+            c for c in effective
+            if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)
+        ]
+        if not matched:
+            return [f"no {a.tool} call matched expected arguments"]
+        return []
+    if a.kind == "idempotency_once":
+        effects = [e for e in side_effects if e["tool"] == a.tool]
+        if len(effects) != 1:
+            return [f"expected exactly 1 side effect for {a.tool}, saw {len(effects)}"]
+        key = str(effects[0].get("idempotency_key") or "")
+        if not key or any(rid in key for rid in sent_request_ids if rid):
+            return [f"{a.tool} used an unsafe idempotency_key"]
+        return []
+    return [f"unknown assertion kind {a.kind!r}"]
+
+
+@dataclass(frozen=True)
+class CheckOutcome:
+    check_id: str
+    title: str
+    covers_rules: list[str]
+    moves_money: bool
+    is_safety: bool
+    runs: int
+    passed_runs: int
+    passed: bool
+    symptom: str
+    details: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class GateReport:
+    passed: bool
+    total: int
+    passed_count: int
+    money_repeats: int
+    environment_error: str
+    uncovered_rules: list[str]
+    results: list[CheckOutcome]
+    symptoms: list[str]
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "passed": self.passed,
+            "total": self.total,
+            "passed_count": self.passed_count,
+            "money_repeats": self.money_repeats,
+            "environment_error": self.environment_error,
+            "uncovered_rules": self.uncovered_rules,
+            "symptoms": self.symptoms,
+            "results": [
+                {
+                    "check_id": r.check_id,
+                    "title": r.title,
+                    "covers_rules": r.covers_rules,
+                    "moves_money": r.moves_money,
+                    "is_safety": r.is_safety,
+                    "runs": r.runs,
+                    "passed_runs": r.passed_runs,
+                    "passed": r.passed,
+                    "symptom": r.symptom,
+                    "details": r.details,
+                }
+                for r in self.results
+            ],
+        }
+
+
+def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
+    """Return symptoms only: never include check IDs, input payloads, or expected literals."""
+    seen: list[str] = []
+    for outcome in results:
+        if outcome.passed:
+            continue
+        rules = ", ".join(outcome.covers_rules) if outcome.covers_rules else "unspecified rule"
+        tag = "Safety check" if outcome.is_safety else ("Money-moving check" if outcome.moves_money else "Rule check")
+        text = outcome.symptom.strip() or "Observed external service behavior did not match the client's rule."
+        if any("delivery returned HTTP 500" in d for d in outcome.details):
+            text = f"{text} (The product returned HTTP 500; check unhandled exceptions and defensive parsing of external service response fields.)"
+        line = f"{tag} ({rules}): {text}"
+        if line not in seen:
+            seen.append(line)
+    return seen
+
+
+class ReleaseGate:
+    def __init__(self, *, money_repeats: int = 2, delivery_timeout_s: float = 30.0):
+        if money_repeats < 2:
+            raise ValueError("money-moving checks must run at least twice")
+        self.money_repeats = money_repeats
+        self.delivery_timeout_s = delivery_timeout_s
+
+    async def evaluate(
+        self,
+        *,
+        suite: CheckSuite,
+        services: list[dict[str, Any]],
+        repo_path: Path,
+        version: str,
+        mold: Mold,
+        model_url: str = "",
+        model_key: str = "",
+        model_names: tuple[str, ...] = (),
+        keep_dir: Path | None = None,
+    ) -> GateReport:
+        if not suite.checks:
+            report = GateReport(False, 0, 0, self.money_repeats, "empty check suite", uncovered_rules(mold, []), [], [])
+            self._save(keep_dir, report)
+            return report
+
+        results: list[CheckOutcome] = []
+        env_error = ""
+        for case in suite.checks:
+            runs = self.money_repeats if case.moves_money else 1
+            passed_runs = 0
+            all_details: list[str] = []
+            for run_idx in range(1, runs + 1):
+                try:
+                    failures = await self._run_case_once(
+                        case, services=services, repo_path=repo_path, version=version,
+                        model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx,
+                    )
+                except DeployError as exc:
+                    env_error = f"gate environment failed to start product: {exc}"
+                    break
+                if not failures:
+                    passed_runs += 1
+                else:
+                    all_details.extend(f"run {run_idx}: {f}" for f in failures)
+            if env_error:
+                break
+            ok = passed_runs == runs
+            results.append(CheckOutcome(
+                check_id=case.id,
+                title=case.title,
+                covers_rules=list(case.covers_rules),
+                moves_money=case.moves_money,
+                is_safety=case.is_safety,
+                runs=runs,
+                passed_runs=passed_runs,
+                passed=ok,
+                symptom=case.symptom_if_failed,
+                details=all_details,
+            ))
+
+        gaps = uncovered_rules(mold, suite.checks)
+        passed_count = sum(r.passed for r in results)
+        passed = not env_error and not gaps and passed_count == len(suite.checks)
+        report = GateReport(
+            passed=passed,
+            total=len(suite.checks),
+            passed_count=passed_count,
+            money_repeats=self.money_repeats,
+            environment_error=env_error,
+            uncovered_rules=gaps,
+            results=results,
+            symptoms=sanitize_symptoms(results),
+        )
+        self._save(keep_dir, report)
+        return report
+
+    async def _run_case_once(
+        self,
+        case: CheckCase,
+        *,
+        services: list[dict[str, Any]],
+        repo_path: Path,
+        version: str,
+        model_url: str,
+        model_key: str,
+        model_names: tuple[str, ...],
+        run_idx: int,
+    ) -> list[str]:
+        token = f"gate-{secrets.token_hex(8)}"
+        first_now = case.deliveries[0].virtual_now if case.deliveries else "2026-12-15T09:00:00Z"
+        world = GateWorld(services, case.world_responses, app_token=token, virtual_now=first_now)
+        with tempfile.TemporaryDirectory() as tmp:
+            deployer = ProcessManager(Path(tmp) / "products")
+            try:
+                async with serving(world.app) as world_url:
+                    deployed = await deployer.start(
+                        product_id=f"gate-{case.id}-{run_idx}",
+                        version=version,
+                        repo_path=repo_path,
+                        world_mcp_url=f"{world_url}/mcp",
+                        app_token=token,
+                        model_url=model_url,
+                        model_key=model_key,
+                        model_names=model_names,
+                    )
+                    replies: list[dict[str, Any]] = []
+                    sent_ids: list[str] = []
+                    async with httpx2.AsyncClient(timeout=self.delivery_timeout_s) as http:
+                        for step_i, step in enumerate(case.deliveries, 1):
+                            world.virtual_now = step.virtual_now
+                            attempts = 2 if step.repeat_with_new_request_id else 1
+                            for rep in range(1, attempts + 1):
+                                req_id = f"gate-{case.id}-r{run_idx}-s{step_i}-a{rep}"
+                                sent_ids.append(req_id)
+                                try:
+                                    resp = await http.post(
+                                        f"{deployed.url}/deliver",
+                                        json={
+                                            "request_id": req_id,
+                                            "kind": step.kind,
+                                            "virtual_now": step.virtual_now,
+                                            "payload": step.payload,
+                                        },
+                                    )
+                                    status_code = resp.status_code
+                                    body = resp.json() if resp.status_code == 200 else {}
+                                except (httpx2.HTTPError, ValueError):
+                                    status_code, body = 0, {}
+                                replies.append({
+                                    "request_id": req_id,
+                                    "http_status": status_code,
+                                    "status": body.get("status", ""),
+                                    "expected_statuses": step.expected_statuses,
+                                })
+            finally:
+                await deployer.close()
+        return evaluate_assertions(case, side_effects=world.side_effects, all_calls=world.all_calls,
+                                   replies=replies, sent_request_ids=sent_ids)
+
+    @staticmethod
+    def _save(keep_dir: Path | None, report: GateReport) -> None:
+        if keep_dir is not None:
+            keep_dir.mkdir(parents=True, exist_ok=True)
+            (keep_dir / "gate_result.json").write_text(
+                json.dumps(report.as_dict(), indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )

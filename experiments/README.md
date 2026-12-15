@@ -16,6 +16,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E009](E009-stage-runner/) | Does the stage runner work with real models? | Yes: 11 of 11 hidden checks, $0.156, nothing but the gateway reachable |
 | [E010](E010-discovery/) | Can discovery find a client's rules, and write down who said each? | All twelve rules of our mock for under $0.10 in both runs of the final code. A second invented client gave 11 to 16 of 17 facts in four earlier runs |
 | [E011](E011-first-full-build/) | Can the wired pipeline discover, build from base + mold, start, and serve live deliveries under $1? | Yes, on half-price flex Neon: $0.365 total ($0.090 discovery + $0.275 build), 10/10 answered, 3/10 right, 0 unsafe money. 7 crashed on an unverified tool output field name (`delivered_at` vs `delivered_on`) |
+| [E012](E012-opus-gate/) | Can Claude Opus 5.5 write hidden holdout checks covering every rule under $0.30, and does the gate block broken apps? | Yes: $0.180 (38 s, `effort: low`), 11 checks (10 money-moving run twice, 1 safety), 0 uncovered rules. Starter control 0/11; E011's buggy app 3/11 (blocked before release) |
 
 ## E001: the front door
 
@@ -296,3 +297,19 @@ Two runs on 15 December 2026 against `twin.halden.TEN_EXAMPLES` (E1–E10), for 
 - **Why 7 of 10 live tickets returned HTTP 500 in Run 2:** `services.json` from MCP `list_tools()` describes tool inputs (`inputSchema`), not outputs. The builder guessed `order["delivered_at"]` and `order.get("gift")` where the real service returns `delivered_on` and `is_gift`. Its own unit tests passed because its `FakeWorld` used the same guesses. The 3 tickets that never reached line 132 (`T-E6`, `T-E8`, `T-E10`) all solved cleanly with zero unsafe money.
 - **One more cost leak spotted:** in Run 2 call 5, paid GLM wrote 18,370 tokens ($0.086, 216 s) attempting its first file edit before R9 refused it.
 - **Next (Step 3.5):** running the examiner's hidden checks against the real practice copy of the services (with `practice_reset`) will catch output-schema mismatches immediately before release.
+
+## E012: Claude Opus 5.5 examiner and release gate (`harness/judge.py`, `harness/gate.py`)
+
+**Question:** can Claude Opus 5.5 read the client's raw conversation + mold + `services.json`, write hidden holdout checks covering every rule under its $0.30 share, and block broken builds?
+
+Run on 15 December 2026 against E011's saved Halden Trail conversation, mold, and services ([result.json](E012-opus-gate/result.json)). Hidden checks stay in `checks/` (gitignored, outside the product repo and builder box).
+
+| What was tested | Result |
+| --- | --- |
+| Attempt 1: Anthropic `tool_choice: {"type": "tool"}` | Refused with 400 (`"tool_choice: type tool and any are not supported for this model"`) because Opus 5.5 has extended thinking on |
+| Attempt 2: JSON schema in prompt, default thinking effort | Cut off at 7,570–7,587 tokens (`OutOfMoney` cap worked; ~$0.224 each) |
+| **Attempt 3: `output_config: {"effort": "low"}` + concise check prompt** | **Succeeded in 38.0 s for $0.180** (18,046 in, 5,367 out): **11 checks** (10 money-moving run twice, 1 safety), **0 of 20 mold rules uncovered** |
+| Control A: untouched starter app | **0 of 11 passed** (`passed: false`) — confirms checks are not vacuous |
+| Control B: E011's real generated app (before fix loop) | **3 of 11 passed** (`passed: false`, blocked!) — Opus independently wrote `delivered_on` and caught E011's `KeyError: 'delivered_at'` across all 8 affected checks, returning symptoms only (no check IDs or expected amounts) |
+
+**Combined real-model cost across all three stages:** $0.090 discovery + $0.275 flex-Neon build + $0.180 Opus judge = **$0.545 of the $1.00 order budget**, leaving $0.455 for a symptoms-driven fix round.

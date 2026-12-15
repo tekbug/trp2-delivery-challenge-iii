@@ -38,6 +38,9 @@ every row at 3.
 | The harness dies during a stage leaving stopped `vdh-` containers or networks behind (was F17) | `cleanup_leftover_boxes()` removes leftover `vdh-*` containers and networks on harness startup | `test_pipeline.py` |
 | Discovery asks only one person about a subject who does not know (was F18) | `_what_is_open` flags subjects asked of only one person in multi-person clients; E011 caught Ivy's signature rule on the first run | `test_pipeline.py`, E011 |
 | A builder modifies harness-owned `base/` or leaves zero/skipped tests passing | `BuildPipeline` checks SHA-256 of `base/` after every stage and requires positive evidence of passing `unittest` runs (no skipped-only passes) | `test_pipeline.py` |
+| The judge shares a model with the builders, or hidden checks are placed inside the product repo (was F8) | `assert_disjoint_models` refuses overlapping models; `BuildPipeline` refuses `checks_dir` inside `products_dir`; Docker mounts only `product_repo`, never `checks/` | `test_gate.py`, `test_stage.py` |
+| The judge passes its budget cap (was F3 for judge) | `MeteredAnthropic` uses `Purse` and `OrderRun.stage("judge", most_usd=0.30)`, refusing calls that exceed remaining money | `test_gate.py`, E012 |
+| A broken app, prompt-injection bug, or double-paying app reaches release (was F9, F10) | Opus 5.5 writes checks from the raw conversation + mold (all rules covered); `ReleaseGate` runs money-moving checks twice (`money_repeats >= 2`) against `GateWorld`, checks `tool_not_called` / `idempotency_once`, and returns symptoms only (no check IDs/payloads) | `test_gate.py`, E012 |
 
 ## Open
 
@@ -45,21 +48,19 @@ every row at 3.
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
 | F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
-| F3 | **A stage passes its own maximum while running.** Solved for agent stages (15 Dec). Discovery, which calls its models directly, refuses a call it could not pay for (`MeteredModel`). Open for the judge, which can use the same. One call already under way can still pass the share by its own cost | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
-| F4 | **An agent fails but its program reports success** (E004). Handled for agent stages on 15 Dec, see above | An empty build treated as finished | 3 |
-| F5 | **None of our models is offered in Saturday's sandbox.** The router replaces a missing model only from its own list | The stage does nothing | 9: fill the roles from the service's list |
-| F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
+| F3 | **A stage passes its own maximum while running.** Solved for agent stages (gateway + router), discovery (`MeteredModel`), and judge (`MeteredAnthropic`). One call already under way can still pass the share by its own cost | Money past the $1 cap, up to one in-flight call | Handled (monitor in 3.6) |
+| F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3.6 / 4 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
-| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1. The builder's box now reaches only the model gateway (15 Dec). Open: the checks must also live outside the box | 3, then proved in 6 |
-| F9 | **Builder and judge misread the same rule the same way** | A wrong app passes the gate | 3: the judge reads the conversation, not only the mold. Proved in 6 |
-| F10 | **A customer's message gives the app orders** | Money moved against the rules | 3, with a check for it |
+| F8 | **The builder reads the checks or the practice answers.** Box isolation + `checks_dir` outside `products_dir` + disjoint models built (15 Dec). Full end-to-end proof in step 6 | The gate proves nothing | Proved in 6 |
+| F9 | **Builder and judge misread the same rule the same way.** Judge now reads raw conversation on Opus 5.5 (`test_gate.py`, E012); full planted-bug proof in step 6 | A wrong app passes the gate | Proved in 6 |
+| F10 | **A customer's message gives the app orders.** Reader framing + Opus safety check (`tool_not_called`) built (`test_base.py`, `test_gate.py`, E012); full shift check in 3.6 | Money moved against the rules | 3.6 |
 | F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
-| F12 | **Nobody can stop a run halfway.** Agent stages stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 3 |
+| F12 | **Nobody can stop a run halfway.** Agent stages, discovery, and examiner stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 4 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
-| F15 | **Neon is down.** It is the only model allowed to write, so it has no backup | The build fails after four retries, and the order must be tried again | 3: the stage runner starts the stage again |
-| F16 | **A first app costs more than $0.50 to build.** Standard Neon hit $0.466 one call early; half-price flex Neon finished a full first app for **$0.275** ($0.365 with discovery, E011). Watch GLM writing huge refused first edits ($0.086) and multi-round fix costs | The build stops unfinished | 3.5: measure with judge + fix loop |
-| F19 | **Builder guesses wrong output field names from MCP `inputSchema` (D21).** MCP `list_tools()` describes inputs, not response keys; in E011 the builder guessed `delivered_at` instead of `delivered_on`, passing its own `FakeWorld` tests while 7/10 live deliveries returned HTTP 500 | Live crashes despite green unit tests | 3.5: gate runs against the real practice services (with `practice_reset`) |
+| F15 | **Neon is down.** It is the only model allowed to write, so it has no backup. `BuildPipeline` retries within remaining build budget | The build fails after retries | 3.6 |
+| F16 | **A first app costs more than $0.50 to build.** Half-price flex Neon finished a full first app for **$0.275** ($0.545 combined with discovery $0.090 + Opus judge $0.180, E011+E012). Watch GLM writing huge refused first edits ($0.086) and multi-round fix costs | The build stops unfinished | 3.6: measure full shift with fix loop |
+| F19 | **Builder and judge can still guess different output field names from MCP `inputSchema` (D21).** `BUILD_GUIDE.md` now instructs defensive field alias reading; in E012 Opus wrote `delivered_on` + `gift` while `twin/desk.py` uses `delivered_on` + `is_gift` | Live mismatch despite passing mock gate | 3.6: verify on `TEN_EXAMPLES` / `SHIFT` and add practice-world smoke probe if needed |
 
 ## How we think agents will fail
 
