@@ -33,6 +33,13 @@ async def test_a_right_desk_solves_the_ten_examples(tmp_path):
     assert report["passed"], report["problems"]
 
 
+async def test_the_shift_does_not_end_while_a_slow_call_is_under_way():
+    run = Run(TEN_EXAMPLES, None, quiet_s=0.05, settle_s=10, slow=0.3)
+    call = asyncio.create_task(run._take_time())
+    await run._settle()
+    assert call.done()
+
+
 async def test_a_right_desk_passes_the_whole_shift(tmp_path):
     report = await play(tmp_path, SHIFT)
     assert report["tickets"]["wrong"] == {}

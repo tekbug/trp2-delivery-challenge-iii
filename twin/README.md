@@ -37,7 +37,7 @@ git diff twin/real.json && .venv/bin/python -m pytest tests/test_twin.py
 | A decision can come before the answer to the request for it (2 of 5 times; a third came 0.6 seconds after it) | Two tickets in `halden.py` have `decision_comes_early` |
 | A decision can come twice (2 of 5). A `refund.settled` event follows each refund, and no page says so | `run.py` |
 | Events carry the clock on the wall, and tickets the client's | `run.py` |
-| A call takes 1 to 70 seconds | `--slow 1` draws from the real times. 0 answers at once, as the tests do |
+| A call takes 1 to 70 seconds | `--slow 1` draws from the real times, and the shift does not end while a call is under way. 0 answers at once, as the tests do |
 | The practice copy numbers its records `PT-1` and `PO-1` | `halden.py` |
 
 ## Still a guess

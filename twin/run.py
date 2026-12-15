@@ -28,7 +28,7 @@ NOBODY_KNOWS_WHAT_ABOUT_M = 20
 
 class Run:
     def __init__(self, scenario: Scenario, sim: RelayServer, *, shift_s: float = 1200, build_timeout_s: float = 7200,
-                 change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 5, settle_s: float = 300,
+                 change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 20, settle_s: float = 300,
                  poll_s: float = 1.0, slow: float = 0.0, overtakes_by_s: float = 4.0, settles_after_s: float = 5.0, order_note=lambda text: None):
         """`slow` is how many times as long as in the real run a live service takes to answer. With 0 it answers at once."""
         self.scenario = scenario
@@ -56,6 +56,7 @@ class Run:
         self.approved_at: dict[str, float] = {}
         self.decided: set[str] = set()
         self.change_sent_at: float | None = None
+        self._calls_under_way = 0
         self._decisions: set[asyncio.Task[None]] = set()
         self.product_id = ""
         self._event_numbers = iter(range(1, 1_000_000))
@@ -130,7 +131,7 @@ class Run:
         give_up = time.monotonic() + self.settle_s
         seen, quiet_since = -1, time.monotonic()
         while time.monotonic() < give_up:
-            if self._decisions or self.live.calls != seen:
+            if self._decisions or self._calls_under_way or self.live.calls != seen:
                 seen, quiet_since = self.live.calls, time.monotonic()
             elif time.monotonic() - quiet_since >= self.quiet_s:
                 return
@@ -147,7 +148,11 @@ class Run:
 
     async def _take_time(self) -> None:
         tenth = self._chance.randrange(len(REAL_SECONDS) - 1)
-        await asyncio.sleep(self.slow * self._chance.uniform(*REAL_SECONDS[tenth:tenth + 2]))
+        self._calls_under_way += 1
+        try:
+            await asyncio.sleep(self.slow * self._chance.uniform(*REAL_SECONDS[tenth:tenth + 2]))
+        finally:
+            self._calls_under_way -= 1
 
     def _later(self, work) -> asyncio.Task[None]:
         task = asyncio.get_running_loop().create_task(work)
