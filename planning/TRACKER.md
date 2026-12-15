@@ -7,12 +7,18 @@
 nor step 4 has passed.** Both reasons are fixed and tested without real models. OpenRouter has **$2.35** left. The Halden Trail run is due
 **Wednesday 16 December, 23:00 EAT**.
 
-## Next: one cheap rehearsal of the change, then the real thing
+## What the real run still needs
 
-1. `.venv/bin/python -m twin halden-trail --harness build --minutes 20 --from var/mock/20261215-203922-halden-trail`. It takes over the first app, its
-   checks and the amended rules, and pays only for the examiner, the build and the tickets: about $0.55, never more than $1. **Ask the user first.**
-   It proves the change. It does not prove the corrections for the five wrong tickets, because the first app stays as it was.
-2. The real run needs about $1 at OpenRouter and $0.50 at Anthropic. It is also the test of those corrections. It costs the same as a whole rehearsal, and it counts.
+| # | What | Cost | State |
+| --- | --- | --- | --- |
+| 1 | Relay key in `.env`, and the real relay lets us in | $0 | **Done**, 15 Dec 23:02 |
+| 2 | An app is built, checked and goes live | | **Done on the mock** (E014) |
+| 3 | One failed check always stops a release | | **Done** |
+| 4 | Contract check with the real Sim Hours: Check health, Check contract, `factory-contract-check`. Uses no attempt. Shows the real names that our mock guesses. `.venv/bin/python -m harness contract-check` | $0 | Open. The user clicks, we listen |
+| 5 | The rule change goes live with real models: `.venv/bin/python -m twin halden-trail --harness build --minutes 20 --from var/mock/20261215-203922-halden-trail` | about $0.55 | Open. **Ask the user first** |
+| 6 | Halden Trail: `.venv/bin/python -m harness build`. Also the first test of the corrections for the five wrong tickets | about $1.50 | Open. Due Wed 16 Dec, 23:00 EAT. 3 attempts, none used |
+
+**Until the real run: only the tests of the files we touch, no new planted bugs, no side work.** The user asked for this on 15 December.
 
 ## The first full path (plan step 3)
 
