@@ -2,6 +2,7 @@ import json
 import sqlite3
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +28,12 @@ create table if not exists questions (
 create table if not exists molds (
   run_id text not null, order_id text not null, product_id text not null, version integer not null, mold text not null,
   written_at real not null, primary key (run_id, order_id));
+create table if not exists kept (
+  run_id text not null, order_id text not null, name text not null, body text not null, primary key (run_id, order_id, name));
 create table if not exists releases (
   product_id text not null, version text not null, repo_url text not null, commit_sha text not null, notes text not null,
   url text not null, live integer not null default 0, released_at real not null, switched_at real,
-  primary key (product_id, version));
+  run_id text not null, order_id text not null, primary key (product_id, run_id, order_id));
 create unique index if not exists one_live_release on releases (product_id) where live = 1;
 create table if not exists deliveries (
   product_id text not null, request_id text not null, kind text not null, virtual_now text not null,
@@ -83,6 +86,8 @@ class StageWork:
 class LiveRelease:
     version: str
     url: str
+    run_id: str = ""
+    order_id: str = ""
 
 
 class Store:
@@ -205,16 +210,39 @@ class Store:
         row = self.db.execute("select mold from molds where run_id = ? and order_id = ?", (order.run_id, order.order_id)).fetchone()
         return Mold.model_validate_json(row["mold"]) if row else None
 
+    def newest_mold(self, product_id: str, but_of: Order) -> Mold | None:
+        row = self.db.execute("select mold from molds where product_id = ? and not (run_id = ? and order_id = ?) order by version desc, written_at desc"
+                              " limit 1", (product_id, but_of.run_id, but_of.order_id)).fetchone()
+        return Mold.model_validate_json(row["mold"]) if row else None
+
+    def keep(self, order: Order, name: str, body: Any) -> None:
+        self.db.execute("insert or replace into kept (run_id, order_id, name, body) values (?,?,?,?)",
+                        (order.run_id, order.order_id, name, json.dumps(body, ensure_ascii=False)))
+
+    def kept(self, order: Order, name: str) -> Any:
+        row = self.db.execute("select body from kept where run_id = ? and order_id = ? and name = ?", (order.run_id, order.order_id, name)).fetchone()
+        return json.loads(row["body"]) if row else None
+
+    def kept_before(self, order: Order, name: str) -> Any:
+        """What the newest other order of the same product kept under this name."""
+        others = [o for o in self.orders_of(order.product_id) if (o.run_id, o.order_id) != (order.run_id, order.order_id)]
+        return next((body for o in reversed(others) if (body := self.kept(o, name)) is not None), None)
+
+    def move_release(self, product_id: str, version: str, url: str) -> None:
+        self.db.execute("update releases set url = ? where product_id = ? and version = ?", (url, product_id, version))
+
     def switch_live(self, order: Order, release: Release, url: str) -> None:
         now = time.time()
         self.db.execute("begin immediate")
         try:
             self.db.execute("update releases set live = 0 where product_id = ?", (release["product_id"],))
             self.db.execute(
-                "insert into releases (product_id, version, repo_url, commit_sha, notes, url, live, released_at, switched_at)"
-                " values (?,?,?,?,?,?,1,?,?) on conflict (product_id, version) do update set live = 1, url = excluded.url",
+                "insert into releases (product_id, version, repo_url, commit_sha, notes, url, live, released_at, switched_at, run_id, order_id)"
+                " values (?,?,?,?,?,?,1,?,?,?,?) on conflict (product_id, run_id, order_id) do update set live = 1, url = excluded.url,"
+                " version = excluded.version, commit_sha = excluded.commit_sha, notes = excluded.notes",
                 (release["product_id"], release["version"], release["repo_url"], release["commit_sha"], release["notes"],
-                 url, now, now))
+                 url, now, now, order.run_id, order.order_id))
+            self.db.execute("update releases set url = ? where product_id = ? and version = ?", (url, release["product_id"], release["version"]))
             self.db.execute("update orders set release = ?, updated_at = ? where run_id = ? and order_id = ?",
                             (json.dumps(release), now, order.run_id, order.order_id))
             self.db.execute("commit")
@@ -224,8 +252,26 @@ class Store:
         self.trace.write(release["product_id"], "release.live", order_id=order.order_id, **release_facts(release))
 
     def live_release(self, product_id: str) -> LiveRelease | None:
-        row = self.db.execute("select version, url from releases where product_id = ? and live = 1", (product_id,)).fetchone()
-        return LiveRelease(row["version"], row["url"]) if row else None
+        return next((r for r, live in self._releases(product_id) if live), None)
+
+    def releases(self, product_id: str) -> list[LiveRelease]:
+        return [r for r, _ in self._releases(product_id)]
+
+    def products_ordered(self) -> list[str]:
+        return [r["product_id"] for r in self.db.execute("select product_id from orders where kind = 'new_product' order by received_at, rowid")]
+
+    def _releases(self, product_id: str) -> list[tuple[LiveRelease, bool]]:
+        rows = self.db.execute("select * from releases where product_id = ? order by released_at, rowid", (product_id,))
+        return [(LiveRelease(r["version"], r["url"], r["run_id"], r["order_id"]), bool(r["live"])) for r in rows]
+
+    def orders_of(self, product_id: str) -> list[Order]:
+        return [self._order(r) for r in self.db.execute("select * from orders where product_id = ? order by received_at, rowid", (product_id,))]
+
+    def release_for(self, product_id: str, virtual_now: str) -> LiveRelease | None:
+        """The release whose rules hold at that moment. None while the order that brought those rules is still being built."""
+        orders, made = self.orders_of(product_id), {(r.run_id, r.order_id): r for r in self.releases(product_id)}
+        begun = [i for i, o in enumerate(orders) if i == 0 or moment(o.virtual_now) <= moment(virtual_now)]
+        return next((made[key] for o in orders[begun[-1]:] if (key := (o.run_id, o.order_id)) in made), None) if begun else None
 
     def add_delivery(self, product_id: str, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> None:
         is_new = self.db.execute(
@@ -250,6 +296,10 @@ class Store:
         if error:
             self.trace.write(product_id, "delivery.attempt_failed", request_id=request_id, error=error)
 
+    def note_waiting(self, product_id: str, request_id: str, waits_for: str) -> None:
+        self.db.execute("update deliveries set last_error = ? where product_id = ? and request_id = ?", (waits_for, product_id, request_id))
+        self.trace.write(product_id, "delivery.waits", request_id=request_id, waits_for=waits_for)
+
     def finish_delivery(self, product_id: str, request_id: str, final_outcome: Delivered) -> None:
         self.db.execute("update deliveries set final_outcome = ?, finished_at = ? where product_id = ? and request_id = ?"
                         " and final_outcome is null", (json.dumps(final_outcome), time.time(), product_id, request_id))
@@ -262,6 +312,11 @@ class Store:
         if is_first:
             self.trace.write(product_id, "delivery.answered", **answer)
         return json.loads(self.delivery(product_id, request_id)["first_answer"])
+
+
+def moment(text: str) -> datetime:
+    at = datetime.fromisoformat(text)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def secrets_of(order: Order) -> list[str]:

@@ -31,7 +31,12 @@ def create_app(runtime: ProductRuntime) -> Starlette:
         reply = await runtime.deliver(request_id, kind, virtual_now, payload)
         return JSONResponse({"status": reply.status, "summary": reply.summary})
 
+    async def begun_by(request: Request) -> JSONResponse:
+        body = await request.json()
+        return JSONResponse({"version": runtime.begun_by(body["kind"], body["payload"])})
+
     return Starlette(routes=[
+        Route("/begun-by", begun_by, methods=["POST"]),
         Route("/health", health, methods=["GET"]),
         Route("/deliver", deliver, methods=["POST"]),
     ])

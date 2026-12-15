@@ -17,6 +17,7 @@ from pathlib import Path
 
 import uvicorn
 
+from .carry import starting_from
 from .contact import contract_check, look, stand_in
 from .deploy import ProcessManager
 from .discovery import Discovery
@@ -117,10 +118,16 @@ async def serve(mode: str) -> None:
                 )
                 models_listed = [*DEFAULT_BUILD_MODELS, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
                 identity = Identity(harnesses=["pi-1.8.0"], models=models_listed)
-            door = FrontDoor(secret=secret or relay_key, store=store, pipeline=pipeline, identity=identity, caps=caps)
+            if earlier := os.environ.get("HARNESS_START_FROM"):
+                taking_orders = starting_from(Path(earlier), pipeline, products_dir=work / "repos")
+            else:
+                taking_orders = pipeline
+            door = FrontDoor(secret=secret or relay_key, store=store, pipeline=taking_orders, identity=identity, caps=caps)
             relay = Relay(door, os.environ.get("SIMHOURS_RELAY_URL") or RELAY_URL, relay_key, keep=work / "relay-shapes.jsonl")
             server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
                                                    log_level="info"))
+            if isinstance(pipeline, BuildPipeline):
+                await pipeline.bring_back(store)
             async with door.working():
                 ways_in = [asyncio.create_task(way) for way in ([relay.run()] if relay_key else []) + ([server.serve()] if secret else [])]
                 try:

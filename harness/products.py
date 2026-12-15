@@ -1,9 +1,11 @@
 import hashlib
+import io
 import json
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -110,12 +112,15 @@ def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str
     is_new = not (repo_path / ".git").exists()
     if is_new:
         _git(repo_path, "init", "-q")
+    (repo_path / ".gitignore").write_text("__pycache__/\n")
     _copy_base(repo_path / "base")
     (repo_path / "mold.json").write_text(mold.as_json(), encoding="utf-8")
     (repo_path / "MOLD.md").write_text(mold.as_markdown(), encoding="utf-8")
     (repo_path / "services.json").write_text(json.dumps(services, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (repo_path / "samples.json").write_text(as_json(chosen(samples)), encoding="utf-8")
     (repo_path / "BUILD_GUIDE.md").write_text(BUILD_GUIDE, encoding="utf-8")
+    if mold.changed:
+        (repo_path / "CHANGE.md").write_text(what_changed(mold), encoding="utf-8")
     if not (repo_path / "app.py").exists():
         (repo_path / "app.py").write_text(STARTER_APP, encoding="utf-8")
     tests_dir = repo_path / "tests"
@@ -129,12 +134,30 @@ def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str
     return _git(repo_path, "rev-parse", "HEAD")
 
 
+def what_changed(mold: Mold) -> str:
+    lines = [f"# What changed in version {mold.version} of the mold", "", "The client asked:", "", f"> {mold.change_request}", ""]
+    for c in mold.changed:
+        lines += [f"## {c.id}", "", f"- Before: {c.before or '(new)'}", f"- Now: {c.now or '(no longer holds)'}", ""]
+    return "\n".join(lines)
+
+
+def export_version(repo_path: Path, commit_sha: str, dest: Path) -> Path:
+    """Each version runs from its own copy, so the next one can be built in the repository while this one works."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    packed = subprocess.run(["git", "archive", commit_sha], cwd=repo_path, capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(packed)) as tar:
+        tar.extractall(dest, filter="data")
+    return dest
+
+
 def verify_product_tests(repo_path: Path, *, python_bin: str = sys.executable, timeout_s: float = 60.0) -> tuple[bool, str]:
     try:
         run = subprocess.run(
             [python_bin, "-m", "unittest", "discover", "-s", "tests", "-v"],
             cwd=repo_path,
-            env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(repo_path)},
+            env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(repo_path), "PYTHONDONTWRITEBYTECODE": "1"},
             capture_output=True,
             text=True,
             timeout=timeout_s,

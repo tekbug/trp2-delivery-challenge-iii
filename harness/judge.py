@@ -14,6 +14,7 @@ from .models import OPUS_MODEL, MeteredAnthropic, ModelFailed, OutOfMoney, Purse
 from .mold import Mold
 from .orders import OrderRun, without_secrets
 from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in
+from .products import what_changed
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
 
@@ -44,6 +45,15 @@ from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole
 11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
 12. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
 """
+
+AFTER_A_CHANGE = """The app is live, and the client has just changed some of its rules. The mold above is the new one. Below are the checks that the live version passed, and what changed. Every check you do not mention will run again as it is, so that nothing breaks that should have stayed.
+
+Work through the earlier checks one by one under the new rules. Send only:
+- in `checks`, whole and under its own id, every earlier check in which the right result is different now, or that no longer tests a limit where that limit is now
+- in `checks`, under new ids, at most 6 checks for what changed: each new limit on both sides, what the change leaves as it was next to it, and each place where a new rule meets an older one
+- in `drop`, the ids of earlier checks that make no sense any more
+
+`virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 12 does not count the earlier checks."""
 
 CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, each one whole, and leave out every check that is already right."
 
@@ -99,6 +109,13 @@ class DraftChecks(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     checks: list[CheckCase]
+
+
+class ChangedChecks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    checks: list[CheckCase]
+    drop: list[str]
 
 
 class CheckSuite(BaseModel):
@@ -220,6 +237,10 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) ->
     return wrong
 
 
+def _shown(checks: list[CheckCase]) -> str:
+    return json.dumps([c.model_dump(exclude_defaults=True) for c in checks], ensure_ascii=False)
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
                  builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08,
@@ -236,7 +257,7 @@ class Examiner:
         self.pause_s = pause_s
 
     async def write_suite(self, run: OrderRun, *, mold: Mold, conversation: str, services: list[dict[str, Any]],
-                          samples: list[Sample] = (), version: int = 1) -> tuple[CheckSuite, Path]:
+                          samples: list[Sample] = (), version: int = 1, earlier: CheckSuite | None = None) -> tuple[CheckSuite, Path]:
         assert_disjoint_models(self.model, self.builder_models)
         if self.stop_file.exists():
             raise RuntimeError("stopped by a person before examiner began")
@@ -252,15 +273,19 @@ class Examiner:
                     f"## Client conversation transcript\n\n{conversation}", f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}",
                     f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}",
                     f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}"])
-                draft = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="write holdout checks", least_tokens=2000,
-                                         most_tokens=10_000, keep_usd=min(self.fill_usd, self.most_usd * 0.25))
-                checks = list(draft.checks)
+                options = {"least_tokens": 2000, "most_tokens": 10_000, "keep_usd": min(self.fill_usd, self.most_usd * 0.25)}
+                if earlier is None:
+                    checks = list((await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="write holdout checks", **options)).checks)
+                else:
+                    user = "\n\n".join([user, f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
+                    sent = await client.ask(EXAMINER_PROMPT, user, ChangedChecks, purpose="change the holdout checks", **options)
+                    checks = [c for c in ({c.id: c for c in earlier.checks} | {c.id: c for c in sent.checks}).values() if c.id not in sent.drop]
                 wrong = what_is_wrong(mold, checks, samples)
                 if wrong and not self.stop_file.exists():
-                    earlier = f"## The checks you wrote\n\n{json.dumps([c.model_dump(exclude_defaults=True) for c in checks], ensure_ascii=False)}"
+                    written = f"## The checks you wrote\n\n{_shown(checks)}"
                     with contextlib.suppress(OutOfMoney, ModelFailed):
                         sent = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="correct the checks", least_tokens=1000,
-                                                most_tokens=8000, then="\n\n".join([earlier, CORRECT, *wrong]))
+                                                most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
                         checks = list(({c.id: c for c in checks} | {c.id: c for c in sent.checks}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")

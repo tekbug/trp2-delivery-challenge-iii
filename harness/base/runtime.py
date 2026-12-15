@@ -278,6 +278,14 @@ class ProductRuntime:
         ok = self.store.ping()
         return ok, {"ok": ok, "version": self.version, "product_id": self.product_id}
 
+    def begun_by(self, kind: str, payload: dict[str, Any]) -> str | None:
+        """Goes by the item's own id. Two tickets about one order are two items, so the order says nothing."""
+        own = [k for k in (f"{kind.split('.')[0]}_id", "id") if payload.get(k)]
+        for key in own[:1] or [k for k, v in payload.items() if k.endswith("_id") and v]:
+            if version := self.store.begun_by(key, payload[key]):
+                return version
+        return None
+
     async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> Reply:
         """What happens only once, such as a ticket being opened, has one result, whatever request_id it comes with."""
         self.store.record_delivery(request_id, kind, virtual_now, payload, self.version)

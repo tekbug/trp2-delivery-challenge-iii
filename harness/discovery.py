@@ -2,7 +2,7 @@ import asyncio
 import json
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -149,18 +149,18 @@ class Discovery:
         self.seconds = seconds
         self.pause_s = pause_s
 
-    async def run(self, run: OrderRun) -> Mold:
-        if run.order.kind != "new_product":
-            raise ValueError("a change starts from the mold of the product it changes, which discovery cannot do yet")
+    async def run(self, run: OrderRun, interview: "Callable[..., Interview] | None" = None) -> Mold:
+        if run.order.kind != "new_product" and interview is None:
+            raise ValueError("a change starts from the mold of the product it changes")
         if mold := run.mold():
             return mold
         purse = Purse(self.most_usd)
         with run.stage("discovery", harness="direct", model=self.writers[-1].model, most_usd=self.most_usd) as work:
-            talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers())
-            mold = None
+            asked = (interview or Interview)(self, run, purse)
+            mold, talk = None, asked.talk
             try:
                 async with asyncio.timeout(self.seconds):
-                    mold, ended = await _Interview(self, run, purse, talk).mold()
+                    mold, ended = await asked.mold()
                 run.keep_mold(mold)
                 defaults = sum(s.is_default for s in mold.statements)
                 work.note = f"{sum(not a.is_page for a in talk.answered)} questions, {len(mold.statements)} statements, {defaults} of them our defaults. {ended}"
@@ -186,12 +186,12 @@ class Discovery:
             (folder / name).write_text(without_secrets(text, run.order))
 
 
-class _Interview:
-    def __init__(self, stage: Discovery, run: OrderRun, purse: Purse, talk: Conversation):
+class Interview:
+    def __init__(self, stage: Discovery, run: OrderRun, purse: Purse):
         self.stage = stage
         self.run = run
         self.purse = purse
-        self.talk = talk
+        self.talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers())
         self.setting = ""
         self.askers, self.writers = (FirstThatAnswers(offers, stage.upstream, stage.prices, purse, effort=stage.effort, pause_s=stage.pause_s)
                                      for offers in (stage.askers, stage.writers))
@@ -224,7 +224,7 @@ class _Interview:
         for sample in await read_what_needs_no_id(world, tools):
             if text := page_text(sample):
                 label = " ".join([sample.tool, *map(str, sample.args.values())])
-                self._keep(Answered(len(self.talk.answered) + 1, label, label, "the client wrote it down", text, subject=PAGE))
+                self._keep(Answered(self._next_number(), label, label, "the client wrote it down", text, subject=PAGE))
 
     async def _ask_until_enough(self, world: WorldClient) -> str:
         await self._ask_everyone(world, OPENING_QUESTION, "what success means")
@@ -298,9 +298,12 @@ class _Interview:
             answer, refused = f"a question has 1 to {QUESTION_CHARACTERS} characters, and this one has {len(question)}", True
         else:
             answer, refused = await self._answer(world, persona_id, question)
-        self._keep(Answered(len(self.talk.answered) + 1, persona_id, question, why, answer, refused, subject))
+        self._keep(Answered(self._next_number(), persona_id, question, why, answer, refused, subject))
         self.run.at("discovering", "ask the client's people", f"{QUESTIONS_PER_ORDER - self._questions_left()} questions asked.")
         return not refused
+
+    def _next_number(self) -> int:
+        return self.talk.first + len(self.talk.answered) + 1
 
     def _keep(self, answered: Answered) -> None:
         self.run.keep_answer(answered)
@@ -369,7 +372,7 @@ class _Interview:
                                        most_tokens: int = 16_000, keep_usd: float = 0.0, upto: int | None = None,
                                        models: FirstThatAnswers | None = None) -> Shape:
         self._stop_if_told()
-        talk = Conversation(self.talk.client_name, self.talk.request, self.talk.people, self.talk.answered[:upto])
+        talk = Conversation(self.talk.client_name, self.talk.request, self.talk.people, self.talk.answered[:upto], self.talk.first)
         messages = [{"role": "system", "content": role}, {"role": "user", "content": f"{self.setting}\n\n{talk.script()}\n\n{turn}"}]
         return await (models or self.writers).ask(messages, shape, purpose=purpose, least_tokens=least_tokens, most_tokens=most_tokens,
                                                   keep_usd=keep_usd)

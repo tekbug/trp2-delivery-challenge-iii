@@ -70,6 +70,12 @@ class CaseEnd(BaseModel):
     ask: str
 
 
+class Changed(BaseModel):
+    id: str
+    before: str
+    now: str
+
+
 class Mold(BaseModel):
     product_id: str
     client_name: str
@@ -81,6 +87,8 @@ class Mold(BaseModel):
     unused: list[Said]
     names_never_explained: list[str] = []
     cases: list[CaseEnd] = []
+    change_request: str = ""
+    changed: list[Changed] = []
 
     def as_json(self) -> str:
         body = self.model_dump()
@@ -98,7 +106,7 @@ class Mold(BaseModel):
             lines += [f"## {heading}", ""]
             for s in found:
                 lines.append(f"- **{s.id}{f' ({s.name})' if s.name else ''}** {s.text}")
-                lines += [f"  - {w.who}, {'in the request' if w.ref.startswith(f'{REQUEST}.') else f'answer {w.ref}'}: “{w.words}”" for w in s.said if quotes]
+                lines += [f"  - {w.who}, {f'answer {w.ref}' if w.asked else 'in the request' if w.ref.startswith(f'{REQUEST}.') else 'in a later change'}: “{w.words}”" for w in s.said if quotes]
                 if s.is_default:
                     lines.append("  - **Our default. Nobody said this.**")
                 if s.why:
@@ -155,12 +163,13 @@ class Conversation:
     request: str
     people: dict[str, str]
     answered: list[Answered] = field(default_factory=list)
+    first: int = REQUEST
 
     def who(self, persona_id: str) -> str:
         return self.people.get(persona_id, persona_id)
 
     def said(self) -> dict[str, Said]:
-        found = {f"{REQUEST}.{i}": Said(ref=f"{REQUEST}.{i}", who=self.client_name, asked="", words=words)
+        found = {f"{self.first}.{i}": Said(ref=f"{self.first}.{i}", who=self.client_name, asked="", words=words)
                  for i, words in enumerate(sentences(self.request), 1)}
         first: dict[tuple[str, str], Said] = {}
         for a in self.answered:
@@ -184,7 +193,7 @@ class Conversation:
             again = [s.ref for ref, s in here.items() if s.ref != ref]
             return [f"{ref} {s.words}" for ref, s in here.items() if s.ref == ref] + ([f"(says again: {', '.join(again)})"] if again else [])
 
-        parts = ["\n".join(["The request:", *spoken(REQUEST)])] if after < REQUEST else []
+        parts = ["\n".join(["The request:", *spoken(self.first)])] if after < self.first else []
         for a in self.answered:
             if a.number > after:
                 head = (f"{a.number}. A page that the client keeps: {a.persona_id}" if a.is_page else

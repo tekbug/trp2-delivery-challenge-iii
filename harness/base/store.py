@@ -120,6 +120,17 @@ class ProductStore:
             return None
         return {"status": row["status"], "summary": row["summary"] or ""}
 
+    def begun_by(self, key: str, value: Any) -> str | None:
+        """The version that first met this item: in a request, in what a service answered, or in what was saved."""
+        said = [json.dumps(value, ensure_ascii=False)] if isinstance(value, str) else [f'"{k}":{json.dumps(value)}{end}' for k in (key, "id") for end in ",}"]
+        has = " or ".join(["instr({0}, ?) > 0"] * len(said))
+        found = [self.db.execute(f"select version, {at} as at from {table} where {has.format(text)} order by at limit 1", said).fetchone()
+                 for table, text, at in (("deliveries", "payload", "received_at"), ("actions", "args_json", "created_at"),
+                                         ("actions", "coalesce(result_json, '')", "updated_at"))]
+        found.append(self.db.execute("select policy_version as version, updated_at as at from state where item_key = ? and policy_version != ''"
+                                     " order by at limit 1", (str(value),)).fetchone())
+        return min((r for r in found if r), key=lambda r: r["at"], default={"version": None})["version"]
+
     def finished_like(self, kind: str, payload: dict[str, Any]) -> dict[str, str] | None:
         row = self.db.execute("select status, summary from deliveries where kind = ? and payload = ? and status in ('handled', 'deferred')"
                               " order by finished_at limit 1", (kind, canonical_json(payload))).fetchone()
@@ -177,7 +188,7 @@ class ProductStore:
     def finish_action(self, action_key: str, result: Any) -> None:
         self.db.execute(
             "update actions set state = 'done', result_json = ?, error = null, updated_at = ? where action_key = ?",
-            (json.dumps(result, ensure_ascii=False), time.time(), action_key),
+            (canonical_json(result), time.time(), action_key),
         )
 
     def fail_action(self, action_key: str, error: str) -> None:

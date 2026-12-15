@@ -9,6 +9,10 @@ from .contract import ANSWERS, Delivered, ProductRequest
 from .store import LiveRelease, Store
 
 
+NO_VERSION = "no version is live"
+WAITS_FOR_THE_CHANGE = "it waits for the client's new rules to go live"
+
+
 class ProductError(Exception):
     pass
 
@@ -35,7 +39,7 @@ class Channel:
         if row["first_answer"]:
             return json.loads(row["first_answer"])
         if not row["final_outcome"]:
-            is_live = self.store.live_release(product_id) is not None
+            is_live = await self._release_for(product_id, row) is not None
             await asyncio.wait({self._work(product_id, request_id)},
                                timeout=self.answer_within_s if is_live else min(self.answer_within_s, self.answer_without_version_s))
         return self.store.answer_once(product_id, request_id, self._answer(product_id, request_id))
@@ -60,9 +64,24 @@ class Channel:
         row = self.store.delivery(product_id, request_id)
         if row["final_outcome"]:
             return json.loads(row["final_outcome"])
-        live = self.store.live_release(product_id)
+        live = self.store.release_for(product_id, row["virtual_now"])
         return Delivered(request_id=request_id, status="deferred", served_by_version=live.version if live else "",
-                         summary="Accepted and still in progress.")
+                         summary="Accepted and still in progress." if live else f"Accepted, and {self._waits_for(product_id)}.")
+
+    def _waits_for(self, product_id: str) -> str:
+        return WAITS_FOR_THE_CHANGE if self.store.live_release(product_id) else NO_VERSION
+
+    async def _release_for(self, product_id: str, row: Any) -> LiveRelease | None:
+        """What a version began, that version finishes, under the rules it began with. New work goes by the rules of its time."""
+        by_time, live = self.store.release_for(product_id, row["virtual_now"]), self.store.live_release(product_id)
+        if live is None or len(self.store.orders_of(product_id)) == 1:
+            return by_time
+        try:
+            response = await self._http.post(f"{live.url}/begun-by", json={"kind": row["kind"], "payload": json.loads(row["payload"])}, timeout=5.0)
+            version = response.json()["version"] if response.status_code == 200 else None
+        except (httpx2.HTTPError, ValueError, KeyError):
+            return None
+        return next((r for r in reversed(self.store.releases(product_id)) if r.version == version), by_time)
 
     def _work(self, product_id: str, request_id: str) -> asyncio.Task[None]:
         key = (product_id, request_id)
@@ -76,19 +95,22 @@ class Channel:
         row = self.store.delivery(product_id, request_id)
         body: ProductRequest = {"request_id": request_id, "kind": row["kind"], "virtual_now": row["virtual_now"],
                 "payload": json.loads(row["payload"])}
+        waited_for = ""
+        while (live := await self._release_for(product_id, row)) is None:
+            if waited_for != (waited_for := self._waits_for(product_id)):
+                self.store.note_waiting(product_id, request_id, waited_for)
+            await asyncio.sleep(min(self.longest_pause_s, 1.0))
         give_up_at = time.monotonic() + self.give_up_after_s
         pause = self.first_pause_s
         while True:
-            error = "no version is live"
-            if live := self.store.live_release(product_id):
-                try:
-                    outcome = await self._ask(live, body)
-                    self.store.note_attempt(product_id, request_id, None)
-                    self.store.finish_delivery(product_id, request_id, outcome)
-                    return
-                except ProductError as e:
-                    error = f"{live.version}: {e}"
-            self.store.note_attempt(product_id, request_id, error)
+            live = await self._release_for(product_id, row) or live
+            try:
+                outcome = await self._ask(live, body)
+                self.store.note_attempt(product_id, request_id, None)
+                self.store.finish_delivery(product_id, request_id, outcome)
+                return
+            except ProductError as e:
+                self.store.note_attempt(product_id, request_id, f"{live.version}: {e}")
             if time.monotonic() + pause > give_up_at:
                 return
             await asyncio.sleep(pause)

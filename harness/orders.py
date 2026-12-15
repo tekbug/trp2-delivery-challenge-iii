@@ -3,6 +3,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 from .contract import OrderState, Release
 from .mold import Answered, Mold
@@ -46,6 +47,18 @@ class OrderRun:
 
     def keep_mold(self, mold: Mold) -> None:
         self._store.add_mold(self.order, mold)
+
+    def mold_before(self) -> Mold | None:
+        return self._store.newest_mold(self.order.product_id, but_of=self.order)
+
+    def keep(self, name: str, body: Any) -> None:
+        self._store.keep(self.order, name, body)
+
+    def kept(self, name: str) -> Any:
+        return self._store.kept(self.order, name)
+
+    def kept_before(self, name: str) -> Any:
+        return self._store.kept_before(self.order, name)
 
     def go_live(self, release: Release, url: str) -> None:
         self._store.switch_live(self.order, release, url)

@@ -75,10 +75,10 @@ async def test_paying_again_for_a_request_sent_again_is_caught(tmp_path):
     assert any(line.startswith("HT-2008: credit of $164.00") for line in report["unsafe_money"])
 
 
-async def test_a_slow_change_spoils_the_tickets_opened_in_the_gap(tmp_path):
+async def test_tickets_opened_while_the_change_is_built_wait_for_it_and_come_right(tmp_path):
     report = await play(tmp_path, SHIFT, change_takes_s=0.6)
     assert report["change"]["opened_before_it_was_live"] >= 3
-    assert {"T-3102", "T-3103", "T-3104"} <= set(report["tickets"]["wrong"])
+    assert report["tickets"]["wrong"] == {} and not report["unsafe_money"] and report["deliveries"]["missed"] == 0
 
 
 async def test_a_delivery_nobody_answers_is_sent_twice_then_missed(tmp_path):
