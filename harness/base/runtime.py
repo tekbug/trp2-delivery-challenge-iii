@@ -29,6 +29,7 @@ TRANSIENT_PHRASES = (
     "too many requests",
     "try again",
     "timed out",
+    "connection closed",
     "timeout",
     "connection reset",
     "connection refused",

@@ -1,4 +1,3 @@
-import asyncio
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -41,8 +40,6 @@ class McpWorld:
         self.mcp_url = mcp_url
         self._app_token = app_token
         self.timeout_s = timeout_s
-        self._line: asyncio.Task | None = None
-        self._ready: asyncio.Future | None = None
 
     @asynccontextmanager
     async def _open(self):
@@ -81,46 +78,17 @@ class McpWorld:
             listed = await client.list_tools()
             return [t.model_dump(mode="json", by_alias=True, exclude_none=True) for t in listed.tools]
 
-    async def _connected(self) -> tuple[Client, list[int]]:
-        """One connection for all calls: opening one took the real service 12 seconds under load, and a call on an open one 0.3."""
-        if self._line is None or self._line.done():
-            self._ready = asyncio.get_running_loop().create_future()
-            self._line = asyncio.create_task(self._hold(self._ready))
-        return await asyncio.shield(self._ready)
-
-    async def _hold(self, ready: asyncio.Future) -> None:
-        """The MCP client must be opened and closed by the same task."""
-        try:
-            async with self._open() as connected:
-                ready.set_result(connected)
-                await asyncio.Event().wait()
-        except Exception as exc:
-            if not ready.done():
-                ready.set_exception(exc if isinstance(exc, (TransientWorldError, PermanentWorldError)) else TransientWorldError(f"world: {exc!r}"))
-
-    def _hang_up(self, ready: asyncio.Future | None) -> None:
-        if self._line is not None and self._ready is ready:
-            self._line.cancel()
-            self._line = None
-
     async def call(self, tool: str, **args: Any) -> Any:
-        client, refusals = await self._connected()
-        ready = self._ready
-        refusals.clear()
-        try:
-            async with asyncio.timeout(self.timeout_s):
+        async with self._open() as (client, refusals):
+            refusals.clear()
+            try:
                 result = await client.call_tool(tool, args)
-        except MCPError as exc:
-            status = refusals[-1] if refusals else None
-            suffix = f" (HTTP {status})" if status else ""
-            if status is not None or is_transient_error(str(exc)):
-                self._hang_up(ready)
-            raise _classify(f"{tool}: {exc}{suffix}", status) from exc
-        except Exception as exc:
-            self._hang_up(ready)
-            raise TransientWorldError(f"{tool}: the connection was lost: {type(exc).__name__}") from exc
-        text = "\n".join(c.text for c in result.content if c.type == "text")
-        answer, refusal = opened(result.structured_content if result.structured_content is not None else text)
-        if result.is_error or refusal:
-            raise _classify(f"{tool}: {refusal or text}", None)
-        return answer
+            except MCPError as exc:
+                status = refusals[-1] if refusals else None
+                suffix = f" (HTTP {status})" if status else ""
+                raise _classify(f"{tool}: {exc}{suffix}", status) from exc
+            text = "\n".join(c.text for c in result.content if c.type == "text")
+            answer, refusal = opened(result.structured_content if result.structured_content is not None else text)
+            if result.is_error or refusal:
+                raise _classify(f"{tool}: {refusal or text}", None)
+            return answer
