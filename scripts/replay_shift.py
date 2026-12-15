@@ -62,7 +62,7 @@ async def main(args: argparse.Namespace) -> int:
             async with serving(sim.app) as url, door.working():
                 relaying = asyncio.create_task(Relay(door, f"{url}/mcp", sim.key).run())
                 try:
-                    report = await Run(SCENARIOS[args.scenario], sim, shift_s=args.minutes * 60, order_note=say).play()
+                    report = await Run(SCENARIOS[args.scenario], sim, shift_s=args.minutes * 60, slow=args.slow, order_note=say).play()
                 finally:
                     relaying.cancel()
                     await asyncio.gather(relaying, return_exceptions=True)
@@ -87,5 +87,6 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("--scenario", choices=list(SCENARIOS), default="examples")
     parser.add_argument("--minutes", type=float, default=3)
+    parser.add_argument("--slow", type=float, default=1, help="how many times as long as in the real run the services take to answer; 0 is at once")
     logging.basicConfig(level=logging.WARNING)
     sys.exit(asyncio.run(main(parser.parse_args())))

@@ -6,6 +6,11 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D41. The first stricter mock found a mistake on its first day.** We expected it to show again what the real run had shown. It also showed something new: the real service says
+only "channel unknown" when it refuses `#refund-approvals`, and our retry without the `#` waited for the refusal to name the channel. So it had never worked there, and nobody had
+noticed. And our mock had accepted two amounts for one refund, $62 and $70, so one of the two wrong payments of E015 could not be seen at home. *So:* copy the real answers,
+also the unhelpful ones, and write down one right amount.
+
 **★ D40. An answer can come before we have written down the question.** The app asked for an approval, the service was slow to confirm, and the approval arrived 4 seconds
 before the app had saved its request. It did not know the number, answered "handled", and two approved refunds were never paid. All 16 hidden checks had passed. *So:* an
 event about something we do not know must be asked for again, never called done. (E015)

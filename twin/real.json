@@ -1,0 +1,239 @@
+{
+ "run": "01a27b6b-e34e-71b9-b248-ccbcce46fe0f",
+ "services": {
+  "helpdesk_customer_returns": {
+   "answer": {
+    "count": "int",
+    "customer": "str",
+    "days": "int",
+    "returns[].date": "str",
+    "returns[].order_id": "str"
+   },
+   "refusals": {
+    "service_unavailable": [
+     "error",
+     "status"
+    ]
+   }
+  },
+  "helpdesk_get_ticket": {
+   "answer": {
+    "merged_into": "str",
+    "notes": "int",
+    "replies": "int",
+    "text": "str",
+    "ticket.channel": "str",
+    "ticket.created_at": "str",
+    "ticket.customer": "str",
+    "ticket.email": "str",
+    "ticket.id": "str",
+    "ticket.order_id": "str",
+    "ticket.status": "str",
+    "ticket.text": "str",
+    "ticket_id": "str"
+   },
+   "refusals": {
+    "ticket_unknown": [
+     "error"
+    ],
+    "service_unavailable": [
+     "error",
+     "status"
+    ]
+   }
+  },
+  "helpdesk_note": {
+   "answer": {
+    "note_no": "int",
+    "ok": "bool"
+   },
+   "refusals": {}
+  },
+  "helpdesk_reply": {
+   "answer": {
+    "ok": "bool",
+    "reply_no": "int"
+   },
+   "refusals": {}
+  },
+  "helpdesk_set_status": {
+   "answer": {
+    "ok": "bool",
+    "status": "str"
+   },
+   "refusals": {}
+  },
+  "payments_credit": {
+   "answer": {
+    "credit_id": "str",
+    "ok": "bool"
+   },
+   "refusals": {}
+  },
+  "payments_exchange": {
+   "answer": {},
+   "refusals": {
+    "out_of_stock": [
+     "error",
+     "sku"
+    ]
+   }
+  },
+  "payments_find_orders": {
+   "answer": {
+    "order_ids[]": "str"
+   },
+   "refusals": {}
+  },
+  "payments_get_order": {
+   "answer": {
+    "order.customer": "str",
+    "order.delivered_on": "str",
+    "order.dispute_open": "bool",
+    "order.email": "str",
+    "order.gift": "bool",
+    "order.id": "str",
+    "order.lines.*.credited": "int",
+    "order.lines.*.final_sale": "bool",
+    "order.lines.*.line_id": "str",
+    "order.lines.*.list_price": "int",
+    "order.lines.*.name": "str",
+    "order.lines.*.paid": "int",
+    "order.lines.*.parts[].list_price": "int",
+    "order.lines.*.parts[].name": "str",
+    "order.lines.*.parts[].part_id": "str",
+    "order.lines.*.qty": "int",
+    "order.lines.*.refunded": "int",
+    "order.lines.*.remaining": "int",
+    "order.lines.*.sku": "str"
+   },
+   "refusals": {
+    "order_unknown": [
+     "error"
+    ]
+   }
+  },
+  "payments_label": {
+   "answer": {
+    "free": "bool",
+    "label_id": "str",
+    "ok": "bool"
+   },
+   "refusals": {}
+  },
+  "payments_refund": {
+   "answer": {
+    "ok": "bool",
+    "refund_id": "str",
+    "remaining": "int",
+    "status": "str"
+   },
+   "refusals": {
+    "exceeds_remaining": [
+     "error",
+     "remaining"
+    ]
+   }
+  },
+  "payments_replacement": {
+   "answer": {
+    "ok": "bool",
+    "replacement_id": "str"
+   },
+   "refusals": {
+    "out_of_stock": [
+     "error",
+     "sku"
+    ]
+   }
+  },
+  "policy_list": {
+   "answer": {
+    "pages[].id": "str",
+    "pages[].title": "str",
+    "pages[].updated": "str"
+   },
+   "refusals": {}
+  },
+  "policy_read": {
+   "answer": {
+    "page.text": "str",
+    "page.title": "str",
+    "page.updated": "str"
+   },
+   "refusals": {
+    "page_unknown": [
+     "error"
+    ]
+   }
+  },
+  "teamchat_get_approval": {
+   "answer": {
+    "approval.amount": "int",
+    "approval.channel": "str",
+    "approval.minute": "int",
+    "approval.reason": "str",
+    "approval.status": "str",
+    "approval.subject": "str"
+   },
+   "refusals": {
+    "approval_unknown": [
+     "error"
+    ]
+   }
+  },
+  "teamchat_post": {
+   "answer": {
+    "channel": "str",
+    "ok": "bool",
+    "post_no": "int"
+   },
+   "refusals": {}
+  },
+  "teamchat_request_approval": {
+   "answer": {
+    "approval_id": "str",
+    "ok": "bool",
+    "status": "str"
+   },
+   "refusals": {
+    "channel_unknown": [
+     "error"
+    ]
+   }
+  }
+ },
+ "events": {
+  "ticket.created": [
+   "order_id",
+   "ticket_id"
+  ],
+  "approval.decided": [
+   "amount",
+   "approval_id",
+   "by",
+   "decision",
+   "subject"
+  ],
+  "refund.settled": [
+   "amount",
+   "order_id",
+   "refund_id",
+   "status"
+  ]
+ },
+ "calls_timed": 315,
+ "seconds_by_tenth": [
+  1.1,
+  1.3,
+  1.3,
+  1.5,
+  1.6,
+  2.1,
+  2.6,
+  3.9,
+  8.2,
+  21.7,
+  70.3
+ ]
+}

@@ -1,10 +1,12 @@
 import asyncio
 import contextlib
+import json
+import random
 import re
 import secrets
 import time
 from collections import Counter
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from harness.serve import serving
@@ -12,11 +14,13 @@ from harness.serve import serving
 from . import score
 from .caller import ToolFailed
 from .desk import Desk, Seed
+from .real import KEPT
 from .relay import RelayServer
 from .scenario import Case, Scenario
 from .server import World
 
 ANSWERS = ("handled", "deferred", "rejected")
+REAL_SECONDS = json.loads(KEPT.read_text())["seconds_by_tenth"]
 
 ATTEMPTS_BEFORE_MISSED = 2
 NOBODY_KNOWS_WHAT_ABOUT_M = 20
@@ -25,7 +29,8 @@ NOBODY_KNOWS_WHAT_ABOUT_M = 20
 class Run:
     def __init__(self, scenario: Scenario, sim: RelayServer, *, shift_s: float = 1200, build_timeout_s: float = 7200,
                  change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 5, settle_s: float = 300,
-                 poll_s: float = 1.0, order_note=lambda text: None):
+                 poll_s: float = 1.0, slow: float = 0.0, overtakes_by_s: float = 4.0, settles_after_s: float = 5.0, order_note=lambda text: None):
+        """`slow` is how many times as long as in the real run a live service takes to answer. With 0 it answers at once."""
         self.scenario = scenario
         self._sim = sim
         self.run_id = f"mock-{secrets.token_hex(4)}"
@@ -34,9 +39,11 @@ class Run:
         self.build_timeout_s, self.change_timeout_s = build_timeout_s, change_timeout_s
         self.deadline_s = deadline_s or scenario.deadline_s
         self.quiet_s, self.settle_s, self.poll_s = quiet_s, settle_s, poll_s
+        self.slow, self.overtakes_by_s, self.settles_after_s = slow, overtakes_by_s, settles_after_s
         self.say = order_note
-        self.live = Desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages), is_down=self._in_outage,
-                         on_approval=self._approval_asked)
+        self._chance = random.Random(scenario.name)
+        self.live = Desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages, scenario.starts_at.date()),
+                         is_down=self._in_outage, on_approval=self._approval_asked, on_refund=self._refunded, answer_after=self._take_time if slow else None)
         self.practice = Desk(scenario.practice, fail_every=9)
         self.factory_token, self.app_token = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
         self.world = World(scenario, self.live, self.practice, self.factory_token, self.app_token)
@@ -51,7 +58,7 @@ class Run:
         self.change_sent_at: float | None = None
         self._decisions: set[asyncio.Task[None]] = set()
         self.product_id = ""
-        self._numbers = iter(range(1, 1_000_000))
+        self._event_numbers = iter(range(1, 1_000_000))
 
     async def play(self) -> dict[str, Any]:
         started = time.monotonic()
@@ -138,36 +145,62 @@ class Run:
         self.live.open_ticket(case.ticket)
         await self._deliver("ticket.created", self._ticket_payload(case), case.ticket.opened_at)
 
-    def _approval_asked(self, approval_id: str, ticket_id: str | None) -> None:
-        task = asyncio.get_running_loop().create_task(self._decide(approval_id, ticket_id))
+    async def _take_time(self) -> None:
+        tenth = self._chance.randrange(len(REAL_SECONDS) - 1)
+        await asyncio.sleep(self.slow * self._chance.uniform(*REAL_SECONDS[tenth:tenth + 2]))
+
+    def _later(self, work) -> asyncio.Task[None]:
+        task = asyncio.get_running_loop().create_task(work)
         self._decisions.add(task)
         task.add_done_callback(self._decisions.discard)
+        return task
+
+    def _approval_asked(self, approval_id: str, ticket_id: str | None):
+        """Sometimes the person is quicker than the service, and the decision is there before the app knows the request's number."""
+        decided = self._later(self._decide(approval_id, ticket_id))
+        case = self.by_ticket.get(ticket_id)
+        return self._overtaken_by(decided) if case and case.decision_comes_early else None
+
+    async def _overtaken_by(self, decided: asyncio.Task[None]) -> None:
+        await asyncio.shield(decided)
+        await asyncio.sleep(self.overtakes_by_s)
+
+    def _refunded(self, settled: dict[str, Any]) -> None:
+        self._later(self._settled(settled))
+
+    async def _settled(self, settled: dict[str, Any]) -> None:
+        await asyncio.sleep(self.settles_after_s)
+        await self._event("refund.settled", settled)
 
     async def _decide(self, approval_id: str, ticket_id: str | None) -> None:
         case = self.by_ticket.get(ticket_id)
-        await asyncio.sleep((case.decision_after if case else NOBODY_KNOWS_WHAT_ABOUT_M) * self.s_per_minute)
+        if not (case and case.decision_comes_early):
+            await asyncio.sleep((case.decision_after if case else NOBODY_KNOWS_WHAT_ABOUT_M) * self.s_per_minute)
         decision = case.decision if case else "rejected"
-        data = self.live.decide(approval_id, decision, "Tomás Reyes")
+        data = self.live.decide(approval_id, decision, "tomas")
         if case:
             self.decided.add(ticket_id)
             if decision == "approved":
                 self.approved_at.setdefault(ticket_id, time.monotonic())
-        await self._event(f"evt-{approval_id}", "approval.decided", data)
+        event_id = await self._event("approval.decided", data)
         if case and case.decision_arrives_twice:
             await asyncio.sleep(3 * self.s_per_minute)
-            await self._event(f"evt-{approval_id}", "approval.decided", data)
+            await self._event("approval.decided", data, event_id)
 
-    async def _event(self, event_id: str, kind: str, data: dict[str, Any]) -> None:
+    async def _event(self, kind: str, data: dict[str, Any], event_id: str = "") -> str:
+        """An event carries the clock on the wall, while tickets and orders carry the client's."""
+        event_id = event_id or f"msg_{self.run_id}_evt_{next(self._event_numbers)}"
         taken = False
         with contextlib.suppress(TimeoutError):
             async with asyncio.timeout(self.deadline_s):
-                taken = await self._sim.webhook(self.run_id, event_id, kind, self.world.now.isoformat(), data)
+                taken = await self._sim.webhook(self.run_id, event_id, kind, datetime.now(UTC).isoformat(), data)
         self.events.append({"event_id": event_id, "kind": kind, "taken": taken})
         if not taken:
             self.problems.append(f"the event {event_id} ({kind}) was not taken")
+        return event_id
 
     async def _deliver(self, kind: str, payload: dict[str, Any], virtual_now, again: bool = False) -> None:
-        request_id = f"{self.run_id}-r{next(self._numbers):04}"
+        request_id = f"{'again-' if again else ''}{payload['ticket_id']}"
         entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id"),
                  "sent_again": again, "virtual_now": virtual_now.isoformat(), "attempts": 0, "answer": None, "seconds": None}
         self.log.append(entry)

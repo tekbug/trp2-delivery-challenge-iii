@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import re
 import time
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -12,13 +13,39 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
 from starlette.responses import Response
 
-from .desk import Desk
+from .desk import Desk, Refused
 from .scenario import Scenario
 
 QUESTIONS_PER_ORDER = 60
 QUESTION_CHARACTERS = 500
 RELEASE_FIELDS = {"product_id": ".+", "version": ".+", "repo_url": "https://.+", "commit_sha": "[0-9a-f]{7,64}",
                   "image_digest": "sha256:[0-9a-f]{64}", "webhook_url": "https://.+", "notes": ".{0,1800}"}
+
+
+def in_an_envelope(tool):
+    @functools.wraps(tool)
+    async def enveloped(**args) -> dict[str, Any]:
+        try:
+            return {"ok": True, "data": await tool(**args), "error": None}
+        except ToolError as e:
+            return {"ok": False, "data": None, "error": {"message": str(e)}}
+
+    return enveloped
+
+
+def of_a_service(tool, desk: Desk):
+    """The service has done its work before its answer sets off, so an event about it can overtake the answer."""
+    @functools.wraps(tool)
+    async def answered(**args) -> dict[str, Any]:
+        try:
+            status, response = "ok", await tool(**args)
+        except Refused as e:
+            status, response = "unavailable" if "status" in e.answer else "error", e.answer
+        if desk.answer_after:
+            await desk.answer_after()
+        return {"tool": tool.__name__, "status": status, "response": response}
+
+    return answered
 
 
 @dataclass(frozen=True)
@@ -62,10 +89,8 @@ class World:
 
     def _server(self, desk: Desk, *, factory: bool) -> Starlette:
         mcp = MCPServer(self.scenario.name)
-        tools = [self.view, *(getattr(desk, name) for name in desk.TOOLS)]
-        if factory:
-            tools += [self.ask_person, self.mark_build_complete, self.report_change_live, self.practice_reset]
-        for tool in tools:
+        own = [self.view, *([self.ask_person, self.mark_build_complete, self.report_change_live, self.practice_reset] if factory else [])]
+        for tool in (*map(in_an_envelope, own), *(in_an_envelope(of_a_service(getattr(desk, name), desk)) for name in desk.TOOLS)):
             mcp.tool()(tool)
         return mcp.streamable_http_app(json_response=True, stateless_http=True, transport_security=TransportSecuritySettings(
             enable_dns_rebinding_protection=False))
@@ -90,7 +115,7 @@ class World:
             raise ToolError(f"429 all {QUESTIONS_PER_ORDER} questions for this order are used")
         answer = person.answer(question)
         self.asked.append(Asked(self.order_id, persona_id, question, answer))
-        return {"persona_id": persona_id, "answer": answer}
+        return {"persona_id": persona_id, "reply": answer}
 
     async def mark_build_complete(self, order_id: str, release: dict[str, Any]) -> dict[str, Any]:
         """Say the product is released. This starts the shift."""

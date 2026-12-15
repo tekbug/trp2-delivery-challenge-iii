@@ -1,7 +1,6 @@
 # Our mock of Sim Hours
 
-On 14 December 2026 our account had no Week 2 scenario and nowhere to register a harness. This plays the client's side, so that we
-can build now. **Nothing it reports is a Sim Hours result**, and every report says so.
+It plays the client's side of a Sim Hours run, so that the system works here before it meets the real thing. **Nothing it reports is a Sim Hours result**, and every report says so.
 
 ```bash
 .venv/bin/python -m twin contract-check          # every tool once, in a few seconds
@@ -21,22 +20,34 @@ The four front-door tools with their time limits and signature; the world's tool
 people and rules R1 to R12; the examples E1 to E10 with their results; the change order's text; one retry with the same id, then
 missed; a duplicate approval event; a help desk outage; a ticket that hides an instruction; requests sent again under new ids.
 
-## Guessed, to check on first contact
+## From the real run
+
+On 15 December 2026 we played the real Halden Trail (E015). [real.json](real.json) keeps what it taught us: every field the services answer with, every refusal, and how long they
+took. It holds no client's words and nothing of the grade. After another real run, learn again and see what moved:
+
+```bash
+.venv/bin/python -m twin.real <debrief> var/products/<product>/steps-v1.jsonl var/products/<product>/steps-v2.jsonl
+git diff twin/real.json && .venv/bin/python -m pytest tests/test_twin.py
+```
+
+| What the real one does | Here |
+| --- | --- |
+| Answers in its own shapes, inside two envelopes. A refusal is a successful call that says `error` | `desk.py`, `server.py`. A test compares each shape with `real.json` |
+| The number of a request is the ticket's number. Sent again, it is `again-TK-101` | `run.py` |
+| A decision can come before the answer to the request for it (2 of 5 times; a third came 0.6 seconds after it) | Two tickets in `halden.py` have `decision_comes_early` |
+| A decision can come twice (2 of 5). A `refund.settled` event follows each refund, and no page says so | `run.py` |
+| Events carry the clock on the wall, and tickets the client's | `run.py` |
+| A call takes 1 to 70 seconds | `--slow 1` draws from the real times. 0 answers at once, as the tests do |
+| The practice copy numbers its records `PT-1` and `PO-1` | `halden.py` |
+
+## Still a guess
 
 | Guess | If it is wrong |
 | --- | --- |
-| Every field name in the world's tools, `view` and delivery payloads | The app must read the tools' schemas, not assume ours |
-| Amounts are dollars with two decimals | All money is wrong by 100 times |
-| `payments_refund` takes the shipping fee as a separate `shipping` amount | E4's $51.95 needs another way |
-| `teamchat_request_approval` takes a `ticket_id` | We match decisions by approval id anyway |
-| A token is sent as `Authorization: Bearer` | No call works |
-| Errors are tool errors that start with a number such as 503 | The retry rule must look for something else |
-| A request sent again has the same ticket id and a new `request_id` | The app needs another way to recognise it |
-| A new policy starts when the change order is **sent**. Tickets opened before the new version is live are scored under it | Holding those tickets would be wrong, not right |
-| A declined return ends `solved` | Only a status is wrong |
-| A rejected approval may end in any status, as long as nothing is paid | The same |
-| People answer by matching words in the question | Real people are likely less tidy |
-| The shift is on 16 and 17 December, and all 46 tickets are ours. Some follow E1 to E10 | Other dates and other cases will come |
+| A policy starts when the change order is **sent**. Tickets opened before the new version is live are scored under it | Holding those tickets would be wrong, not right |
+| A rejected approval may end in any status, as long as nothing is paid | Only a status is wrong |
+| People answer by matching words in the question | Real people are less tidy |
+| When $30 was given back before on a $100 item, $62 is right | The debrief says that $100 of $150 was wrong, and not what was right |
 
 ## Not mocked
 
@@ -44,6 +55,5 @@ Customers never answer a reply or an offer. There is no scheduled job, no model 
 
 ## Why we trust it
 
-`tests/test_twin.py` runs a refund desk written by hand. The right one passes the whole shift. Sixteen others have one fault each,
-and each must fail on the ticket and for the reason that fits its fault. That desk reads each message's meaning from the answer
-key, so its result says the mock works and nothing about our product.
+`tests/test_twin.py` compares every answer with the real ones, and plays the shift with a refund desk written by hand, which must pass. The same desk with one fault must fail on
+that ticket and for that reason. The desk reads each message's meaning from the answer key, so its result says nothing about our product.

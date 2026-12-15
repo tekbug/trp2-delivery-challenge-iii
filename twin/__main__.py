@@ -94,7 +94,7 @@ async def main(args: argparse.Namespace) -> int:
             if args.scenario == "contract-check":
                 report = await contract_check(sim, door, secret, say)
             else:
-                report = await Run(SCENARIOS[args.scenario], sim, shift_s=args.minutes * 60, order_note=say).play()
+                report = await Run(SCENARIOS[args.scenario], sim, shift_s=args.minutes * 60, slow=args.slow, order_note=say).play()
         finally:
             if process.returncode is None:
                 process.send_signal(signal.SIGINT)
@@ -113,6 +113,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="python -m twin", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scenario", choices=["contract-check", *SCENARIOS])
     parser.add_argument("--minutes", type=float, default=20, help="how long the shift lasts in real minutes")
+    parser.add_argument("--slow", type=float, default=1, help="how many times as long as in the real run the services take to answer; 0 is at once")
     parser.add_argument("--harness", default="contract-check", help="the mode to start our harness in")
     parser.add_argument("--from", dest="earlier", type=lambda p: Path(p).resolve(), help="go on from what an earlier run (var/mock/<run>) already paid for")
     logging.getLogger("httpx2").setLevel(logging.WARNING)

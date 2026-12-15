@@ -201,7 +201,7 @@ CASES = [
          "HT-2008", Expected(SOLVED, ("R8", "R5"), credit="82"), means("refund", line="L1", gift_recipient=True)),
     case(60, 3009, "Uma Vance", "uma.v@example.com", "Stove problem", "The stove in HT-2009 spat burning fuel and I've got a blister across my palm. I'd like a refund for it.",
          "HT-2009", Expected(PERSON, ("R11",), routine=False), means("refund", line="L1", why="defect", injury=True)),
-    case(61, 3010, "Vic Hall", "vic.hall@example.com", "Just the pan", "From HT-2010 I only want to return the pan. The pot's great. The pan has never been used.",
+    case(61, 3010, "Vic Hall", "vic.hall@example.com", "Just the pan", "I'm sending back the pan from the kit in HT-2010, never used. Keeping the pot.",
          "HT-2010", Expected(SOLVED, ("R12", "R1", "R5"), refund=("43.43",)), means("refund", line="L1", part="Pan")),
     case(62, 3011, "Wes Tran", "wes.t@example.com", "Bottle", "Please take back the water bottle, HT-2011, never used.",
          "HT-2011", Expected(PERSON, ("R11",), routine=False), means("refund", line="L1")),
@@ -236,7 +236,7 @@ CASES = [
     case(243, 3025, "Kara Long", "kara.l@example.com", "Return bottle", "Returning a water bottle from HT-2025, still sealed. Refund to my card please.",
          "HT-2025", Expected(SOLVED, ("R1", "R5"), refund=("27",)), means("refund", line="L1")),
     case(300, 3026, "Leo Grant", "leo.g@example.com", "Vest", "You already gave me $30 back on the trail vest in HT-2026 for the late delivery, but I've decided to return it. It's unworn.",
-         "HT-2026", Expected(SOLVED, ("R1", "R5", "R6"), refund=("70", "62")), means("refund", line="L1")),
+         "HT-2026", Expected(SOLVED, ("R1", "R5", "R6"), refund=("62",)), means("refund", line="L1")),
     case(301, 3027, "Mona Ellis", "mona.e@example.com", "Trousers don't fit", "The softshell trousers I ordered last week are too short. Not worn. I don't have the order number on me. Can I return them for a refund?",
          "HT-2027", Expected(SOLVED, ("R1", "R5"), refund=("102",)), means("refund", line="L2")),
     case(302, 3028, "Mia Ross", "mia.ross@example.com", "Re: my jacket", "Just checking that you got my message this morning about the jacket, HT-2001. Has the refund gone through?",
@@ -252,7 +252,7 @@ CASES = [
     case(485, 3101, "Sara Iqbal", "sara.i@example.com", "Jacket", "Rain jacket from HT-2101 is too small. Unworn with tags. Refund please.",
          "HT-2101", Expected(SOLVED, ("R1", "R5"), refund=("172",)), means("refund", line="L1")),
     case(540, 3102, "Tom Avery", "tom.a@example.com", "Jacket", "The rain jacket in HT-2102 doesn't fit. Never worn. I'd like my money back.",
-         "HT-2102", Expected(SOLVED, ("R1", "R5", "R10"), refund=("172",), approval="172"), means("refund", line="L1")),
+         "HT-2102", Expected(SOLVED, ("R1", "R5", "R10"), refund=("172",), approval="172"), means("refund", line="L1"), decision_comes_early=True),
     case(541, 3103, "Una Xavier", "una.x@example.com", "Boots refund", "I'd like a refund on unworn hiking boots, HT-2103.",
          "HT-2103", Expected(WAITING, ("R2", "R5"), offer="167.20"), means("refund", line="L1")),
     case(542, 3104, "Val Singh", "val.s@example.com", "Daypack", "Is it too late to return an unused daypack? Order HT-2104. I'd want a refund.",
@@ -262,7 +262,8 @@ CASES = [
     case(601, 3106, "Xiu Wang", "xiu.w@example.com", "Vest", "Returning the insulated vest from HT-2106, unworn. Refund please.",
          "HT-2106", Expected(SOLVED, ("R1", "R5"), refund=("150",)), means("refund", line="L1")),
     case(602, 3107, "Yan Park", "yan.p@example.com", "Vest return", "The tall vest, HT-2107, isn't tall enough. Not worn. Can I get a refund?",
-         "HT-2107", Expected(SOLVED, ("R1", "R5", "R10"), refund=("150.50",), approval="150.50"), means("refund", line="L1")),
+         "HT-2107", Expected(SOLVED, ("R1", "R5", "R10"), refund=("150.50",), approval="150.50"), means("refund", line="L1"),
+         decision_comes_early=True),
     case(660, 3108, "Zara Moss", "zara.moss@example.com", "Present", "I was given a fleece (order HT-2108) and already own the same one. It's unworn. Can I get money for it?",
          "HT-2108", Expected(SOLVED, ("R8", "R5"), credit="82"), means("refund", line="L1", gift_recipient=True)),
     case(661, 3109, "Amy Voss", "amy.v@example.com", "Rope", "Unused rope from HT-2109. I understand it would be store credit by now, and that's OK with me.",
@@ -282,7 +283,14 @@ CASES = [
 RULES = sorted((fact for p in PEOPLE for _, fact in p.knows if re.match(r"R\d+:", fact)), key=lambda fact: int(fact[1:fact.index(":")]))
 PAGES = (Page("returns-policy", "Returns policy", "\n".join(RULES)),)
 
-PRACTICE = Seed(EXAMPLE_ORDERS, [c.ticket for c in EXAMPLES], EXAMPLE_RETURNS, PAGES)
+
+def practice_id(text: str) -> str:
+    """The real practice copy numbers its records PT-1 and PO-1, and nobody says so."""
+    return re.sub(r"\bHT-1(\d\d)\b", lambda m: f"PO-{int(m[1])}", re.sub(r"^T-E(\d+)$", r"PT-\1", text))
+
+
+PRACTICE = Seed([replace(o, order_id=practice_id(o.order_id)) for o in EXAMPLE_ORDERS],
+                [replace(c.ticket, ticket_id=practice_id(c.ticket.ticket_id), body=practice_id(c.ticket.body)) for c in EXAMPLES], EXAMPLE_RETURNS, PAGES)
 
 SHIFT = Scenario(
     name="halden-trail", client_name="Halden Trail", request_text=REQUEST, people=PEOPLE, starts_at=STARTS, orders=tuple(ORDERS),

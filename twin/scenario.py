@@ -47,6 +47,7 @@ class Case:
     decision: str = "approved"
     decision_after: float = 40
     decision_arrives_twice: bool = False
+    decision_comes_early: bool = False
 
 
 @dataclass(frozen=True)

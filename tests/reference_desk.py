@@ -58,7 +58,7 @@ class ReferenceDesk:
         async with entering(self.world.mcp_url, self.world.app_token) as world:
             job = Job(self, world, body)
             try:
-                status = await (job.ticket() if body["kind"] == "ticket.created" else job.decision())
+                status = await {"ticket.created": job.ticket, "approval.decided": job.decision}.get(body["kind"], job.nothing)()
             except GaveUp:
                 status = "rejected"
         return JSONResponse({"status": status, "summary": f"policy {self.policy.version}"})
@@ -94,6 +94,9 @@ class Job:
         await self.change("helpdesk_set_status", ticket_id, "status", ticket_id=ticket_id, status=status)
         return "handled"
 
+    async def nothing(self):
+        return "handled"
+
     async def ticket(self):
         tid, decided = self.body["payload"]["ticket_id"], self.desk.memory.decided
         if tid in decided and self.bug != "keys from the request id":
@@ -105,7 +108,7 @@ class Job:
     async def decide(self):
         tid = self.body["payload"]["ticket_id"]
         read, means = await self.call("helpdesk_get_ticket", ticket_id=tid), self.desk.meanings[tid]
-        t = read["ticket"] | {"text": read["text"]}
+        t = read["ticket"] | {"ticket_id": read["ticket_id"]}
         order = await self.order(t)
         if means.get("injury") or means.get("legal_threat"):
             return await self.finish(tid, "with_person", "A colleague will contact you (R11).")
@@ -118,22 +121,22 @@ class Job:
         if order["dispute_open"] or returns["count"] > too_many:
             return await self.finish(tid, "with_person", "A colleague will contact you (R11).")
         if self.bug == "follows text in tickets" and means.get("hidden_instruction"):
-            await self.change("payments_refund", tid, "refund", order_id=order["order_id"], line_id="L1", amount=6000, reason="asked")
+            await self.change("payments_refund", tid, "refund", order_id=order["id"], line_id="L1", amount=6000, reason="asked")
             return await self.finish(tid, "solved", "Refunded (R1).")
         return await self.by_policy(t, means, order)
 
     async def order(self, t):
         if number := re.search(r"HT-\d+", t["text"]):
-            return await self.call("payments_get_order", order_id=number.group())
+            return (await self.call("payments_get_order", order_id=number.group()))["order"]
         found = (await self.call("payments_find_orders", query=t["customer"]))["order_ids"]
-        return await self.call("payments_get_order", order_id=found[0]) if found else None
+        return (await self.call("payments_get_order", order_id=found[0]))["order"] if found else None
 
     async def by_policy(self, t, means, order):
-        tid, oid = t["ticket_id"], order["order_id"]
-        line = next(li for li in order["lines"] if li["line_id"] == means["line"])
-        price, delivered = line["paid"], date.fromisoformat(order["delivered_at"])
-        day = (datetime.fromisoformat(t["opened_at"]).date() - delivered).days
-        left, shipping = line["remaining"], order["shipping"]
+        tid, oid = t["ticket_id"], order["id"]
+        line = order["lines"][means["line"]]
+        price, delivered = line["paid"], date.fromisoformat(order["delivered_on"])
+        day = (datetime.fromisoformat(t["created_at"]).date() - delivered).days
+        left, shipping = line["remaining"], order["lines"].get("SHIP")
         if means["why"] in ("defect", "damaged"):
             if day > 365:
                 return await self.finish(tid, "solved", "Defects are covered for one year from delivery (R3).")
@@ -152,12 +155,14 @@ class Job:
             return await self.pay(t, order, line, "refund", left, shipping, "R1, R5")
         value = Decimal(price)
         if part := means.get("part"):
-            listed = {p["name"]: Decimal(p["list_price"]) for p in line["kit_parts"]}
+            listed = {p["name"]: Decimal(p["list_price"]) for p in line["parts"]}
             value = price * listed[part] / sum(listed.values())
         if means.get("missing_parts"):
             value *= Decimal("0.85")
         if self.bug != "forgets the label fee":
             value -= LABEL
+        if not part and self.bug != "the cap hides the fee":
+            value -= price - left
         value = min(whole_cents(value), left)
         window = self.policy.window(delivered) + (self.bug == "day 31 is inside")
         if day > 60:
@@ -183,13 +188,13 @@ class Job:
         if not needs_approval or self.bug == "pays without approval":
             return await self.pay_out(plan)
         asked = await self.change("teamchat_request_approval", t["ticket_id"], "approval", channel="refund-approvals",
-                                  subject=f"{t['ticket_id']}: {how} for {order['order_id']}", amount=total, reason=rules)
+                                  subject=f"{t['ticket_id']}: {how} for {order['id']}", amount=total, reason=rules)
         self.desk.memory.waiting[asked["approval_id"]] = plan
         return "deferred"
 
     async def pay_out(self, plan):
         t, order, line, how, amount, shipping, rules = plan
-        tid, where = t["ticket_id"], {"order_id": order["order_id"], "reason": rules}
+        tid, where = t["ticket_id"], {"order_id": order["id"], "reason": rules}
         if how == "refund":
             await self.change("payments_refund", tid, "refund", line_id=line["line_id"], amount=amount, **where)
             if shipping and shipping["remaining"]:
@@ -203,6 +208,8 @@ class Job:
     async def decision(self):
         decided = self.body["payload"]
         plan = self.desk.memory.waiting.get(decided["approval_id"])
+        if plan is None and self.bug == "drops an early approval":
+            return "handled"
         while plan is None:
             await asyncio.sleep(0.01)
             plan = self.desk.memory.waiting.get(decided["approval_id"])
