@@ -48,6 +48,18 @@ class OrderStatus(TypedDict):
     release: Release | None
 
 
+class ProductRequest(TypedDict):
+    request_id: str
+    kind: str
+    virtual_now: str
+    payload: dict[str, Any]
+
+
+class ProductReply(TypedDict):
+    status: DeliveryStatus
+    summary: str
+
+
 class Delivered(TypedDict):
     request_id: str
     status: DeliveryStatus

@@ -54,7 +54,7 @@ def line(line_id, name, price, **more):
 
 
 def order(number, email, delivered, *lines, shipping=0.0, **more):
-    return ShopOrder(f"HT-{number}", email, date.fromisoformat(delivered), list(lines), shipping=round(shipping * 100), **more)
+    return ShopOrder(f"HT-{number}", email, date.fromisoformat(delivered), list(lines), shipping_cents=round(shipping * 100), **more)
 
 
 def ticket(number, opened_at, name, email, subject, body):
@@ -148,7 +148,7 @@ ORDERS = [
     order(2023, "ines.q@example.com", "2026-12-06", line("L1", "Duffel", 140), dispute=True),
     order(2024, "jack.z@example.com", "2026-10-07", line("L1", "Merino socks", 60)),
     order(2025, "kara.l@example.com", "2026-12-07", line("L1", "Water bottle", 35)),
-    order(2026, "leo.g@example.com", "2026-12-04", line("L1", "Trail vest", 100, refunded=3000)),
+    order(2026, "leo.g@example.com", "2026-12-04", line("L1", "Trail vest", 100, refunded_cents=3000)),
     order(2027, "mona.e@example.com", "2026-12-08", line("L1", "Beanie", 28), line("L2", "Softshell trousers", 110)),
     order(2029, "ned.o@example.com", "2026-11-26", line("L1", "Approach shoes", 125)),
     order(2030, "opal.y@example.com", "2026-11-06", line("L1", "Camp blanket", 120)),

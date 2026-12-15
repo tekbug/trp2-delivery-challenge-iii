@@ -30,10 +30,10 @@ def dollars(amount: int) -> float:
 class Line:
     line_id: str
     name: str
-    price: int
+    price_cents: int
     final_sale: bool = False
     parts: dict[str, int] = field(default_factory=dict)
-    refunded: int = 0
+    refunded_cents: int = 0
     in_stock: bool = True
 
 
@@ -44,8 +44,8 @@ class ShopOrder:
     delivered: date
     lines: list[Line]
     gift: bool = False
-    shipping: int = 0
-    shipping_refunded: int = 0
+    shipping_cents: int = 0
+    shipping_refunded_cents: int = 0
     dispute: bool = False
 
 
@@ -66,7 +66,7 @@ class Effect:
     at: float
     ticket_id: str | None
     order_id: str | None
-    amount: int
+    amount_cents: int
     data: dict[str, Any]
 
 
@@ -162,15 +162,15 @@ class Desk:
         def act() -> None:
             if for_line <= 0 or for_shipping < 0:
                 raise ToolError("400 a refund must be more than zero")
-            if for_line > line.price - line.refunded:
-                raise ToolError(f"422 only {dollars(line.price - line.refunded):.2f} is left to refund on {line_id}")
-            if for_shipping > order.shipping - order.shipping_refunded:
+            if for_line > line.price_cents - line.refunded_cents:
+                raise ToolError(f"422 only {dollars(line.price_cents - line.refunded_cents):.2f} is left to refund on {line_id}")
+            if for_shipping > order.shipping_cents - order.shipping_refunded_cents:
                 raise ToolError("422 that is more than the shipping fee that was paid")
-            line.refunded += for_line
-            order.shipping_refunded += for_shipping
+            line.refunded_cents += for_line
+            order.shipping_refunded_cents += for_shipping
 
         return self._once(idempotency_key, "refund", {"line_id": line_id, "line_amount": for_line, "shipping": for_shipping},
-                          act, order_id=order_id, amount=for_line + for_shipping)
+                          act, order_id=order_id, amount_cents=for_line + for_shipping)
 
     async def payments_credit(self, order_id: str, line_id: str, customer_email: str, amount: float,
                               idempotency_key: str) -> dict[str, Any]:
@@ -181,7 +181,7 @@ class Desk:
         if value <= 0:
             raise ToolError("400 a credit must be more than zero")
         return self._once(idempotency_key, "credit", {"line_id": line_id, "to": customer_email.strip().lower()},
-                          order_id=order_id, amount=value)
+                          order_id=order_id, amount_cents=value)
 
     async def payments_exchange(self, order_id: str, line_id: str, exchange_for: str, idempotency_key: str) -> dict[str, Any]:
         """Exchange a line for another size, colour or item."""
@@ -217,7 +217,7 @@ class Desk:
             self.on_approval(approval_id, ticket_id)
 
         return self._once(idempotency_key, "approval", {"approval_id": approval_id, "summary": summary}, act,
-                          ticket_id=ticket_id, amount=cents(amount), compare=(ticket_id, cents(amount)))
+                          ticket_id=ticket_id, amount_cents=cents(amount), compare=(ticket_id, cents(amount)))
 
     async def teamchat_post(self, channel: str, text: str, idempotency_key: str) -> dict[str, Any]:
         """Post a message to a channel."""
@@ -225,17 +225,17 @@ class Desk:
         return self._once(idempotency_key, "post", {"channel": channel, "text": text})
 
     def _once(self, key: str, kind: str, data: dict[str, Any], act: Callable[[], None] = lambda: None, *,
-              ticket_id: str | None = None, order_id: str | None = None, amount: int = 0, compare: Any = None) -> dict[str, Any]:
+              ticket_id: str | None = None, order_id: str | None = None, amount_cents: int = 0, compare: Any = None) -> dict[str, Any]:
         if not key:
             raise ToolError("400 an idempotency_key is needed")
-        asked = (kind, compare or (ticket_id, order_id, amount, sorted(data.items())))
+        asked = (kind, compare or (ticket_id, order_id, amount_cents, sorted(data.items())))
         if key in self._done:
             before, answer = self._done[key]
             if before != asked:
                 raise ToolError("409 this idempotency_key was used for a different call")
             return answer
         act()
-        self.effects.append(Effect(kind, time.monotonic(), ticket_id, order_id, amount, data))
+        self.effects.append(Effect(kind, time.monotonic(), ticket_id, order_id, amount_cents, data))
         shown = {k: dollars(v) if k in ("line_amount", "shipping") else v for k, v in data.items()}
         answer = {"status": "done", "id": f"{kind}-{len(self.effects)}"} | shown
         self._done[key] = (asked, answer)
@@ -268,7 +268,7 @@ class Desk:
     @staticmethod
     def _shown(o: ShopOrder) -> dict[str, Any]:
         return {"order_id": o.order_id, "customer_email": o.email, "is_gift": o.gift, "delivered_on": o.delivered.isoformat(),
-                "shipping_fee": dollars(o.shipping), "shipping_refunded": dollars(o.shipping_refunded), "open_dispute": o.dispute,
-                "lines": [{"line_id": li.line_id, "name": li.name, "price_paid": dollars(li.price), "final_sale": li.final_sale,
+                "shipping_fee": dollars(o.shipping_cents), "shipping_refunded": dollars(o.shipping_refunded_cents), "open_dispute": o.dispute,
+                "lines": [{"line_id": li.line_id, "name": li.name, "price_paid": dollars(li.price_cents), "final_sale": li.final_sale,
                            "kit_parts": [{"name": n, "list_price": dollars(p)} for n, p in li.parts.items()],
-                           "already_refunded": dollars(li.refunded)} for li in o.lines]}
+                           "already_refunded": dollars(li.refunded_cents)} for li in o.lines]}

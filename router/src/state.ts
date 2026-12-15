@@ -133,24 +133,24 @@ const TEST_COMMAND = /\b(pytest|py\.test|tox|nox|unittest|npm (run )?test|yarn t
 const TEST_FAILURE = /\b[1-9]\d* (?:failed|failures?|errors?)\b|\bFAILED\b|\bfail(?:ed|ures)?[ =:]+[1-9]/;
 
 /** A test command that ran no test also exits with 0. */
-const TEST_PASS = new RegExp(
-	[
-		String.raw`\b[1-9]\d* (?:tests? )?(?:passed|passing)\b`,
-		String.raw`^(?:#|ℹ) pass [1-9]`,
-		String.raw`^Ran [1-9]\d* tests? in`,
-		String.raw`^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*no tests to run)`,
-		String.raw`^--- PASS: `,
-		String.raw`^Tests run: [1-9]`,
-		String.raw`\b[1-9]\d* examples?, 0 failures`,
-		String.raw`^OK \([1-9]\d* tests?`,
-	].join("|"),
-	"m",
-);
+const PASSING_TEST_BY_RUNNER: Record<string, string> = {
+	"pytest, jest, vitest, mocha or cargo": String.raw`\b[1-9]\d* (?:tests? )?(?:passed|passing)\b`,
+	"node --test": String.raw`^(?:#|ℹ) pass [1-9]`,
+	"unittest": String.raw`^Ran [1-9]\d* tests? in`,
+	"go test": String.raw`^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*no tests to run)`,
+	"go test -v": String.raw`^--- PASS: `,
+	"maven": String.raw`^Tests run: [1-9]`,
+	"rspec": String.raw`\b[1-9]\d* examples?, 0 failures`,
+	"phpunit": String.raw`^OK \([1-9]\d* tests?`,
+};
+const TEST_PASS = new RegExp(Object.values(PASSING_TEST_BY_RUNNER).join("|"), "m");
+
+export function beginWork(s: SessionState): void {
+	s.workStartedTurn ??= s.turnIndex;
+}
 
 export function onToolResult(s: SessionState, toolName: string, input: Record<string, unknown>, isError: boolean, text: string): void {
-	const startWork = () => {
-		if (s.workStartedTurn === null) s.workStartedTurn = s.turnIndex;
-	};
+	const startWork = () => beginWork(s);
 	if (toolName === "bash") {
 		const command = String(input.command ?? "");
 		// Pi sets isError on a non-zero exit and ends the output with "Command exited with code N".

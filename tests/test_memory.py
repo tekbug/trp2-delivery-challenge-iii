@@ -18,11 +18,11 @@ def test_a_lesson_travels_from_one_build_to_the_next(tmp_path):
     memory = ModelMemory(tmp_path / "var" / "models.jsonl", [GLM])
     for name in ("first", "second"):
         (tmp_path / name).mkdir()
-    lent_at = time.time() - 1
+    lent_at_s = time.time() - 1
     copy = memory.lend(tmp_path / "first")
     lesson = line(at=now(), model=GLM, why="busy", s=1.2)
     copy.write_text(lesson + "\n")
-    assert memory.take_back(copy, lent_at) == 1
+    assert memory.take_back(copy, lent_at_s) == 1
     again = memory.lend(tmp_path / "second")
     assert again.read_text() == lesson + "\n"
     assert memory.take_back(again, time.time()) == 0, "what was lent is not added twice"

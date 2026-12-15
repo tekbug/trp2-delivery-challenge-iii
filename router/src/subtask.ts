@@ -15,7 +15,7 @@ export function taskText(branch: () => unknown[]): string {
 const textOf = (content: unknown): string =>
 	typeof content === "string" ? content : (Array.isArray(content) ? content : []).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("\n");
 
-export function beforeCut(branch: readonly unknown[], firstKeptEntryId: string): { asked: string; said: string[] } {
+export function everythingSaidBefore(branch: readonly unknown[], firstKeptEntryId: string): { asked: string; said: string[] } {
 	const at = (branch as any[]).findIndex((e) => e?.id === firstKeptEntryId);
 	const messages = (at < 0 ? branch : branch.slice(0, at)).map((e: any) => (e?.type === "message" ? e.message : null));
 	const texts = (role: string) => messages.filter((m) => m?.role === role).map((m) => textOf(m.content).trim()).filter(Boolean);

@@ -35,11 +35,10 @@ export function shellWrites(command: string): ShellWrites {
 
 	const paths = new Set<string>();
 	let edits = false;
-	const wrote = (p: string | null) => {
-		if (p === null) {
-			if (!relScratch) edits = true;
-			return;
-		}
+	const wroteUnnamed = () => {
+		if (!relScratch) edits = true;
+	};
+	const wrote = (p: string) => {
 		if (p === "" || p.startsWith("&") || p === "-" || isScratch(p)) return;
 		edits = true;
 		paths.add(p.replace(/^\.\//, ""));
@@ -53,10 +52,13 @@ export function shellWrites(command: string): ShellWrites {
 		for (const m of script.matchAll(OPEN_ARG)) {
 			const arg = m[1].trim();
 			const p = literal(arg) ?? (vars.has(arg) ? vars.get(arg)! : null);
-			if (p !== null) named = true;
-			wrote(p);
+			if (p === null) wroteUnnamed();
+			else {
+				named = true;
+				wrote(p);
+			}
 		}
-		if (!named) wrote(null);
+		if (!named) wroteUnnamed();
 	}
 
 	const bare = shell.replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/gs, "Q");
@@ -72,7 +74,7 @@ export function shellWrites(command: string): ShellWrites {
 		else if (cmd === "patch" || (cmd === "git" && /^(apply|am|checkout|restore)$/.test(words[1] ?? ""))) {
 			const files = cmd === "git" && words.includes("--") ? words.slice(words.indexOf("--") + 1) : [];
 			if (files.length) files.forEach(wrote);
-			else wrote(null);
+			else wroteUnnamed();
 		}
 	}
 	return { edits, paths: [...paths] };

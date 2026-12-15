@@ -10,8 +10,8 @@ import { explain } from "./explain.ts";
 import { ModelMemory, whyFailed } from "./memory.ts";
 import { applyPolicy, loadPolicy, type Policy } from "./policy.ts";
 import { shellWrites } from "./shell.ts";
-import { emptyTotals, newState, onAssistantMessage, onToolCall, onToolResult, onTurnEnd, phaseOf, resetLedger, switchLosses, type SessionState } from "./state.ts";
-import { beforeCut, buildSpec, runChild, taskText } from "./subtask.ts";
+import { beginWork, emptyTotals, newState, onAssistantMessage, onToolCall, onToolResult, onTurnEnd, phaseOf, resetLedger, switchLosses, type SessionState } from "./state.ts";
+import { everythingSaidBefore, buildSpec, runChild, taskText } from "./subtask.ts";
 import { TraceWriter } from "./trace.ts";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -24,7 +24,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	const traceDir = process.env.ROUTER_TRACE_DIR ?? join(tmpdir(), "copperline-router");
 	const engine = rulesEngine;
 	const horizonCalls = Number(process.env.ROUTER_HORIZON_CALLS ?? 10);
-	const FIT_SLACK = 1.25;
+	const TOKENIZER_SLACK = 1.25;
 	const maxTurns = Number(process.env.ROUTER_MAX_TURNS ?? 100);
 	const subtaskTimeoutMs = Number(process.env.ROUTER_SUBTASK_TIMEOUT_S ?? 1800) * 1000;
 	const subtaskOf = process.env.ROUTER_SUBTASK_OF ?? null;
@@ -38,11 +38,11 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	let s: SessionState = newState("unstarted");
 	let trace = new TraceWriter(traceDir, `unstarted-${process.pid}`);
 	let pending: Rec | null = null;
-	let beforeFailure: SessionState | null = null;
+	let stateBeforeFailedCall: SessionState | null = null;
 	let requestSentAt: number | null = null;
-	let replyLimit: number | null = null;
+	let replyLimitTokens: number | null = null;
 	let firstTokenAt: number | null = null;
-	let firstPrompt = 0;
+	let firstPromptTokens = 0;
 	let firstModel: string | undefined;
 	const recent: Rec[] = [];
 
@@ -82,7 +82,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		const m = find(ctx, id) as Rec | undefined;
 		const window = typeof m?.contextWindow === "number" && m.contextWindow > 0 ? m.contextWindow : null;
 		const reserve = Math.min(typeof m?.maxTokens === "number" && m.maxTokens > 0 ? m.maxTokens : 8192, 8192);
-		const need = Math.ceil(promptTokens * FIT_SLACK) + reserve;
+		const need = Math.ceil(promptTokens * TOKENIZER_SLACK) + reserve;
 		return { ok: window === null || need <= window, need, window };
 	}
 
@@ -90,7 +90,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		const m = find(ctx, id);
 		return m !== undefined && ctx.modelRegistry.hasConfiguredAuth(m);
 	};
-	const withCredentials = (ctx: ExtensionContext) => [...policy.models].filter((m) => usable(ctx, m.id)).sort((a, b) => b.tier - a.tier);
+	const credentialedStrongestFirst = (ctx: ExtensionContext) => [...policy.models].filter((m) => usable(ctx, m.id)).sort((a, b) => b.tier - a.tier);
 
 	const resting = (id: string, now: number) => memory?.resting(id, now) ?? false;
 	const awake = (models: Policy["models"], now: number) =>
@@ -98,27 +98,26 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	function nextAfter(ctx: ExtensionContext, failedId: string, promptTokens: number, now: number) {
 		const tier = tierOf(failedId);
 		if (tier === null) return undefined;
-		return awake(withCredentials(ctx), now)
+		return awake(credentialedStrongestFirst(ctx), now)
 			.filter((m) => m.id !== failedId && (memory ? m.tier >= tier : m.tier > tier) && fit(ctx, m.id, promptTokens).ok)
 			.sort((a, b) => a.tier - b.tier)[0];
 	}
 
-	function price(id: string, warm: boolean, P: number, n: number, o: number): CallEstimate {
-		const cached = warm ? Math.round(P * (memory?.cacheShare(id) ?? 1)) : P;
-		return estimateCall(id, warm, cached, n + P - cached, o, prices);
+	function price(id: string, warm: boolean, prefixTokens: number, addedTokens: number, outputTokens: number): CallEstimate {
+		const cached = warm ? Math.round(prefixTokens * (memory?.cacheShare(id) ?? 1)) : prefixTokens;
+		return estimateCall(id, warm, cached, addedTokens + prefixTokens - cached, outputTokens, prices);
 	}
 
 	/** "out of budget" is a phrase Pi never retries on. Without it, Pi reads an amount such as 0.500 as a server error. */
-	function keepUnderCeiling(rec: Rec, call: CallEstimate): void {
+	function replyLimitOrStop(rec: Rec, call: CallEstimate): number | null {
 		const limit = policy.limits;
-		replyLimit = null;
-		if (limit?.at_ceiling !== "stop") return;
+		if (limit?.at_ceiling !== "stop") return null;
 		const perToken = (prices[call.model]?.usd.output ?? 0) / 1e6;
 		const promptUsd = call.usd - call.tokens.output * perToken;
 		const left = limit.cost_ceiling_per_task_usd - s.totals.usd - promptUsd;
-		if (perToken > 0) replyLimit = Math.floor(left / perToken);
+		const allowed = perToken > 0 ? Math.floor(left / perToken) : null;
 		const least = limit.least_reply_tokens ?? 1;
-		if (left >= 0 && (replyLimit === null || replyLimit >= least)) return;
+		if (left >= 0 && (allowed === null || allowed >= least)) return allowed;
 		pending = null;
 		const money = { spent_usd: s.totals.usd, prompt_usd: promptUsd, ceiling_usd: limit.cost_ceiling_per_task_usd };
 		trace.write({ ...rec, kind: "stopped", by: "LIMIT-COST-CEILING", ...money });
@@ -142,7 +141,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				const up = nextAfter(ctx, failedId, promptNow, now);
 				const error = request.failed.message.errorMessage;
 				if (up) {
-					const was = beforeFailure ?? s;
+					const was = stateBeforeFailedCall ?? s;
 					const P = was.prefixTokens || promptNow;
 					const n = was.prefixTokens === 0 ? 0 : newTokens(failedId, was.lastOutputTokens, was.newToolChars, prices);
 					const o = was.lastOutputTokens || 400;
@@ -158,7 +157,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 						loses,
 						error,
 					};
-					keepUnderCeiling(pending, pending.estimate.chosen);
+					replyLimitTokens = replyLimitOrStop(pending, pending.estimate.chosen);
 					return { model: find(ctx, up.id)!, thinkingLevel: request.failed.thinkingLevel ?? thinkingLevel };
 				}
 				pending = { ...base, decision: { model: failedId, rule: "RETRY-SAME-MODEL" }, error };
@@ -166,9 +165,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			}
 			if (s.routingOff || request.reason === "direct") {
 				const last = s.lastModel && policy.models.some((m) => m.id === s.lastModel) && find(ctx, s.lastModel) ? s.lastModel : undefined;
-				const id = s.routingOff ? policy.when_routing_is_off : (last ?? withCredentials(ctx)[0]?.id ?? policy.when_routing_is_off);
+				const id = s.routingOff ? policy.when_routing_is_off : (last ?? credentialedStrongestFirst(ctx)[0]?.id ?? policy.when_routing_is_off);
 				pending = { ...base, decision: { model: id, rule: s.routingOff ? "ROUTING-OFF" : "DIRECT-CURRENT" } };
-				keepUnderCeiling(pending, price(id, false, s.prefixTokens || roughTokens(request.messages), 0, s.lastOutputTokens || 400));
+				replyLimitTokens = replyLimitOrStop(pending, price(id, false, s.prefixTokens || roughTokens(request.messages), 0, s.lastOutputTokens || 400));
 				return { model: find(ctx, id)!, thinkingLevel };
 			}
 
@@ -181,7 +180,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			const f = features(request.reason, current, warm, P, now);
 			const advice = engine.suggest(f);
 			const skipped: string[] = [];
-			const all = withCredentials(ctx);
+			const all = credentialedStrongestFirst(ctx);
 			const creds = awake(all, now);
 			const asleep = all.filter((m) => !creds.includes(m)).map((m) => m.id);
 			const available = new Set(
@@ -230,7 +229,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 					cache: marker ? "kept: Pi sends the level as a per-message effort marker" : effortLosesCache ? "lost: measured on this model" : "provider-dependent: the level is a request parameter",
 				};
 			}
-			keepUnderCeiling(pending, chosen);
+			replyLimitTokens = replyLimitOrStop(pending, chosen);
 			s.lastEffort = d.effort;
 			return { model: target, thinkingLevel: level };
 		},
@@ -238,19 +237,19 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 
 	pi.on("session_start", (_event, ctx) => {
 		s = newState(ctx.sessionManager.getSessionId());
-		beforeFailure = null;
+		stateBeforeFailedCall = null;
 		trace = new TraceWriter(traceDir, s.sessionId);
-		firstPrompt = 0;
+		firstPromptTokens = 0;
 		trace.write({ kind: "session_start", session: s.sessionId, policy: policy.version, engine: engine.name, model: ctx.model ? keyOf(ctx.model) : null, pid: process.pid, subtask_of: subtaskOf, ...(memory ? { remembered: memory.summary(Date.now()) } : {}) });
 	});
 
 	pi.on("before_provider_request", (event, ctx) => {
 		requestSentAt = Date.now();
 		firstTokenAt = null;
-		if (replyLimit === null || ctx.model?.provider !== "router") return undefined;
+		if (replyLimitTokens === null || ctx.model?.provider !== "router") return undefined;
 		const payload = event.payload as Rec;
 		const key = "max_completion_tokens" in payload ? "max_completion_tokens" : "max_tokens";
-		return { ...payload, [key]: Math.min(payload[key] ?? Number.POSITIVE_INFINITY, replyLimit) };
+		return { ...payload, [key]: Math.min(payload[key] ?? Number.POSITIVE_INFINITY, replyLimitTokens) };
 	});
 
 	pi.on("message_update", (event) => {
@@ -310,9 +309,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 			if (why === "slow") s.slowCallsInARow = 0;
 		}
 
-		if (m.stopReason !== "error") beforeFailure = null;
-		else beforeFailure ??= { ...s };
-		if (firstPrompt === 0 && prompt > 0) [firstPrompt, firstModel] = [prompt, id];
+		if (m.stopReason !== "error") stateBeforeFailedCall = null;
+		else stateBeforeFailedCall ??= { ...s };
+		if (firstPromptTokens === 0 && prompt > 0) [firstPromptTokens, firstModel] = [prompt, id];
 		s.newToolChars = 0;
 		s.prefixTokens = prompt;
 		s.lastOutputTokens = u.output ?? s.lastOutputTokens;
@@ -334,7 +333,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		requestSentAt = null;
 		// Pi ends the whole session when a model does not exist, and still exits with 0. If another model can take over,
 		// say so in the words Pi retries on; route() then picks it.
-		if (memory && why === "missing" && nextAfter(ctx, id, beforeFailure?.prefixTokens ?? 0, now)) {
+		if (memory && why === "missing" && nextAfter(ctx, id, stateBeforeFailedCall?.prefixTokens ?? 0, now)) {
 			return { message: { ...event.message, errorMessage: `service unavailable (${id} is missing; the router has another model): ${m.errorMessage}` } as typeof event.message };
 		}
 	});
@@ -345,8 +344,8 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		if (policy.first_change !== "strongest" || ctx.model?.provider !== "router") return undefined;
 		const changes = toolName === "edit" || toolName === "write" || (toolName === "bash" && shellWrites(String(input.command ?? "")).edits);
 		const tier = tierOf(s.lastModel);
-		if (!changes || tier === null || tier >= (withCredentials(ctx)[0]?.tier ?? 0)) return undefined;
-		s.workStartedTurn ??= s.turnIndex;
+		if (!changes || tier === null || tier >= (credentialedStrongestFirst(ctx)[0]?.tier ?? 0)) return undefined;
+		beginWork(s);
 		trace.write({ kind: "refused_change", session: s.sessionId, call: s.callIndex, rule: "FLOOR-FIRST-CHANGE", model: s.lastModel, tool: toolName });
 		return { block: true, reason: "This change was not made: the files are as they were. Decide for yourself whether it is right, then make the change you want." };
 	});
@@ -365,7 +364,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		if (last.toolCalls > 0 || (last.stop !== "stop" && last.stop !== "length")) return;
 		const phase = phaseOf(s);
 		if (subtaskRule.unless_phase?.includes(phase) || s.subtasks >= subtaskRule.max_per_task) return;
-		const ranked = withCredentials(ctx);
+		const ranked = credentialedStrongestFirst(ctx);
 		const target = subtaskRule.to_tier === "strongest" ? ranked[0] : (ranked.find((m) => m.tier === subtaskRule.to_tier) ?? ranked[0]);
 		const tier = tierOf(last.model);
 		if (!target || tier === null || tier >= target.tier) return;
@@ -383,7 +382,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		});
 		const effort = subtaskRule.effort === "session" ? String((ctx as Rec).thinkingLevel ?? "medium") : subtaskRule.effort;
 		const turns = Math.max(1, maxTurns - s.turnIndex);
-		const firstPromptEst = promptAfterSwitch(firstPrompt + Math.max(0, Math.ceil((spec.length - task.length) / 4)), 0, firstModel, target.id, prices);
+		const firstPromptEst = promptAfterSwitch(firstPromptTokens + Math.max(0, Math.ceil((spec.length - task.length) / 4)), 0, firstModel, target.id, prices);
 		const estimate = price(target.id, false, 0, firstPromptEst, s.lastOutputTokens || 500);
 		const ceiling = policy.limits?.cost_ceiling_per_task_usd;
 		if (ceiling !== undefined && s.totals.usd + estimate.usd > ceiling) {
@@ -445,7 +444,7 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	pi.on("session_before_compact", (event, ctx) => {
 		if (policy.compaction?.summary !== "facts" || ctx.model?.provider !== "router") return undefined;
 		const { firstKeptEntryId, tokensBefore } = event.preparation;
-		const { asked, said } = beforeCut(event.branchEntries, firstKeptEntryId);
+		const { asked, said } = everythingSaidBefore(event.branchEntries, firstKeptEntryId);
 		if (!asked && !said.length) return undefined;
 		const tests = s.edits === 0 ? undefined : s.testsPassedSinceEdit ? "passed after the last change" : s.failingTestRunsInARow > 0 ? "failing" : "not seen passing since the last change";
 		const facts = { filesRead: [...s.work.read], filesChanged: [...s.work.changed], commands: s.work.commands, commandsRun: s.work.run, commandsFailed: s.work.failed };

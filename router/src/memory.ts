@@ -5,7 +5,7 @@ export interface RestPolicy { first_s: number; most_s: number; missing_s: number
 export interface Seen { at: number; model: string; why?: Why; s?: number; could?: number; cached?: number }
 interface Known { calls: number; failures: number; inARow: number; restUntil: number; why: Why | null; could: number; cached: number }
 
-const ENOUGH_TOKENS = 20_000;
+const MIN_TOKENS_TO_TRUST_SHARE = 20_000;
 
 const MISSING = /\b404\b|not a valid model|no endpoints found|model[^.]{0,80}not (?:found|offered|available)/i;
 const BUSY = /\b(?:429|503|529)\b|rate.?limit|too many requests|overloaded|capacity|unavailable/i;
@@ -64,7 +64,7 @@ export class ModelMemory {
 
 	cacheShare(model: string): number {
 		const k = this.known.get(model);
-		return k && k.could >= ENOUGH_TOKENS ? k.cached / k.could : 1;
+		return k && k.could >= MIN_TOKENS_TO_TRUST_SHARE ? k.cached / k.could : 1;
 	}
 
 	summary(now: number): Record<string, unknown> {

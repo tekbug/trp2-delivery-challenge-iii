@@ -42,13 +42,17 @@ def dollars(name: str, default: float | None) -> float | None:
     return value
 
 
+def in_sandbox() -> bool:
+    return bool(os.environ.get("SIMHOURS_WORKDIR"))
+
+
 async def serve(mode: str) -> None:
     secret = os.environ.get("SIMHOURS_REGISTRATION_SECRET", "")
     if not secret:
         sys.exit("SIMHOURS_REGISTRATION_SECRET is not set. Sim Hours shows it once, when you register the harness.")
     port = int(os.environ.get("PORT") or 8080)
-    work = Path(os.environ.get("SIMHOURS_WORKDIR") or ROOT / "var")
-    traces = work / "traces" if os.environ.get("SIMHOURS_WORKDIR") else ROOT / "traces" / "live"
+    work = Path(os.environ["SIMHOURS_WORKDIR"]) if in_sandbox() else ROOT / "var"
+    traces = work / "traces" if in_sandbox() else ROOT / "traces" / "live"
     caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None))
     store = Store(work / "harness.db", traces)
     async with serving(stand_in) as stand_in_url:

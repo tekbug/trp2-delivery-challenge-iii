@@ -35,11 +35,11 @@ class OrderRun:
         self._store.switch_live(self.order, release, url)
 
 
-Pipeline = Callable[[OrderRun], Awaitable[None]]
+RestartablePipeline = Callable[[OrderRun], Awaitable[None]]
 
 
 class OrderRunner:
-    def __init__(self, store: Store, pipeline: Pipeline, caps: Caps = Caps()):
+    def __init__(self, store: Store, pipeline: RestartablePipeline, caps: Caps = Caps()):
         self.store = store
         self.pipeline = pipeline
         self.caps = caps

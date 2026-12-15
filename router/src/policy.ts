@@ -13,14 +13,16 @@ interface Limits {
 	rules?: { id: string; why?: string }[];
 }
 interface Floor { id: string; paths?: string[]; phase?: string; min_tier: TierRef; why?: string; re?: RegExp[] }
+export type Effort = "session" | "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
+
 interface EffortPolicy {
-	default: string;
-	on_step_up_at_strongest: string;
+	default: Effort;
+	on_step_up_at_strongest: Effort;
 	sticky?: boolean;
 	why?: string;
 }
 interface NoSwitch { id: string; why?: string; when?: Record<string, number | string>; min_turns_between_switches?: number; max_switches_per_task?: number }
-export interface SubtaskRule { id: string; trigger: "early_stop"; unless_phase?: string[]; to_tier: TierRef; effort: string; max_per_task: number; why?: string }
+export interface SubtaskRule { id: string; trigger: "early_stop"; unless_phase?: string[]; to_tier: TierRef; effort: Effort; max_per_task: number; why?: string }
 
 export interface Policy {
 	version: string;
@@ -40,13 +42,15 @@ export interface Policy {
 }
 
 export function globToRegExp(glob: string): RegExp {
+	const ANY_DIRS = "\u0000";
+	const ANYTHING = "\u0001";
 	const re = glob
 		.replace(/[.+^${}()|[\]\\]/g, "\\$&")
-		.replace(/\*\*\//g, "\u0000")
-		.replace(/\*\*/g, "\u0001")
+		.replace(/\*\*\//g, ANY_DIRS)
+		.replace(/\*\*/g, ANYTHING)
 		.replace(/\*/g, "[^/]*")
-		.replace(/\u0000/g, "(?:.*/)?")
-		.replace(/\u0001/g, ".*");
+		.replaceAll(ANY_DIRS, "(?:.*/)?")
+		.replaceAll(ANYTHING, ".*");
 	return new RegExp(`^${re}$`);
 }
 
@@ -81,7 +85,7 @@ export function loadPolicy(path: string): Policy {
 export interface Decision {
 	model: string;
 	tier: number;
-	effort: string;
+	effort: Effort;
 	fired: string[];
 	unmet: string[];
 	stay: boolean;
@@ -144,7 +148,7 @@ export function applyPolicy(
 	}
 
 	let floorTier = -1;
-	let wanted = -1;
+	let floorTierInPolicy = -1;
 	const strongestInPolicy = Math.max(...p.models.map((m) => m.tier));
 	let pathFloor = -1;
 	for (const fl of p.floors) {
@@ -152,7 +156,7 @@ export function applyPolicy(
 		const byPhase = fl.phase !== undefined && fl.phase === f.phase;
 		if (byPath || byPhase) {
 			floorTier = Math.max(floorTier, resolve(fl.min_tier));
-			wanted = Math.max(wanted, fl.min_tier === "strongest" ? strongestInPolicy : fl.min_tier);
+			floorTierInPolicy = Math.max(floorTierInPolicy, fl.min_tier === "strongest" ? strongestInPolicy : fl.min_tier);
 			if (byPath) pathFloor = Math.max(pathFloor, resolve(fl.min_tier));
 			fired.push(fl.id);
 		}
@@ -160,7 +164,7 @@ export function applyPolicy(
 	if (floorTier > target) target = floorTier;
 
 	let pick = pool.find((m) => m.tier >= target) ?? pool[pool.length - 1];
-	if (pick.tier < wanted) unmet.push(`FLOOR-UNMET(min ${wanted}, best ${pick.tier})`);
+	if (pick.tier < floorTierInPolicy) unmet.push(`FLOOR-UNMET(min ${floorTierInPolicy}, best ${pick.tier})`);
 
 	const switching = current !== undefined && pick.id !== current && available.has(current);
 	const currentMeetsFloor = curTier !== null && curTier >= floorTier;

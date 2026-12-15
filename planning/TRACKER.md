@@ -69,21 +69,17 @@ Work goes on with these unless the user says otherwise.
 - **Run a reference answer against new checks first.** E008's checks had a wrong expected order until we did.
 - **Docker on this Mac reaches the host** at `host.docker.internal`.
 
-## Names to fix when we next touch the file
+## Names: fixed, and left on purpose
 
-On 15 December the comments were removed (pstack's `no-comments`). These places now need a clearer name instead. None is a bug.
+The names the comment review asked for were fixed on 15 December, among them `RestartablePipeline`, `lent_at_s`, `first_answer` and
+`final_outcome`, `ProductRequest` and `ProductReply`, `replyLimitOrStop`, and amounts in `_cents`. Left as they are, on purpose:
 
-| File | Change |
+| Name | Why it stays |
 | --- | --- |
-| `harness/channel.py`, `_ask` | Typed `ProductRequest` and `ProductReply` in `contract.py`. Do this with 3.3 |
-| `harness/memory.py`, `lent_at` | `lent_at_s`: it is in seconds, the file uses milliseconds. Do this with 3.1 |
-| `harness/orders.py`, `Pipeline` | A name that says it may be started again from the top. Do this with 3.1 |
-| `harness/store.py`, `answer` and `outcome` | `first_answer` (what Sim Hours was told) and `final_outcome` (how the work ended) |
-| `router/src/index.ts` | `keepUnderCeiling` also sets the reply limit and throws. `replyLimit` and `firstPrompt` are tokens |
-| `router/src/cost.ts` | `P`, `n`, `o` are cached, new and output tokens |
-| `router/src/state.ts`, `TEST_PASS` | One named pattern per test runner |
-| `router/test/injection.test.ts` | One test name says text can never count as a pass. Since R4 a pass needs a clean exit **and** a visible passing test |
-| `twin/desk.py` | Amounts are in cents: add `_cents` |
+| `could` and `cached` in the models' memory | They are the keys of a file that already exists. Renaming them would make old memory unreadable |
+| `trouble`, `sticky`, `prompt_ratio` | Keys in the policy and price files, which Week 1's frozen copies use too |
+| `STRONGEST = 99`, the engine's `confidence` | Week 1's engine. Changing it means changing the engine's type, for no change in behaviour |
+| The experiment scripts | They are the record of what ran. Changing them would make that record false |
 
 ## State of the checks
 

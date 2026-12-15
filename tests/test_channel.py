@@ -43,7 +43,7 @@ async def test_slow_work_is_deferred_in_time_then_finished(tmp_path):
             assert first["status"] == "deferred"
 
             async def outcome():
-                return door.store.delivery(pid, "r-1")["outcome"]
+                return door.store.delivery(pid, "r-1")["final_outcome"]
 
             assert json.loads(await until(outcome))["status"] == "handled"
             assert await sim.call("deliver", **ticket(pid)) == first, "the first answer must not change"
@@ -72,7 +72,7 @@ async def test_a_restart_finishes_what_it_had_accepted(tmp_path):
         await sim.call("submit_order", **order("change-1", kind="change", product_id=pid))
 
         async def outcome():
-            return door.store.delivery(pid, "r-1")["outcome"]
+            return door.store.delivery(pid, "r-1")["final_outcome"]
 
         assert json.loads(await until(outcome))["served_by_version"] == "2"
         assert product.seen == ["r-1"]

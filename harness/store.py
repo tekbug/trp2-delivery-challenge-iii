@@ -26,7 +26,7 @@ create table if not exists releases (
 create unique index if not exists one_live_release on releases (product_id) where live = 1;
 create table if not exists deliveries (
   product_id text not null, request_id text not null, kind text not null, virtual_now text not null,
-  payload text not null, received_at real not null, answer text, answered_at real, outcome text, finished_at real,
+  payload text not null, received_at real not null, first_answer text, answered_at real, final_outcome text, finished_at real,
   attempts integer not null default 0, last_error text,
   primary key (product_id, request_id));
 """
@@ -204,7 +204,7 @@ class Store:
 
     def unfinished_deliveries(self) -> list[tuple[str, str]]:
         return [(r["product_id"], r["request_id"]) for r in self.db.execute(
-            "select product_id, request_id from deliveries where outcome is null order by received_at, rowid")]
+            "select product_id, request_id from deliveries where final_outcome is null order by received_at, rowid")]
 
     def note_attempt(self, product_id: str, request_id: str, error: str | None) -> None:
         self.db.execute("update deliveries set attempts = attempts + 1, last_error = ? where product_id = ? and request_id = ?",
@@ -212,18 +212,18 @@ class Store:
         if error:
             self.trace.write(product_id, "delivery.attempt_failed", request_id=request_id, error=error)
 
-    def finish_delivery(self, product_id: str, request_id: str, outcome: Delivered) -> None:
-        self.db.execute("update deliveries set outcome = ?, finished_at = ? where product_id = ? and request_id = ?"
-                        " and outcome is null", (json.dumps(outcome), time.time(), product_id, request_id))
-        self.trace.write(product_id, "delivery.finished", **outcome)
+    def finish_delivery(self, product_id: str, request_id: str, final_outcome: Delivered) -> None:
+        self.db.execute("update deliveries set final_outcome = ?, finished_at = ? where product_id = ? and request_id = ?"
+                        " and final_outcome is null", (json.dumps(final_outcome), time.time(), product_id, request_id))
+        self.trace.write(product_id, "delivery.finished", **final_outcome)
 
     def answer_once(self, product_id: str, request_id: str, answer: Delivered) -> Delivered:
         is_first = self.db.execute(
-            "update deliveries set answer = ?, answered_at = ? where product_id = ? and request_id = ? and answer is null",
+            "update deliveries set first_answer = ?, answered_at = ? where product_id = ? and request_id = ? and first_answer is null",
             (json.dumps(answer), time.time(), product_id, request_id)).rowcount == 1
         if is_first:
             self.trace.write(product_id, "delivery.answered", **answer)
-        return json.loads(self.delivery(product_id, request_id)["answer"])
+        return json.loads(self.delivery(product_id, request_id)["first_answer"])
 
 
 def secrets_of(order: Order) -> list[str]:

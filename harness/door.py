@@ -12,7 +12,7 @@ from starlette.responses import JSONResponse
 from . import __version__
 from .channel import Channel
 from .contract import Delivered, Described, OrderKind, OrderStatus, Submitted, World
-from .orders import OrderRunner, Pipeline
+from .orders import OrderRunner, RestartablePipeline
 from .signature import SignatureGate
 from .store import Caps, Store
 
@@ -26,7 +26,7 @@ class Identity:
 
 
 class FrontDoor:
-    def __init__(self, *, secret: str, store: Store, pipeline: Pipeline, identity: Identity = Identity(),
+    def __init__(self, *, secret: str, store: Store, pipeline: RestartablePipeline, identity: Identity = Identity(),
                  channel: Channel | None = None, caps: Caps = Caps()):
         self.store = store
         self.identity = identity

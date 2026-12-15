@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .contract import Release
-from .orders import OrderRun, Pipeline, without_secrets
+from .orders import OrderRun, RestartablePipeline, without_secrets
 from .world import WorldError, entering
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +46,7 @@ async def _record(run: OrderRun, folder: Path) -> None:
                                            f" {len(seen['app']['tools'])} app tools.")
 
 
-def look(folder: Path) -> Pipeline:
+def look(folder: Path) -> RestartablePipeline:
     async def pipeline(run: OrderRun) -> None:
         await _record(run, folder)
         await asyncio.Event().wait()
@@ -54,7 +54,7 @@ def look(folder: Path) -> Pipeline:
     return pipeline
 
 
-def contract_check(folder: Path, stand_in_url: str) -> Pipeline:
+def contract_check(folder: Path, stand_in_url: str) -> RestartablePipeline:
     async def pipeline(run: OrderRun) -> None:
         await _record(run, folder)
         order = run.order

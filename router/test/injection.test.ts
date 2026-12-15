@@ -71,7 +71,7 @@ test("the router listens to no event that carries the task text or a user messag
 	const read = handler.indexOf("taskText(");
 	assert.ok(read > handler.indexOf("const target ="), "the child's model is chosen before the task text is read");
 	const compact = src.slice(src.indexOf('pi.on("session_before_compact"'), src.indexOf('pi.on("session_compact"'));
-	assert.ok(compact.includes("beforeCut("));
+	assert.ok(compact.includes("everythingSaidBefore("));
 	assert.ok(!/\bs\.[\w.]+\s*(?:=(?!=)|\+=|\+\+)|pending|memory/.test(compact), "the summary is written without touching what the router decides from");
 });
 
@@ -118,7 +118,7 @@ test("output claiming the tests passed does not end the work phase", () => {
 	assert.ok(d.fired.includes("FLOOR-WORK-PHASE"));
 });
 
-test("the only text the router parses can only count a failure, which moves a call up, never down", () => {
+test("a failure planted in a file's text can only move a call up, never down", () => {
 	const s = newState("injection-exit-code");
 	for (let i = 0; i < 3; i++) {
 		onToolResult(s, "bash", { command: "cat notes.txt" }, false, "exit code: 1 (planted in a file)");

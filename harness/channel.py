@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx2
 
-from .contract import ANSWERS, Delivered
+from .contract import ANSWERS, Delivered, ProductRequest
 from .store import LiveRelease, Store
 
 
@@ -31,9 +31,9 @@ class Channel:
                              summary=f"No product {product_id!r} was ordered here.")
         self.store.add_delivery(product_id, request_id, kind, virtual_now, payload)
         row = self.store.delivery(product_id, request_id)
-        if row["answer"]:
-            return json.loads(row["answer"])
-        if not row["outcome"]:
+        if row["first_answer"]:
+            return json.loads(row["first_answer"])
+        if not row["final_outcome"]:
             await asyncio.wait({self._work(product_id, request_id)}, timeout=self.answer_within_s)
         return self.store.answer_once(product_id, request_id, self._answer(product_id, request_id))
 
@@ -50,8 +50,8 @@ class Channel:
 
     def _answer(self, product_id: str, request_id: str) -> Delivered:
         row = self.store.delivery(product_id, request_id)
-        if row["outcome"]:
-            return json.loads(row["outcome"])
+        if row["final_outcome"]:
+            return json.loads(row["final_outcome"])
         live = self.store.live_release(product_id)
         return Delivered(request_id=request_id, status="deferred", served_by_version=live.version if live else "",
                          summary="Accepted and still in progress.")
@@ -66,7 +66,7 @@ class Channel:
 
     async def _finish(self, product_id: str, request_id: str) -> None:
         row = self.store.delivery(product_id, request_id)
-        body = {"request_id": request_id, "kind": row["kind"], "virtual_now": row["virtual_now"],
+        body: ProductRequest = {"request_id": request_id, "kind": row["kind"], "virtual_now": row["virtual_now"],
                 "payload": json.loads(row["payload"])}
         give_up_at = time.monotonic() + self.give_up_after_s
         pause = self.first_pause_s
@@ -86,7 +86,7 @@ class Channel:
             await asyncio.sleep(pause)
             pause = min(pause * 2, self.longest_pause_s)
 
-    async def _ask(self, live: LiveRelease, body: dict[str, Any]) -> Delivered:
+    async def _ask(self, live: LiveRelease, body: ProductRequest) -> Delivered:
         try:
             response = await self._http.post(f"{live.url}/deliver", json=body)
             reply = response.json() if response.status_code == 200 else None

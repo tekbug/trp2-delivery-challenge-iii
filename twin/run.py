@@ -16,6 +16,8 @@ from .server import World
 
 ANSWERS = ("handled", "deferred", "rejected")
 
+ATTEMPTS_BEFORE_MISSED = 2
+
 
 class Run:
     def __init__(self, scenario: Scenario, door_url: str, secret: str, *, shift_s: float = 1200, build_timeout_s: float = 7200,
@@ -157,7 +159,7 @@ class Run:
         entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id") or payload.get("approval_id"),
                  "sent_again": again, "virtual_now": virtual_now.isoformat(), "attempts": 0, "answer": None, "seconds": None}
         self.log.append(entry)
-        for _ in range(2):
+        for _ in range(ATTEMPTS_BEFORE_MISSED):
             entry["attempts"] += 1
             started = time.monotonic()
             try:

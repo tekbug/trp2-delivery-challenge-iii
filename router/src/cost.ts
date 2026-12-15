@@ -29,38 +29,38 @@ export function isWarm(model: string, s: SessionState, nowMs: number, prices: Pr
 	return ttl == null || (nowMs - s.lastCallEnd) / 1000 <= ttl;
 }
 
-const CHARS_PER_TOKEN = 3.5;
+const FALLBACK_CHARS_PER_TOKEN = 3.5;
 
 export function newTokens(model: string | undefined, lastOutputTokens: number, toolResultChars: number, prices: PriceTable): number {
-	const cpt = (model && prices[model]?.tokenizer?.chars_per_token) || CHARS_PER_TOKEN;
+	const cpt = (model && prices[model]?.tokenizer?.chars_per_token) || FALLBACK_CHARS_PER_TOKEN;
 	return lastOutputTokens + Math.round(toolResultChars / cpt);
 }
 
-export function promptAfterSwitch(promptTokens: number, droppedChars: number, from: string | undefined, to: string, prices: PriceTable): number {
+export function promptAfterSwitch(promptTokens: number, droppedThinkingChars: number, from: string | undefined, to: string, prices: PriceTable): number {
 	const a = from ? prices[from]?.tokenizer : undefined;
 	const b = prices[to]?.tokenizer;
-	const kept = Math.max(0, promptTokens - droppedChars / (a?.chars_per_token ?? CHARS_PER_TOKEN));
+	const kept = Math.max(0, promptTokens - droppedThinkingChars / (a?.chars_per_token ?? FALLBACK_CHARS_PER_TOKEN));
 	return Math.round((kept * (b?.prompt_ratio ?? 1)) / (a?.prompt_ratio ?? 1));
 }
 
-export function estimateCall(model: string, warm: boolean, P: number, n: number, o: number, prices: PriceTable, resident = true): CallEstimate {
+export function estimateCall(model: string, warm: boolean, prefixTokens: number, addedTokens: number, outputTokens: number, prices: PriceTable, resident = true): CallEstimate {
 	const p = prices[model];
 	const M = 1_000_000;
-	const cached = warm ? P : 0;
-	const uncached = warm ? n : P + n;
+	const cached = warm ? prefixTokens : 0;
+	const uncached = warm ? addedTokens : prefixTokens + addedTokens;
 	let usd = 0;
 	if (p) {
-		if (warm) usd = (P * p.usd.cacheRead + n * p.usd.cacheWrite + o * p.usd.output) / M;
-		else if (p.cache.kind === "implicit") usd = ((P + n) * p.usd.input + o * p.usd.output) / M;
-		else usd = ((P + n) * p.usd.cacheWrite + o * p.usd.output) / M;
-		if (p.long_context && P + n > p.long_context.above_tokens) usd *= p.long_context.multiplier;
+		if (warm) usd = (prefixTokens * p.usd.cacheRead + addedTokens * p.usd.cacheWrite + outputTokens * p.usd.output) / M;
+		else if (p.cache.kind === "implicit") usd = ((prefixTokens + addedTokens) * p.usd.input + outputTokens * p.usd.output) / M;
+		else usd = ((prefixTokens + addedTokens) * p.usd.cacheWrite + outputTokens * p.usd.output) / M;
+		if (p.long_context && prefixTokens + addedTokens > p.long_context.above_tokens) usd *= p.long_context.multiplier;
 	}
 	let s: number | null = null;
 	const lat = p?.latency;
 	if (lat?.prefill_tps && lat.decode_tps) {
-		s = uncached / lat.prefill_tps + o / lat.decode_tps + (!warm && !resident && lat.load_s ? lat.load_s : 0);
+		s = uncached / lat.prefill_tps + outputTokens / lat.decode_tps + (!warm && !resident && lat.load_s ? lat.load_s : 0);
 	}
-	return { model, cache: warm ? "warm" : "cold", usd, s, tokens: { cached, uncached, output: o } };
+	return { model, cache: warm ? "warm" : "cold", usd, s, tokens: { cached, uncached, output: outputTokens } };
 }
 
 export function breakEvenCalls(stayNow: CallEstimate, switchNow: CallEstimate, stayWarm: CallEstimate, switchWarm: CallEstimate): number {
