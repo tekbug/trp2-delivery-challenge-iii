@@ -6,6 +6,28 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**★ D36. 10 of 10 at the gate, and 5 of 33 tickets wrong.** The second time this happened (see D30), so it is a pattern. The examiner reads the same rules
+as the builder. Where the rules say nothing, neither of them sees a question. This time: who gets the credit when one person paid and another
+writes, and what to do when someone asks to swap and the rule speaks of money back. *So:* we now name the questions that every client leaves
+open. Whether that is enough, the next build shows. (E014)
+
+**★ D35. A model can stop without failing.** We expected a broken call to give an error. Neon stopped in the middle of an answer, the line stayed open, and
+our harness waited 13 minutes while the client's tickets queued up. We had limits for money, for time and for the length of an answer, and none for silence.
+(E014)
+
+**D34. Three changed numbers, and the examiner wanted to write everything again.** It had to send each changed check whole, ran out of money in the middle,
+and we threw away what had arrived. Now it sends only the difference. And every rule had been written into up to a dozen cases, so one new limit changed 15
+places. (E014)
+
+**D33. We capped our own test too tightly, and paid 8 cents for nothing.** We wanted to spend little, so we allowed 9 cents without looking up how long earlier
+answers had been. The figures were on our disk. *So:* look at the record before setting a limit, and always keep what arrived. (E014)
+
+**★ D32. Version 2 could run version 1's code.** Python trusts a compiled file when the source has the same size and the same second. `250` and `150` have the
+same length. Our own restart test found it. (E014)
+
+**D31. Two versions, and the question is who began it.** We first sent each ticket by its time. But an approval that version 1 asked for comes back after the change,
+and only version 1 knows what it promised. *So:* whoever began it ends it, and the time decides only for new work. (E014)
+
 **★ D30. The gate said 9 of 10. The client's own examples said 7 of 10, with two wrong payments.** We took an app that was almost through our
 gate and played the brief's ten solved examples with it. It failed three that no hidden check had tried. Our examiner had written ten
 checks, and they all tested what the rules *say*. The mistakes were in what the rules leave out. *So:* a gate pass counts only

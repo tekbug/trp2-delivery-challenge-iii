@@ -41,6 +41,12 @@ every row at 3.
 | The judge shares a model with the builders, or hidden checks are placed inside the product repo (was F8) | `assert_disjoint_models` refuses overlapping models; `BuildPipeline` refuses `checks_dir` inside `products_dir`; Docker mounts only `product_repo`, never `checks/` | `test_gate.py`, `test_stage.py` |
 | The judge passes its budget cap (was F3 for judge) | `MeteredAnthropic` uses `Purse` and `OrderRun.stage("judge", most_usd=0.30)`, refusing calls that exceed remaining money | `test_gate.py`, E012 |
 | A broken app, prompt-injection bug, or double-paying app reaches release (was F9, F10) | Opus 5.5 writes checks from the raw conversation + mold (all rules covered); `ReleaseGate` runs money-moving checks twice (`money_repeats >= 2`) against `GateWorld`, checks `tool_not_called` / `idempotency_once`, and returns symptoms only (no check IDs/payloads) | `test_gate.py`, E012 |
+| The old version answers after the rule has changed (was F2) | New work waits for the new version, and each version finishes what it began. If the change fails, what waits moves no money | `test_change.py`, `test_twin.py`, E014 |
+| A model stops in the middle of an answer and the line stays open | The gateway cuts it off after 60 silent seconds, counts its cost, and Pi asks again | `test_stage.py` |
+| The examiner's reply is cut off | The checks that arrived whole are kept, and it is asked once for the rest | `test_gate.py` |
+| The checks cannot be written while the change is being built | The build is called off and the order says why | `test_change.py`, `test_stage.py` |
+| Version 2 runs the compiled code of version 1 | Compiled files stay out of the product's repository, and each version writes its own | `test_change.py` |
+| An app stops by itself, or the harness restarts | The app comes back at the same address, and no finished step is paid for again | `test_change.py` |
 | The relay drops a connection, or is down for a while | Each connection is a task of its own, and the harness connects again. A reply is sent until it is taken | `test_relay.py` |
 | The judge works out a wrong amount | It writes the sum, and code works it out. A number that stands nowhere in the check is sent back | `test_gate.py` |
 | The gate fails an app that is right | A refused call counts as made. Every run's calls and steps are kept, so that a failed check can be checked | `test_gate.py`, E013 |
@@ -54,16 +60,17 @@ every row at 3.
 | # | What goes wrong | What it would cost us | Fixed in plan step |
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
-| F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
 | F3 | **A stage passes its own maximum while running.** Solved for agent stages (gateway + router), discovery (`MeteredModel`), and judge (`MeteredAnthropic`). One call already under way can still pass the share by its own cost | Money past the $1 cap, up to one in-flight call | Handled (monitor in 3.6) |
-| F20 | **A fix round finds no money.** A first try cost $0.66 and $0.68 with discovery and the checks, so there is money for one fix round | The order fails with an app that was almost right | 4: the user decides whether such an app may go live |
+| F20 | **A fix round finds no money.** An app may now go live with gaps that touch neither money nor safety, and its release says which. The user has not confirmed this | The order fails with an app that was almost right | 4 |
+| F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |
+| F23 | **The gate passes an app that is wrong where no rule speaks.** 10 of 10 checks, and 5 of 33 tickets wrong, two of them with money (E014). The instructions are corrected, and not yet shown with real models | Wrong payments | 4, next first build |
 | F21 | **GLM answers only 20 calls a minute for a new account.** The gate's readings use that up, and Neon takes over at a higher price | Slower and dearer live answers in a busy shift | 5: watch it in the first real run |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3.6 / 4 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
 | F8 | **The builder reads the checks or the practice answers.** Box isolation + `checks_dir` outside `products_dir` + disjoint models built (15 Dec). Full end-to-end proof in step 6 | The gate proves nothing | Proved in 6 |
 | F9 | **Builder and judge misread the same rule the same way.** Judge now reads raw conversation on Opus 5.5 (`test_gate.py`, E012); full planted-bug proof in step 6 | A wrong app passes the gate | Proved in 6 |
 | F10 | **A customer's message gives the app orders.** The reader frames the text, the judge writes a safety check, and it passed in both runs (E013). The mock's shift with a hidden instruction has not been played with a built app | Money moved against the rules | 4 |
-| F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
+| F11 | **The change takes longer to build than the shift lasts.** Tried once with real models, and it did not go live (E014). New work waits, so nothing wrong is paid, but nothing is solved either | The points for the change, and every ticket after it | 4, next rehearsal |
 | F12 | **Nobody can stop a run halfway.** Agent stages, discovery, and examiner stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 4 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: the contract check first, then run 1. Guessed: the chat channel's spelling, the ticket ids, the fields inside a payment answer |

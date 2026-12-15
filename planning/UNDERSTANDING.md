@@ -20,9 +20,9 @@ says it wants something "that the refund desk does not cover".
 | Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built |
 | A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | A local repository per product is built. Nothing is on GitHub yet |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
-| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. In two full runs the gate let no app through (E013) |
+| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let one app through, with 10 of 10, and that app then got 5 of 33 tickets wrong (E014) |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |
-| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost | The switch and shared cross-version DB are built. Building the change is not |
+| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Built and tested without real models. The one try with them did not go live (E014) |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap, `var/STOP` kill switch, and untrusted-text reader framing built; per-order stop and live-traffic check open |
 | To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |
 

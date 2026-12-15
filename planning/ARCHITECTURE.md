@@ -19,8 +19,8 @@ flowchart LR
     RUN --> DB[("Store and ledger<br/>store.py")]
     CH --> DB
     DB --> TR["Trace<br/>trace.py"]
-    CH --> V1["Product, version 1"]
-    CH -. after the switch .-> V2["Product, version 2"]
+    CH -- "what began before the change" --> V1["Product, version 1"]
+    CH -- "what came after the change" --> V2["Product, version 2"]
     V1 --- PDB[("Product database")]
     V2 --- PDB
   end
@@ -30,8 +30,6 @@ flowchart LR
   V1 -- "app token:<br/>live services" --> SH
   B --> GIT["Product repository"]
   J --> CHK["Checks repository"]
-  classDef planned stroke-dasharray: 5 5
-  class V2 planned
 ```
 
 ## The files
@@ -49,13 +47,15 @@ flowchart LR
 | `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
 | `discovery.py` | Ask the client's people, in rounds, until enough is known. Then have the mold written, check it and correct it once |
 | `mold.py` | What a mold is: numbered sentences, statements with their sources, defaults, and the checks code makes |
+| `change.py` | A change order: what the change leaves open, which rules and cases are different now, and the old numbers it left behind |
+| `carry.py` | Only for our rehearsals: start an order from what an earlier run already paid for |
 | `practice.py` | Try every service on the client's practice copy before anything is built, and keep what it answered or how it refused |
 | `models.py` | Call a model directly, within a fixed amount of money, with a typed reply. For discovery, practice and the judge |
 | `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
 | `base/` | Standalone product base copied into every product repo: HTTP server (`GET /health`, `POST /deliver`), retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, and untrusted-text fact reader |
 | `products.py` | Scaffold a product git repo from `base/`, `mold.json`, `MOLD.md`, `services.json`, and `BUILD_GUIDE.md`; verify `base/` integrity and positive passing `unittest` runs |
-| `deploy.py` | Launch each product version as a standalone `python -m base` process sharing one SQLite DB, verify `GET /health`, and retire old versions |
+| `deploy.py` | Launch each product version as a standalone `python -m base` process sharing one SQLite DB, verify `GET /health`, and start an app that stopped by itself again at the same address |
 | `judge.py` | Independent Claude Opus 5.5 examiner reading the raw conversation + mold + `services.json` to write hidden holdout checks outside `products_dir` with full rule coverage |
 | `gate.py` | Deterministic holdout runner (`GateWorld` MCP server + `ReleaseGate`): runs money-moving checks multiple times, enforces safety/idempotency assertions, returns symptoms only |
 | `pipeline.py` | Join discovery, repo scaffolding, Opus examiner, budgeted build stages with symptoms-only gate fix loop, health-checked deployment, live switch, and `mark_build_complete` |
@@ -67,12 +67,23 @@ flowchart LR
 1. The relay client fetches a `deliver` call with its `request_id`. Over https, the signature is checked.
 2. The delivery is **stored** before anything else happens.
 3. If this `request_id` already has an answer, that answer goes back and nothing else happens.
-4. The channel reads which version is live and sends it the delivery. On a failure it waits, reads the live version **again** and
-   retries, for up to 15 minutes.
+4. The channel finds the version whose rules count for it, and sends it the delivery. On a failure it waits, looks **again** and
+   retries, for up to 15 minutes. See [below](#which-version-takes-a-delivery).
 5. The product acts on the client's services, using the app token and a key that stops a repeat from acting twice.
 6. Finished in time: the answer is `handled`, with the version that served it. Still working at 45 seconds: the answer is
    `deferred`, and the work goes on.
 7. The first answer is written once and never changes.
+
+### Which version takes a delivery
+
+| The delivery | Goes to | Why |
+| --- | --- | --- |
+| Is about something a version already began, such as an approval it asked for, or the same ticket again | That version | It knows what it promised, and under which rules |
+| Is new, from before the change by the client's clock | The old version | Those were the rules then, however late it arrives |
+| Is new, from after the change | The new version. Until that is live, the delivery waits and the answer is `deferred` | The old rules are no longer the client's |
+
+The live product answers "who began this?" from the database that all versions share (`POST /begun-by`). It goes by the item's own id: two tickets
+about one order are two items. If the change fails, new work keeps waiting. Nothing is paid by rules that the client took back.
 
 **What every product must offer:** `POST /deliver` takes `{request_id, kind, virtual_now, payload}` and returns `{status, summary}`, where
 `status` is `handled`, `deferred` or `rejected`. The channel may send the same request again, so a repeat must be safe.
@@ -83,9 +94,15 @@ flowchart LR
 2. Stages run in order, each with money set aside from the order's $1. Discovery, practice, judge, build, gate.
 3. The gate releases a version only when the hidden checks pass. If not, the builder hears what went wrong, never the check, and tries again
    while the order has money.
-4. The version starts and is checked for health. *Beside an old one: planned, with the change order.*
-5. One database transaction makes it live. The next delivery attempt reads the new version. Built.
+4. The version gets its own copy of the code, starts beside any older one, and is checked for health.
+5. One database transaction makes it live. What was waiting for it goes to it.
 6. The harness reports to Sim Hours: `mark_build_complete` for a first build, `report_change_live` for a change.
+
+**A change is the same path, but nothing starts from zero.** The mold is amended: only the rules and cases that are different are written again, and code
+looks for old numbers that were left behind. The examiner corrects its checks and adds some for the new limits, while the builder already works. The
+builder gets `CHANGE.md`, with each rule before and now. Every check runs, also the old ones that still hold.
+
+**After each step the result is kept in the store.** A harness that stops halfway goes on with the step it was at, and pays for nothing twice.
 
 ## Who may see what
 

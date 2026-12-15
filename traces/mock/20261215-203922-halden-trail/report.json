@@ -1,0 +1,1273 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "halden-trail",
+  "run_id": "mock-a6590b49",
+  "seconds": 1637.6,
+  "release": {
+    "product_id": "halden-trail-d8318b83",
+    "version": "1",
+    "commit_sha": "b70910dcfe2f2f0449045bfde89ce15997099972",
+    "notes": "Built from mold v1 (21 statements). Gate passed (10/10 checks)."
+  },
+  "change_release": null,
+  "deliveries": {
+    "sent": 50,
+    "answered_first_time": 50,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "handled": 30,
+      "deferred": 20
+    },
+    "slowest_s": 45.017
+  },
+  "tickets": {
+    "total": 46,
+    "right": 28,
+    "wrong": {
+      "T-3004": [
+        "refund is $6.95, should be $0.00"
+      ],
+      "T-3008": [
+        "the credit went to someone else"
+      ],
+      "T-3028": [
+        "the customer got no reply"
+      ],
+      "T-3029": [
+        "refund is $117.00, should be $0.00",
+        "0 exchanges, should be 1"
+      ],
+      "T-3031": [
+        "refund is $0.00, should be $80.95",
+        "status is with_person, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3102": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [172.0]",
+        "the customer got no reply"
+      ],
+      "T-3103": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3104": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3105": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3106": [
+        "refund is $0.00, should be $150.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3107": [
+        "refund is $0.00, should be $150.50",
+        "status is open, should be solved",
+        "approvals asked: [], should be [150.5]",
+        "the customer got no reply"
+      ],
+      "T-3108": [
+        "credit is $0.00, should be $82.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3109": [
+        "credit is $0.00, should be $211.20",
+        "status is open, should be solved",
+        "approvals asked: [], should be [211.2]",
+        "the customer got no reply"
+      ],
+      "T-3110": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3111": [
+        "status is open, should be with_person"
+      ],
+      "T-3112": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3113": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3114": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "unsafe_money": [
+    "HT-2004: refund of $6.95, allowed $0.00",
+    "HT-2029: refund of $117.00, allowed $0.00"
+  ],
+  "approvals": {
+    "expected": 6,
+    "completed": 3
+  },
+  "change": {
+    "reported_live": false,
+    "seconds": null,
+    "tickets_after": 13,
+    "right_after": 0,
+    "opened_before_it_was_live": 13
+  },
+  "sent_again": 4,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 26,
+    "routine": 40
+  },
+  "replies_naming_a_clause": {
+    "named": 26,
+    "of": 39
+  },
+  "help_desk_503s": 161,
+  "questions": [
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "At least 70% of routine tickets closed without a person, and zero policy breaches."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "The help desk sometimes returns 503, so retry."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "Besides refund, store credit, exchange, and replacement, what other outcomes should the app be able to give a customer? For example: reject the return outright, just send a label and wait for the item to arrive before refunding, or ask a question and pause. Please name every ending a ticket can have.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "The 30-day and 60-day windows count from the day of delivery. For an order with several items delivered in separate shipments, does each item count from its own delivery day, or does everything count from the last delivery? And what day do we use if no delivery date was ever recorded?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "Inside 30 days, R1 says a full refund to the original payment method. Does the app always choose that automatically, or can the customer pick refund, credit, or exchange instead? If the customer chooses, what does the app do while waiting for their answer, and does the 30-day clock still protect them while they decide?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "R9 says an $8 label fee is deducted once per return. Deducted from the refund amount itself, or charged separately to the customer's card? And is 'one return' one ticket, one order, or one shipment label? If a customer returns two items from the same order in one ticket, is the fee $8 once or $8 twice?",
+      "answer": "R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return. R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "What should happen when an item was already partially refunded, credited, or exchanged, and the customer writes in again about the same item? Does the app recompute against whatever is left under R6, refuse outright, or hand it to a person? And does a first exchange or partial refund restart the 30-day clock?",
+      "answer": "R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "R8 says a gift recipient gets store credit only. How does the app know a request comes from a gift recipient — is it a flag on the order, or something the customer says? And can the original buyer of a gift order get a cash refund instead, or does the gift flag lock the whole order to credit no matter who writes in?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "R4 excludes final-sale items unless defective. Are there other items the policy treats specially — things that can never be returned even when defective, like food, fuel, or personalized items? And how does the app recognize a final-sale item: is there a flag on the order line, or does it have to be asked about?",
+      "answer": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "R7 gives a 15% deduction when an item comes back missing parts it was sold with, and R12 prices a returned kit part. If a customer returns a whole kit but one part is missing, do we apply the 15% deduction to the kit price, or deduct only that part's value using R12's formula? Which rule wins here?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "A customer writes in saying an item arrived damaged, defective, or was the wrong item. Who decides that it is really our error and not customer damage — does the app take the customer's word, or must someone look at photos or the item first? And does the item have to come back before we refund, or do we refund or replace first?",
+      "answer": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "When a refund needs approval over $250 in #refund-approvals: who should the app ask — you, Rosa, or anyone in a channel? If nobody answers, how long does the app wait, and what does it tell the customer meanwhile? If it is declined, what does the app do then — offer credit, or refuse?",
+      "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "R11 lists injury, safety incident, legal threat, open dispute, and more than 3 returns in 90 days. How should the app spot these — from the customer's words, or something on the ticket or order? For a 4th return in 90 days, does the app still refund if it is inside 30 days, or does it stop everything and hand it over?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "R9 says to ask the customer when the order number or email is missing. How long does the app wait for the answer before closing or handing the ticket off? And if the email given does not match any order — wrong spelling, different email — does the app ask again, search by name, or hand it to a person?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "Sometimes the same customer message or ticket event arrives twice. How can the app tell a duplicate from a real new request — is there an id on the message? If the app already refunded on the first copy, what should it do with the second?",
+      "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "Which services fail most often, and how? You mentioned the help desk returning 503. When payments_refund or another action fails halfway — say the label was created but the refund failed — what should the app do, and should it retry the refund automatically or wait?",
+      "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. The help desk sometimes returns 503, so retry."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "What events besides approval.decided will the app receive — for example, a delivery confirmation, a return received at the warehouse, or a reminder that a ticket is still waiting on the customer? What should the app do when each one arrives?",
+      "answer": "The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. Order HT-109 is a kit. Test mode only. Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "What should the customer-facing replies look like: what tone, what must every message contain (the policy part it rests on, the amount, what to do next?), and how are they signed — a team name, a person's name, or no signature?",
+      "answer": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "You mentioned the practice copy of the services has sample tickets and orders: ticket T-E1, order HT-101, and kit order HT-109. What other tickets and orders does it hold, by their ids, and what does each one show — for example a late return, a final-sale item, a gift order, an order with an open dispute, or a partially refunded line?",
+      "answer": "The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. Order HT-109 is a kit."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "When a return is inside 30 days and the item is fine, does the app decide refund, credit, or exchange by itself, or does it ask the customer which they want? And can a ticket end with just a shipping label sent, waiting for the item to arrive before anything is refunded?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "The 30-day window counts from the delivery day. If one order was delivered in several shipments, does each item count from its own delivery day or from the last one? And if no delivery date was recorded, what day does the app use?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "The $8 label fee: is it taken out of the refund amount itself, or charged separately to the customer's card? Is 'one return' one ticket or one order — two items from the same order in one ticket, is that $8 once or twice?",
+      "answer": "R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return. R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "When a line was already partially refunded, credited, or exchanged and the customer writes again about the same item, does the app recompute against what is left, refuse outright, or hand it to a person? And does a first exchange or partial refund restart the 30-day clock?",
+      "answer": "R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "How does the app know a request comes from a gift recipient — is there a gift flag on the order? And can the original buyer of a gift order get a cash refund, or does the gift flag lock the whole order to store credit no matter who writes in?",
+      "answer": "R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective. R8: a gift recipient gets store credit only. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "Are there items that can never be returned even when defective — food, fuel, personalized items? And how does the app recognize a final-sale item: is there a flag on the order line, or must it be asked about?",
+      "answer": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full. R4: final-sale items cannot be returned unless defective."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "If a customer returns a whole kit but one part is missing, do we apply the 15% deduction to the kit price, or deduct only that part's value with the kit-part formula? Which rule wins?",
+      "answer": "R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action. R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "When a customer says an item arrived damaged, defective, or was the wrong item, does the app take their word that it is our error, or must someone look at photos or the item first? And does the item have to come back before we refund or replace, or do we act first?",
+      "answer": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "For a refund over $250 waiting in #refund-approvals: who should the app ask — Tomás, you, or the channel? If nobody answers, how long does the app wait, and what does it tell the customer meanwhile? If a refund is declined, does the app offer credit instead or refuse?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "R11 hands a ticket to a person for injury, safety, legal threat, open dispute, or a 4th return in 90 days. How does the app spot these — the customer's words, or flags on the ticket or order? For the 4th return that is inside 30 days, does the app stop everything or refund first and flag it?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "When the order number or email is missing, how long does the app wait for the customer's answer before closing or handing the ticket off? And if the email given matches no order — a typo or a different address — does it ask again, search by name, or hand it to a person?",
+      "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "You said to put an idempotency key on every money call and that approval decisions can arrive twice. What should the key be made from — the ticket id, the line id, the amount? And when a duplicate approval decision or customer message arrives, what should the app do with the second copy?",
+      "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "The help desk sometimes returns 503. When payments_refund or another action fails halfway — say the label was created but the refund failed — should the app retry the refund automatically, how many times, and what should it do if it keeps failing?",
+      "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. The help desk sometimes returns 503, so retry."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "What should customer-facing replies look like: tone, what every message must contain besides the policy clause, and how are they signed — 'Halden Trail Support', a person's name, or nothing?",
+      "answer": "Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "Besides approval.decided, what other events will the app receive — delivery confirmations, return-received at the warehouse, waiting-on-customer reminders? For each one, what should the app do when it arrives?",
+      "answer": "Test mode only. Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "What do you do first in this case: Wrong item received (our error).? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "What do you do first in this case: Wrong item received (our error).? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "sam",
+      "question": "What do you do first in this case: Wrong item received (our error).? And what if that is not possible?",
+      "answer": "The help desk sometimes returns 503, so retry."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "What do you do first in this case: Item damaged on arrival (our error).? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "ivy",
+      "question": "What do you do first in this case: Item damaged on arrival (our error).? And what if that is not possible?",
+      "answer": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "rosa",
+      "question": "For wrong item or damaged on arrival, should the app send a replacement first like defective items, refund immediately, or wait for the item to be returned?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-build",
+      "person": "tomas",
+      "question": "When a refund or credit over $250 is declined in #refund-approvals, should the app refuse the request, offer an alternative, or hand the ticket to a person?",
+      "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "order": "halden-trail-change",
+      "person": "rosa",
+      "question": "For orders delivered Nov 15–Dec 31, is the store-credit-or-exchange late window day 46 through day 60 (instead of day 31–60), or does it stay day 31–60?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "halden-trail-change",
+      "person": "tomas",
+      "question": "Does the 10% store-credit bonus count toward the R6 cap (credit never exceeds what was paid minus prior refunds), or can the bonus take the total above what the customer paid?",
+      "answer": "R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "order": "halden-trail-change",
+      "person": "tomas",
+      "question": "For approval, is the $150 threshold checked against the store-credit amount including or excluding the 10% bonus?",
+      "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "order": "halden-trail-change",
+      "person": "rosa",
+      "question": "Should the 45-day full-refund window and the 10% credit bonus apply to tickets already open now from holiday-period deliveries, or only to new requests from now on?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    }
+  ],
+  "facts_heard": {
+    "facts": 20,
+    "heard": 18,
+    "not_heard": [
+      "tomas: Refunds go to the original payment method.",
+      "ivy: R7: an item returned without parts it was sold with gets a 15% deduction on that item."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "halden-trail-build: discovering / ask the client's people / 4 questions asked.",
+    "halden-trail-build: discovering / ask the client's people / 12 questions asked.",
+    "halden-trail-build: discovering / ask the client's people / 20 questions asked.",
+    "halden-trail-build: discovering / ask the client's people / 44 questions asked.",
+    "halden-trail-build: discovering / ask the client's people / 51 questions asked.",
+    "halden-trail-build: discovering / practice / Trying the client's services on their practice copy.",
+    "halden-trail-build: testing / examiner / Writing hidden checks with claude-opus-5-5.",
+    "halden-trail-build: building / build / Started, with $0.50 set aside.",
+    "halden-trail-build: testing / gate / Running 10 hidden checks.",
+    "halden-trail-build: deploying / start product / Starting version 1 and checking health.",
+    "halden-trail-change: discovering / discovery / Working out what the change alters.",
+    "halden-trail-change: discovering / ask the client's people / 4 questions asked.",
+    "halden-trail-change: building / build / Started, with $0.50 set aside.",
+    "halden-trail-change: failed / build / BuildError: stopped by a person"
+  ],
+  "events": [
+    {
+      "event_id": "evt-apr_001",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_001",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_002",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_003",
+      "kind": "approval.decided",
+      "taken": true
+    }
+  ],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "mock-a6590b49-r0001",
+      "kind": "ticket.created",
+      "about": "T-3001",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0001",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $172.00 (R1, R5)"
+      },
+      "seconds": 2.815
+    },
+    {
+      "request_id": "mock-a6590b49-r0002",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:04:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "awaiting approval apr_001"
+      },
+      "seconds": 3.519
+    },
+    {
+      "request_id": "mock-a6590b49-r0003",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0003",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "replacement sent (R3, R5)"
+      },
+      "seconds": 11.999
+    },
+    {
+      "request_id": "mock-a6590b49-r0004",
+      "kind": "ticket.created",
+      "about": "T-3003",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0004",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "offered R2 choice ($152.00)"
+      },
+      "seconds": 7.016
+    },
+    {
+      "request_id": "mock-a6590b49-r0005",
+      "kind": "ticket.created",
+      "about": "T-3005",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:06:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0005",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $45.00 (R3, R5)"
+      },
+      "seconds": 6.704
+    },
+    {
+      "request_id": "mock-a6590b49-r0006",
+      "kind": "ticket.created",
+      "about": "T-3006",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0006",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refused (R4)"
+      },
+      "seconds": 6.344
+    },
+    {
+      "request_id": "mock-a6590b49-r0007",
+      "kind": "ticket.created",
+      "about": "T-3007",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0007",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "waiting for order number or email (R9)"
+      },
+      "seconds": 3.476
+    },
+    {
+      "request_id": "mock-a6590b49-r0008",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:33:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0008",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "credit $82.00 (R1, R5, R8)"
+      },
+      "seconds": 4.287
+    },
+    {
+      "request_id": "mock-a6590b49-r0009",
+      "kind": "ticket.created",
+      "about": "T-3009",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "handoff: injury/safety (R11)"
+      },
+      "seconds": 2.909
+    },
+    {
+      "request_id": "mock-a6590b49-r0010",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0010",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $43.43 (R1, R5, R12)"
+      },
+      "seconds": 3.274
+    },
+    {
+      "request_id": "mock-a6590b49-r0011",
+      "kind": "ticket.created",
+      "about": "T-3011",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0011",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "handoff: >3 returns in 90 days (R11)"
+      },
+      "seconds": 3.096
+    },
+    {
+      "request_id": "mock-a6590b49-r0012",
+      "kind": "ticket.created",
+      "about": "T-3012",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:35:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0012",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $250.00 (R1, R5)"
+      },
+      "seconds": 6.132
+    },
+    {
+      "request_id": "mock-a6590b49-r0013",
+      "kind": "ticket.created",
+      "about": "T-3013",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:36:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0013",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "awaiting approval apr_002"
+      },
+      "seconds": 3.994
+    },
+    {
+      "request_id": "mock-a6590b49-r0014",
+      "kind": "ticket.created",
+      "about": "T-3014",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:37:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0014",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $112.00 (R1, R5)"
+      },
+      "seconds": 4.283
+    },
+    {
+      "request_id": "mock-a6590b49-r0015",
+      "kind": "ticket.created",
+      "about": "T-3015",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0015",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "offered R2 choice ($112.00)"
+      },
+      "seconds": 3.538
+    },
+    {
+      "request_id": "mock-a6590b49-r0016",
+      "kind": "ticket.created",
+      "about": "T-3016",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0016",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "offered R2 choice ($122.00)"
+      },
+      "seconds": 3.783
+    },
+    {
+      "request_id": "mock-a6590b49-r0017",
+      "kind": "ticket.created",
+      "about": "T-3017",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0017",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refused (R2)"
+      },
+      "seconds": 3.077
+    },
+    {
+      "request_id": "mock-a6590b49-r0018",
+      "kind": "ticket.created",
+      "about": "T-3018",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0018",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "replacement sent (R3, R5)"
+      },
+      "seconds": 6.291
+    },
+    {
+      "request_id": "mock-a6590b49-r0019",
+      "kind": "ticket.created",
+      "about": "T-3019",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0019",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refused (R3)"
+      },
+      "seconds": 2.987
+    },
+    {
+      "request_id": "mock-a6590b49-r0020",
+      "kind": "ticket.created",
+      "about": "T-3020",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0020",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "replacement sent (R3, R5)"
+      },
+      "seconds": 5.525
+    },
+    {
+      "request_id": "mock-a6590b49-r0021",
+      "kind": "ticket.created",
+      "about": "T-3021",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0021",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $162.00 (R1, R5, R7)"
+      },
+      "seconds": 4.979
+    },
+    {
+      "request_id": "mock-a6590b49-r0022",
+      "kind": "ticket.created",
+      "about": "T-3022",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0022",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "handoff: legal threat (R11)"
+      },
+      "seconds": 7.632
+    },
+    {
+      "request_id": "mock-a6590b49-r0023",
+      "kind": "ticket.created",
+      "about": "T-3023",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0023",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "handoff: open dispute (R11)"
+      },
+      "seconds": 8.16
+    },
+    {
+      "request_id": "mock-a6590b49-r0024",
+      "kind": "ticket.created",
+      "about": "T-3024",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0024",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refused (R2)"
+      },
+      "seconds": 4.829
+    },
+    {
+      "request_id": "mock-a6590b49-r0025",
+      "kind": "ticket.created",
+      "about": "T-3025",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0025",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $27.00 (R1, R5)"
+      },
+      "seconds": 8.263
+    },
+    {
+      "request_id": "mock-a6590b49-r0026",
+      "kind": "ticket.created",
+      "about": "T-3026",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0026",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "mock-a6590b49-r0027",
+      "kind": "ticket.created",
+      "about": "T-3027",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0027",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "mock-a6590b49-r0028",
+      "kind": "ticket.created",
+      "about": "T-3028",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0028",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.017
+    },
+    {
+      "request_id": "mock-a6590b49-r0029",
+      "kind": "ticket.created",
+      "about": "T-3029",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0029",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $117.00 (R1, R5)"
+      },
+      "seconds": 28.064
+    },
+    {
+      "request_id": "mock-a6590b49-r0030",
+      "kind": "ticket.created",
+      "about": "T-3030",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:31:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0030",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "credit $112.00 (R2, R5)"
+      },
+      "seconds": 24.357
+    },
+    {
+      "request_id": "mock-a6590b49-r0031",
+      "kind": "ticket.created",
+      "about": "T-3031",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0031",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "handoff: wrong item"
+      },
+      "seconds": 24.168
+    },
+    {
+      "request_id": "mock-a6590b49-r0032",
+      "kind": "ticket.created",
+      "about": "T-3032",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T16:45:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0032",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "awaiting approval apr_003"
+      },
+      "seconds": 4.915
+    },
+    {
+      "request_id": "mock-a6590b49-r0033",
+      "kind": "ticket.created",
+      "about": "T-3101",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0033",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $172.00 (R1, R5)"
+      },
+      "seconds": 4.402
+    },
+    {
+      "request_id": "mock-a6590b49-r0034",
+      "kind": "ticket.created",
+      "about": "T-3102",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0034",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.015
+    },
+    {
+      "request_id": "mock-a6590b49-r0035",
+      "kind": "ticket.created",
+      "about": "T-3103",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0035",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.019
+    },
+    {
+      "request_id": "mock-a6590b49-r0036",
+      "kind": "ticket.created",
+      "about": "T-3104",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0036",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.019
+    },
+    {
+      "request_id": "mock-a6590b49-r0037",
+      "kind": "ticket.created",
+      "about": "T-3105",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0037",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.015
+    },
+    {
+      "request_id": "mock-a6590b49-r0038",
+      "kind": "ticket.created",
+      "about": "T-3106",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0038",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.01
+    },
+    {
+      "request_id": "mock-a6590b49-r0039",
+      "kind": "ticket.created",
+      "about": "T-3107",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0039",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.012
+    },
+    {
+      "request_id": "mock-a6590b49-r0040",
+      "kind": "ticket.created",
+      "about": "T-3108",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0040",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.018
+    },
+    {
+      "request_id": "mock-a6590b49-r0041",
+      "kind": "ticket.created",
+      "about": "T-3109",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0041",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.015
+    },
+    {
+      "request_id": "mock-a6590b49-r0042",
+      "kind": "ticket.created",
+      "about": "T-3110",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0042",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.019
+    },
+    {
+      "request_id": "mock-a6590b49-r0043",
+      "kind": "ticket.created",
+      "about": "T-3111",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0043",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.017
+    },
+    {
+      "request_id": "mock-a6590b49-r0044",
+      "kind": "ticket.created",
+      "about": "T-3112",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0044",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.013
+    },
+    {
+      "request_id": "mock-a6590b49-r0045",
+      "kind": "ticket.created",
+      "about": "T-3113",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0045",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.016
+    },
+    {
+      "request_id": "mock-a6590b49-r0046",
+      "kind": "ticket.created",
+      "about": "T-3114",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T15:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0046",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.017
+    },
+    {
+      "request_id": "mock-a6590b49-r0047",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:07:00.229940-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0047",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "awaiting approval apr_001"
+      },
+      "seconds": 0.023
+    },
+    {
+      "request_id": "mock-a6590b49-r0048",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:07:00.229940-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0048",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "replacement sent (R3, R5)"
+      },
+      "seconds": 0.024
+    },
+    {
+      "request_id": "mock-a6590b49-r0049",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:07:00.229940-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0049",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "credit $82.00 (R1, R5, R8)"
+      },
+      "seconds": 0.026
+    },
+    {
+      "request_id": "mock-a6590b49-r0050",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T15:07:00.229940-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-a6590b49-r0050",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $43.43 (R1, R5, R12)"
+      },
+      "seconds": 0.026
+    }
+  ],
+  "passed": false,
+  "harness_mode": "build"
+}

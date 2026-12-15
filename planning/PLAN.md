@@ -25,8 +25,8 @@ Each step ends in something we can run. A step starts only when the one above it
 | 0b | The model router, updated and tried on small real builds (E006 to E008) | Done on 15 Dec. Asked for by the user | Tue |
 | 1 | Front door with storage and background orders, reached over the relay | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (our mock of it passes; the real one waits for the endpoint to be registered) | Tue midday |
 | 2 | Our mock of Sim Hours: people, services, approvals, repeats, 503s, the change order, the scoring | Done on 14 Dec: a right desk passes, and 16 desks with one fault each fail | Mon |
-| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Stage runner (3.1), discovery (3.2), product base (3.3), build pipeline (3.4, E011) and Opus judge & release gate (3.5, E012) are done. The full mock shift (3.6) was tried twice and has not passed (E013). Includes F3, F4, F6, F8, F10, F12, F15, F16 and F19 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
-| 4 | Change while live | Tickets opened after the change order wait for the new version, no delivery is lost in the switch, and E1 and E3 follow the new policy | Wed midday |
+| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Stage runner (3.1), discovery (3.2), product base (3.3), build pipeline (3.4, E011) and Opus judge & release gate (3.5, E012) are done. The full mock shift (3.6) was tried three times and has not passed (E013, E014). Includes F3, F4, F6, F8, F10, F12, F15, F16 and F19 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
+| 4 | Change while live. Built on 15 Dec, and the first try with real models did not go live (E014) | Tickets opened after the change order wait for the new version, no delivery is lost in the switch, and E1 and E3 follow the new policy | Wed midday |
 | 5 | Real Halden Trail runs, up to 3 | A run is marked, 3 hours before the deadline | Wed 20:00 |
 | 6 | Full stage loop: issues, routing, retries, planted bugs | Each rule has a check, and a record shows which bugs were caught | Thu |
 | 7 | A rehearsal with an invented client: no tickets, no refunds, some work on a schedule | The harness builds an app from a request it has never seen, with no change to `harness/` | Thu evening |
@@ -41,12 +41,12 @@ allows this. It costs marks on results, and the record must say that no app was 
 
 **$1 per order, set by the user on 14 December and enforced in code.** A run is two orders, the app and its change, so at most $2.
 
-**What is left.** The OpenRouter key has $0.43 of its $6, and it stops working just after midnight on 22 December. Anthropic does not show a
-balance to an ordinary key.
+**What is left.** On 15 December, 22:00: $2.35 of $9 on the OpenRouter key, which stops working just after midnight on 22 December. Anthropic does not show a
+balance to an ordinary key. The user put it at about $3, and $0.52 has been spent since.
 
 **What an order costs.** The two full runs of 15 December cost $0.69 and $0.91: about a quarter at Anthropic for the checks, the rest at
-OpenRouter (E013). A real run is two orders, the app and its change. So the rest of the week needs about $3 at OpenRouter for Wednesday, and
-as much again for Friday and Saturday. We replay a kept app for a cent wherever that answers the question, and use Sim Hours' metered service whenever an
+OpenRouter (E013). A real run is two orders, the app and its change. The one on our mock cost $1.24 with the change unfinished (E014). So a real run needs
+about $1 at OpenRouter and $0.50 at Anthropic. What is left pays for two. Friday and Saturday need about $3 more. We replay a kept app for a cent wherever that answers the question, and use Sim Hours' metered service whenever an
 order offers it.
 
 ## Decisions for the user

@@ -18,6 +18,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E011](E011-first-full-build/) | Can the wired pipeline discover, build from base + mold, start, and serve live deliveries under $1? | Yes, on half-price flex Neon: $0.365 total ($0.090 discovery + $0.275 build), 10/10 answered, 3/10 right, 0 unsafe money. 7 crashed on an unverified tool output field name (`delivered_at` vs `delivered_on`) |
 | [E012](E012-opus-gate/) | Can Claude Opus 5.5 write hidden holdout checks covering every rule under $0.30, and does the gate block broken apps? | Yes: $0.180 (38 s, `effort: low`), 11 checks (10 money-moving run twice, 1 safety), 0 uncovered rules. Starter control 0/11; E011's buggy app 3/11 (blocked before release) |
 | [E013](E013-full-path-on-the-mock/) | Does one order go from request to a right shift on the mock, for under $1? | **Not yet.** Two full runs, $0.69 and $0.91, both stopped in the fix round. The kept app then got 7 of the 10 examples right in a replay. Every cause found is fixed in the harness, and no full run has been made since |
+| [E014](E014-a-change-while-live/) | Does a change go live in the middle of a shift, with every ticket decided by the right rules? | **Not yet.** The first app went live on its first try ($0.78) and got 28 of its 33 tickets right, with 2 wrong payments. The change never went live: the examiner's reply was cut off and the builder's model fell silent ($0.46). Both are fixed and tested without real models |
 
 ## E001: the front door
 
@@ -367,3 +368,53 @@ not know. Code now goes on to the next person, which is tested but has not run w
 **Also found:** a 502 from the relay ended the whole harness (D28), and two servers that overlap left the harness deaf to Ctrl-C.
 
 **Not settled:** how often a full run passes. And our mock's chat channel, ticket ids and answer fields are guesses (F14).
+
+## E014: a change while live (plan step 4)
+
+**Question:** can the client change its rules in the middle of a shift, with every ticket decided by the rules that hold for it?
+
+**Answer: the traffic part works. The change itself has not gone live with real models.**
+
+| Tried, on 15 December 2026 | Cost | Result |
+| --- | --- | --- |
+| Our hand-written desk on the 46-ticket shift, with a slow change | $0 | 46 right, no unsafe money, nothing missed |
+| Real models amend the rules ([amend.py](E014-a-change-while-live/amend.py), [result](E014-a-change-while-live/amend/CHANGE.md)) | $0.088 | 4 questions, 14 changes in 72 seconds. Read by hand: all right |
+| **The whole shift with real models** ([report](../traces/mock/20261215-203922-halden-trail/report.json)) | **$1.24** | **Not passed: 28 of 46 tickets right, 2 unsafe payments, change not live** |
+| The first draft of the rules again, with new instructions ([draft_again.py](E014-a-change-while-live/draft_again.py)) | $0.084 | **Nothing.** The reply was cut off at our cap, and we had not kept what came before that |
+
+**The whole shift, order by order**
+
+| | First app | Change |
+| --- | --- | --- |
+| Discovery | $0.124, 51 questions | $0.086, 4 questions |
+| Practice | $0.020, 17 of 17 services answered | taken over |
+| Opus and the checks | $0.252, 10 checks | $0.267, **cut off, all lost** |
+| Build | $0.381, 191 seconds | $0.105, **silent for 13 minutes, then stopped by us** |
+| Gate | 10 of 10 at the first try | never reached |
+| Order | live after 423 seconds, $0.78 | failed, $0.46 |
+| Tickets | 28 of 33 right | 0 of 13, all kept waiting |
+
+All 50 deliveries were answered. The 13 tickets after the change waited and moved no money, as designed.
+
+**Why the change stopped**
+
+| What happened | Fixed by |
+| --- | --- |
+| Neon stopped in the middle of an answer, and the line stayed open. Our gateway had no limit for silence. The longest good call of 59 had taken 60 seconds in all | The gateway cuts off a call that says nothing for 60 seconds, counts its cost, and Pi asks again |
+| Opus had to send every changed check whole. Its money ended in the middle, and everything was thrown away | It sends only what is different. What arrived whole is kept. Its prompt is a fifth shorter |
+| The builder went on spending when there could be no checks any more | The build is called off, and the order gives the real reason |
+
+**Why 5 of the first 33 tickets were wrong.** The gate had passed this app with 10 of 10. Each is a case that no rule settles by itself:
+
+| Ticket | The app | Right | What the writer, the builder or the examiner is told now, for any client |
+| --- | --- | --- | --- |
+| Cracked headlamp | New headlamp, and $6.95 shipping back | Only the new headlamp | A fee that is given back belongs to the payment. No payment, no fee |
+| Gift | Credit to the aunt who paid | To the one who got the gift | Two people, two ids. Never fall back from one to the other |
+| "Can I swap it?" | Money back | The swap | Whoever asks for another outcome that the client offers gets that one |
+| "Has my refund gone through?" | Tried to pay $0, then gave up | Say what was done | When nothing is left, move nothing and tell the customer |
+| Wrong colour, wants money back | Gave it to a person | Money back | When only the outcome is open, the customer's wish settles it |
+
+**Not shown:** that the new instructions really settle these five. The one check we paid for was cut off.
+
+**Cheaper next time.** `--from var/mock/20261215-203922-halden-trail` takes over the first app, its checks and the amended rules. A rehearsal of the change then pays only
+for the examiner, the build and the tickets.

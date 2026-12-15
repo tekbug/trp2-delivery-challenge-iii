@@ -1,0 +1,1 @@
+{"prefix": 7069328636130283885, "purpose": "change the holdout checks", "model": "claude-opus-5-5", "status": 200, "most_tokens": 6305, "usd": 0.267206, "seconds": 45.0, "prompt": 28222, "cached": 0, "in_cache": true, "output": 6305, "finish": "max_tokens", "problem": "cut off at 6305 tokens"}

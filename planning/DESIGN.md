@@ -20,7 +20,8 @@ actions. Code can be checked before release.
 | 4 | Products start from a base the harness owns: retries, repeat protection, step record. **Built** (`harness/base/`) | Agents write everything | These parts must be right every time and are the same for every client | It must be disclosed as ours, not as built by an agent |
 | 5 | The key for a payment comes from ticket, line and action. **Built** (`harness/base/runtime.py`, rejects keys using `request_id`) | From the request id | The same request comes back later under a new id and must not pay twice | If a re-sent request also has a new ticket id |
 | 6 | Versions are processes that share one product database. **Built** (`harness/base/store.py`, `harness/base/__main__.py`) | A container and a database each | The sandbox runs one container, and version 2 must finish approvals version 1 asked for | A change that alters stored data needs care |
-| 7 | Deliveries opened after a change order wait for the new version. *Planned* | The old version answers | The client's rule has already changed | If the change is not built before the shift ends |
+| 7 | What is opened after a change order waits for the new version. **Built** (`harness/channel.py`, `harness/store.py`) | The old version answers | The client's rule has already changed, and money paid by the old one cannot be asked back | If the change is not built before the shift ends |
+| 7a | A version finishes what it began, also after the switch. **Built** (`begun_by` in `harness/base/`) | The new version takes over | It made the promise. And nobody has to write code that knows both sets of rules | Work that stays open for months, through many versions |
 | 7e | The mold follows every case that a rule names to its end, and names the sentence that says so. Code asks about the rest. **Built** (`harness/mold.py`) | One statement per rule | Rules name cases that no rule settles, and a list of rules hides that (E013) | A case that nobody names at all |
 | 7f | Where the rules leave a choice and the customer made none, the app offers and waits. **Built** | Choosing for them | Money that moved cannot be asked back | A client who wants the fewest messages. Then a person says so, and the mold follows |
 | 7g | Before building, try the services on the client's practice copy, and give the answers to builder and judge. **Built** (`harness/practice.py`) | Building from the list of tools | The list says what goes in, never what comes out (E011) | A service whose practice copy differs from the real one |
@@ -32,6 +33,11 @@ actions. Code can be checked before release.
 | 8c | The judge writes the checks and code runs them. **Built** (`harness/judge.py`, `harness/gate.py`) | Asking the judge "is this good?" | Pass or fail must be the same every time, and an opinion is not | Tone and wording, where an opinion is all there is |
 | 8d | The judge writes a sum, and code works it out. **Built** | Trusting its number | Opus got an expected amount wrong, and the gate believed it (E013) | A sum that the formula cannot express |
 | 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | Saturday's sandbox may not allow Docker inside our container. Then a separate system user, with a local gateway |
+| 8e | A change amends the mold, the checks and the code. **Built** (`harness/change.py`) | Starting again from the request | Faster and cheaper, and what did not change cannot break unseen: the old checks run too | A change that turns the whole app around |
+| 8h | After a change the examiner sends only what is different, and says which old checks still hold. **Built** (`harness/judge.py`) | Sending every check again | Whole checks did not fit into its money (E014). An old check that it did not look at does not run on | A change so large that little is alike |
+| 9b | A call that says nothing for 60 seconds is cut off. **Built** (`harness/box/gateway.mjs`) | Only a time limit for the stage | The line stayed open for 13 minutes (E014) | A model that thinks for a minute without a sign |
+| 8f | A change wins over older rules, for exactly what it names. **Built** | Asking each time | It is the client's latest word. Their people only repeat the old rule when asked (E014) | A change that was badly thought through |
+| 8g | An app that fails only checks without money or safety may go live when nothing is left to fix it, and the release says what is wrong. **Built** (`release_with_gaps`) | The order fails | With no app nothing is handled at all | The user has not confirmed this yet |
 | 10 | Money checks must pass every time. **Built** (`ReleaseGate(money_repeats=2)`) | Passing 90%, as some factories do | One wrong payment is a failure, not a rounding error | |
 
 ## Models and routing
@@ -50,8 +56,8 @@ each **call**. It is Week 1's router with nine changes, listed in [ROUTER.md](RO
 
 | Stage | Who | Share of the $1 | Why |
 | --- | --- | --- | --- |
-| Discovery: ask | GLM, no router. Neon if GLM is down | $0.15, with the mold | Asking cost a sixth as much on GLM. Code keeps the checklist it would forget (E010) |
-| Discovery: write the mold | Neon, at half price | in the same $0.15 | The builder sees only the mold, so this is where a mistake costs most. Measured: $0.08 to $0.12 for both |
+| Discovery: ask | GLM, no router. Neon if GLM is down | $0.18, with the mold | Asking cost a sixth as much on GLM. Code keeps the checklist it would forget (E010) |
+| Discovery: write the mold | Neon, at half price | in the same $0.18 | The builder sees only the mold, so this is where a mistake costs most. Measured: $0.08 to $0.12 for both |
 | Plan and build | **Router: GLM and Neon** | $0.50 a try, never more than the order has left | This is the work the router was made for |
 | Practice: try the client's services | GLM, no router. Neon if GLM is down | $0.04 | Easy work, and the answers are kept for the builder and the judge |
 | Judge: write the checks | Opus | $0.34 | It must not be a builder |
@@ -94,5 +100,5 @@ directly, and refuses a call that could cost more than is left. The judge
 has the same limit.
 
 **Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app, barely: $0.69 and $0.91 with one fix round
-each, and neither passed (E013). The base must do the hard parts,
+each, and neither passed (E013). The third passed the gate at once for $0.78 (E014). The base must do the hard parts,
 so that agents write only the client's rules.
