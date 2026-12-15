@@ -264,7 +264,7 @@ async def test_the_interview_stops_while_there_is_money_for_the_mold(tmp_path):
     stage = it.stage()
     assert stage["outcome"] == "passed" and "stopped early to leave money" in stage["note"]
     assert 0 < len(it.mind.prompts("NextQuestions")) < 8
-    assert stage["cost_usd"] <= 0.15
+    assert stage["cost_usd"] <= 0.18
 
 
 async def test_no_reply_may_cost_more_than_is_left(tmp_path):
@@ -273,7 +273,7 @@ async def test_no_reply_may_cost_more_than_is_left(tmp_path):
     await it.discover()
     spent = 0.0
     for body in it.mind.bodies:
-        assert spent + body["max_tokens"] * 15 / 1_000_000 <= 0.15
+        assert spent + body["max_tokens"] * 15 / 1_000_000 <= 0.18
         spent += 0.01
 
 
@@ -281,7 +281,7 @@ async def test_the_half_price_offer_may_write_twice_as_much(tmp_path):
     most = {}
     for name, writer in (("half", NEON_NOT_URGENT), ("full", NEON)):
         it = case(tmp_path / name, ROUND)
-        it.options = {"writers": (writer,)}
+        it.options = {"writers": (writer,), "most_usd": 0.12}
         await it.discover()
         most[name] = next(b["max_tokens"] for b in it.mind.bodies if b["response_format"]["json_schema"]["name"] == "Draft")
     assert most["half"] > 1.9 * most["full"]
@@ -300,6 +300,8 @@ async def test_a_mold_cut_off_by_the_money_fails_and_is_not_paid_for_twice(tmp_p
     with pytest.raises(OutOfMoney, match="all that the money allowed"):
         await it.discover()
     assert len(it.mind.prompts("Draft")) == 1 and it.store.mold(it.store.order("run-1", "order-1")) is None
+    last = json.loads((it.kept / "calls.jsonl").read_text().splitlines()[-1])
+    assert "statements" in last["cut_off"], "what was paid for can be read"
 
 
 async def test_too_little_money_for_a_mold_fails_the_stage(tmp_path):
@@ -319,7 +321,7 @@ async def test_a_call_with_no_answer_is_counted_at_its_most(tmp_path):
         await it.discover()
     stage = it.stage()
     assert (stage["outcome"], stage["note"]) == ("failed", "ran past its 0.5 seconds")
-    assert 0.05 < stage["cost_usd"] <= 0.15
+    assert 0.05 < stage["cost_usd"] <= 0.18
 
 
 async def test_a_busy_model_and_an_unreadable_reply_are_tried_again(tmp_path):

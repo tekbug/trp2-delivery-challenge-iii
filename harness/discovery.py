@@ -77,15 +77,20 @@ so whatever you leave out will be missing from the app, and whatever you add wil
 Every sentence the client said has a number, such as 7.2. The request is 0.1, 0.2 and so on.
 
 Work out `cases` first. Go through the rules and list every case that any of them names: each reason for a request, each kind of thing, person, \
-time and state. A rule that says "our error (a, b or c)" names three cases. Follow each one to its end, through all the rules that touch it:
+time and state. A rule that says "our error (a, b or c)" names three cases. Work out these too, though no rule may name them: someone asks for another outcome than the one a rule gives, someone writes again or asks how it stands after it was settled, and someone writes who is not the one who paid. Follow each one to its end, through all the rules that touch it:
 - `first`: what the app does first, with what is paid, held back, free or given back. `if_not_possible`: what it does when that is refused, out of \
-stock or declined, or "". `ends`: the state it leaves the request in, and whom it waits for.
+stock or declined, or "". At most 40 words each: what holds for every case, such as an approval limit, a cap or a fee that is always the same, stands \
+once in the statements and is not repeated here. `ends`: the state it leaves the request in, and whom it waits for.
 - `said_in`: the sentences that say what is done first in this very case. A rule that only says who pays for it, or what is deducted, does not \
 say that. If no sentence does, leave it empty and put in `ask` the id of the person whose work comes closest; otherwise `ask` is "".
 - "First this; if that is not possible, that" is an order, not a choice, also when the rule says "offer". The app does the first at once and tells \
 the customer how to decline. It skips the first only when the customer has already declined it.
 - "This or that" is a choice, and it is the customer's. If they have not asked for one of the two, the app offers both, with the amounts, and waits.
-- When only one outcome is allowed, the app carries it out, even if the customer hoped for another.
+- A rule that says "only" or "not" closes the other outcomes: the app carries out what is left, even if the customer hoped for another. A rule that gives something without closing anything does not: whoever asks for another outcome that the client offers gets that one. The app never carries out an outcome that nobody asked for while another was asked for and is open.
+- A fee or charge that is given back belongs to the payment. When `first` sends something, offers or waits, it gives back no money, and the fee goes into `if_not_possible`, with the payment that follows. Only a sentence about this very case can say otherwise.
+- Name who gets it: the one who asks or the one who paid, when those can be two people.
+- When something was already paid or given, work with what is left. When nothing is left, the app moves nothing and tells the customer what was done.
+- When the only open point is which outcome, the customer's wish settles it. When they have not said, the app asks them.
 - An answer holds for what was asked. Someone who was asked about one case and answered with a rule that names another means both.
 - When nobody said how a case ends, choose as for any default, below.
 
@@ -133,7 +138,7 @@ class Stopped(Exception):
 
 class Discovery:
     def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON),
-                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.15, mold_usd: float = 0.09,
+                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.18, mold_usd: float = 0.09,
                  review_usd: float = 0.02, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices

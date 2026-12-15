@@ -77,7 +77,10 @@ Read `MOLD.md`, `mold.json`, `services.json`, `samples.json`, and `base/__init__
 8. **Real answers.** `samples.json` holds calls that were made to these services, with what they answered or how they refused. Read exactly those fields, at that place in the answer, and make the answers of your `FakeWorld` from them. Only for a service with no sample: check the likely names of a field, and hand the case to a person when none is there.
 9. **Refusals.** A service that refuses raises `PermanentWorldError` with its error text, as in `samples.json`. Catch the refusals that the rules say something about, and hand the case to a person for the others. Where `samples.json` shows a name refused in one spelling and accepted in another, send the accepted one, whatever `MOLD.md` calls it.
 10. **Choices belong to the customer.** Where `MOLD.md` says to offer more than one outcome, move nothing: write what each one is worth and wait. Act at once only when the message already asks for one of them.
-11. **Requests for approval** are read by a person who sees only that message. Name in it what it is about, with the ids.
+11. **Who gets it.** The one who wrote and the one on the record can be two people, with two ids. Take each id from the record of the person that the rule speaks of, and never fall back from one to the other.
+12. **Nothing left to do.** Work out what is left before you act. When it is zero, because it was paid or done before, move nothing and tell the customer what was done. Never send an amount of zero.
+13. **Everyone gets an answer** unless `MOLD.md` says otherwise, also when the case goes to a person: say who takes it from here, and promise nothing else.
+14. **Requests for approval** are read by a person who sees only that message. Name in it what it is about, with the ids.
 
 ## Before finishing
 - Replace the placeholder test in `tests/test_app.py` with thorough unit tests covering every statement, boundary, exception, duplicate event, deferred flow, and untrusted-instruction case in `MOLD.md`, using `FakeWorld`, `FakeReader`, `ProductStore`, and `ProductRuntime`.

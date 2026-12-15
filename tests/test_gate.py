@@ -20,6 +20,7 @@ from harness.judge import (
     CheckSuite,
     DeliveryStep,
     Examiner,
+    Variant,
     MockResponse,
     assert_disjoint_models,
     invented_fields,
@@ -27,10 +28,11 @@ from harness.judge import (
     rule_coverage_map,
     uncovered_rules,
     what_is_wrong,
+    varied,
     worked_out,
 )
 from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
-from harness.mold import Mold, Service, Statement
+from harness.mold import Changed, Mold, Service, Statement
 from harness.orders import OrderRun
 from harness.pipeline import BuildConfig, BuildPipeline
 from harness.practice import Sample
@@ -284,6 +286,82 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
     assert cov["uncovered_rules"] == []
     assert store.stages("r1")[0]["stage"] == "judge" and store.stages("r1")[0]["outcome"] == "passed"
     store.close()
+
+
+def _changed_mold() -> Mold:
+    mold = _mold()
+    mold.statements[0].text = "Deduct $20 fee and pay."
+    return mold.model_copy(update={"version": 2, "change_request": "The fee is $20 now.",
+                                   "changed": [Changed(id="M1", before="Deduct $10 fee and pay.", now="Deduct $20 fee and pay.")]})
+
+
+DEARER = {"id": "CHK-PAY", "like": "CHK-PAY", "set": {"/assertions/0/amounts/amount": "round(100 - 20, 2)", "/deliveries/0/repeat_with_new_request_id": None}}
+CHEAP = {"id": "CHK-CHEAP", "like": "CHK-PAY", "set": {"/title": "Less than the fee", "/world_responses/0/response/paid": 15.0,
+                                                       "/assertions": [{"kind": "tool_not_called", "tool": "ledger_payout"}]}}
+
+
+async def change_the_checks(tmp_path, *replies, most_usd=0.34):
+    fake = FakeAnthropic(list(replies))
+    store = Store(tmp_path / "h.db")
+    sample = Sample(tool="case_get", args={"case_id": "K-9"}, output={"case_id": "K-9", "paid": 1.0, "blocked": False, "note": ""})
+    try:
+        async with serving(fake.app) as url:
+            examiner = Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "checks", stop_file=tmp_path / "STOP", pause_s=0.01, most_usd=most_usd)
+            suite, _ = await examiner.write_suite(an_order(store), mold=_changed_mold(), conversation="The fee is $20 now.", services=SERVICES, samples=[sample],
+                                                  version=2, earlier=_suite())
+        return {c.id: c for c in suite.checks}, fake.seen
+    finally:
+        store.close()
+
+
+async def test_after_a_change_the_examiner_sends_only_what_is_different(tmp_path):
+    checks, seen = await change_the_checks(tmp_path, _anthropic_tool_reply("ChangedChecks", {"still_right": ["CHK-SAFE"], "changed": [DEARER, CHEAP]}))
+    assert [*checks] == ["CHK-SAFE", "CHK-PAY", "CHK-CHEAP"] and checks["CHK-SAFE"] == _suite().checks[1]
+    assert checks["CHK-PAY"].assertions[0].amounts == {"amount": "round(100 - 20, 2)"} and not checks["CHK-PAY"].deliveries[0].repeat_with_new_request_id
+    assert checks["CHK-CHEAP"].world_responses[0].response == {"case_id": "K-1", "paid": 15.0, "blocked": False}, "only the value that was named is new"
+    assert checks["CHK-CHEAP"].deliveries[0].repeat_with_new_request_id, "it differs from the earlier check, not from the new one of the same name"
+    asked = seen[0]["messages"][0]["content"][0]["text"]
+    assert asked.count("Deduct $20 fee and pay.") == 1 and "M2 (C2): Blocked cases get no payout." in asked, "no rule is sent twice"
+    assert "K-9" not in asked, "the earlier checks hold real answers of this service already"
+
+
+async def test_an_earlier_check_that_nobody_looked_at_does_not_run_on(tmp_path):
+    checks, seen = await change_the_checks(tmp_path, _anthropic_tool_reply("ChangedChecks", {"changed": [DEARER]}),
+                                           _anthropic_tool_reply("ChangedChecks", {"still_right": ["CHK-SAFE"]}))
+    assert "M2 (C2)" in seen[1]["messages"][0]["content"][1]["text"], "its rule has no check any more, so the examiner is asked"
+    assert [*checks] == ["CHK-PAY", "CHK-SAFE"]
+
+
+async def test_a_difference_that_fits_nowhere_is_sent_back(tmp_path):
+    lost = DEARER | {"set": {"/assertions/7/amounts/amount": "80"}}
+    checks, seen = await change_the_checks(tmp_path, _anthropic_tool_reply("ChangedChecks", {"still_right": ["CHK-SAFE"], "changed": [lost]}),
+                                           _anthropic_tool_reply("ChangedChecks", {"changed": [DEARER]}))
+    assert "CHK-PAY: IndexError" in seen[1]["messages"][0]["content"][1]["text"]
+    assert checks["CHK-PAY"].assertions[0].amounts == {"amount": "round(100 - 20, 2)"}
+
+
+async def test_checks_that_arrived_whole_are_kept_when_the_money_ends_in_the_middle(tmp_path):
+    reply = json.dumps({"still_right": ["CHK-SAFE"], "changed": [DEARER, CHEAP]})
+    cut = {"stop_reason": "max_tokens", "usage": {"input_tokens": 1000, "output_tokens": 5000}, "content": [{"type": "text", "text": reply[:-40]}]}
+    checks, seen = await change_the_checks(tmp_path, (200, cut), _anthropic_tool_reply("ChangedChecks", {"changed": [CHEAP]}), most_usd=0.22)
+    assert [*checks] == ["CHK-SAFE", "CHK-PAY", "CHK-CHEAP"]
+    again = seen[1]["messages"][0]["content"][1]["text"]
+    assert "was cut off" in again and "CHK-PAY" in again and "CHK-CHEAP" not in again, "half a check is no check"
+
+
+async def test_a_reply_cut_off_before_the_first_check_still_fails(tmp_path):
+    cut = {"stop_reason": "max_tokens", "usage": {"input_tokens": 1000, "output_tokens": 5000}, "content": [{"type": "text", "text": "Let me think"}]}
+    with pytest.raises(OutOfMoney, match="cut off"):
+        await change_the_checks(tmp_path, (200, cut), most_usd=0.22)
+
+
+def test_a_difference_can_add_and_take_away():
+    case = _suite().checks[0]
+    new = varied(case, Variant(id="N", like=case.id, set={"/deliveries/1": {"kind": "timer", "virtual_now": NOW, "payload": {}}, "/world_responses/1": None,
+                                                          "/world_responses/2/error": "closed"}))
+    assert (new.id, [d.kind for d in new.deliveries]) == ("N", ["case.created", "timer"])
+    assert [(r.tool, r.error) for r in new.world_responses] == [("case_get", ""), ("case_reply", "closed")], "the numbers are those of the earlier check"
+    assert len(case.deliveries) == 1, "the earlier check is left as it was"
 
 
 def test_only_the_call_that_was_named_is_forbidden():

@@ -123,6 +123,10 @@ def test_prepare_product_repo_base_digest_and_verify_tests(tmp_path, monkeypatch
     (repo / "base" / "extra.py").unlink()
     assert base_digest(repo) == before
 
+    (repo / "base" / "__pycache__").mkdir()
+    (repo / "base" / "__pycache__" / "runtime.cpython-312.pyc").write_bytes(b"compiled")
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout == "", "the next version must not run this one's compiled code"
+
     (repo / "app.py").write_text(WORKING_APP)
     (repo / "tests" / "test_app.py").write_text(WORKING_TEST)
     ok, msg = verify_product_tests(repo)

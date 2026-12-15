@@ -12,7 +12,7 @@ from harness.deploy import ProcessManager
 from harness.discovery import Discovery
 from harness.gate import CheckOutcome, GateReport
 from harness.judge import CheckSuite
-from harness.models import Upstream
+from harness.models import OutOfMoney, Upstream
 from harness.orders import OrderRun
 from harness.pipeline import BuildConfig, BuildPipeline
 from harness.serve import serving
@@ -79,14 +79,16 @@ class FakeGate:
 class FakeExaminer:
     model = "claude-opus-5-5"
 
-    def __init__(self, checks_dir: Path, takes_s: float = 0.0):
-        self.checks_dir, self.takes_s = checks_dir, takes_s
+    def __init__(self, checks_dir: Path, takes_s: float = 0.0, fails_at: int = 0):
+        self.checks_dir, self.takes_s, self.fails_at = checks_dir, takes_s, fails_at
         self.asked = []
 
     async def write_suite(self, run, *, version, earlier, conversation, **_):
         self.asked.append((version, earlier is not None, conversation))
         with run.stage("judge", harness="fake", model="fake", most_usd=0.34) as work:
             await asyncio.sleep(self.takes_s)
+            if version == self.fails_at:
+                raise OutOfMoney("no money for the checks")
             work.cost_usd = 0.2
         return CheckSuite(product_id=run.order.product_id, version=version, examiner_model="fake", checks=[]), self.checks_dir
 
@@ -248,6 +250,28 @@ async def test_the_checks_are_written_while_the_change_is_built_but_before_a_fir
     assert judge["finished_at"] <= build["started_at"], "a first app is not paid for when its checks cannot be written"
     assert build_2["started_at"] < judge_2["finished_at"], "a change is urgent"
     assert shop.stages.calls[1].most_usd == pytest.approx(0.50), "the judge's share was already set aside"
+
+
+async def test_a_build_whose_checks_cannot_be_written_is_called_off(tmp_path):
+    async with Workshop(tmp_path, writes(2), amendments=[amended(FIVE, SAME)], examiner_takes_s=0.2) as shop:
+        async with open_door(tmp_path / "door", shop.pipeline) as door, call_in(door) as sim:
+            product = await shop.first_app(sim)
+            shop.examiner.fails_at, waits = 2, []
+
+            async def builds_until_called_off(run, stage, product_path):
+                with run.stage(stage.name, harness="pi-fake", model="router/auto", most_usd=stage.most_usd) as work:
+                    waits.append(stage.name)
+                    while not stage.is_off():
+                        await asyncio.sleep(0.01)
+                    work.outcome, work.note, work.cost_usd = "failed", "called off", 0.02
+                return work
+
+            shop.stages.run = builds_until_called_off
+            await sim.call("submit_order", **shop.change(product))
+            status = await until_state(sim, "failed", "tool-library-change")
+            builds = [s for s in door.store.stages("run-1") if s["order_id"] == "tool-library-change" and s["stage"] == "build"]
+    assert "no money for the checks" in status["note"], "the real reason, not that a build was called off"
+    assert waits == ["build"] and builds[0]["cost_usd"] == pytest.approx(0.02), "one try, and only what it had used"
 
 
 @pytest.mark.parametrize("failure, goes_live", [(("It does not say which rule it used.", False), True), (("A member was charged twice.", True), False)])

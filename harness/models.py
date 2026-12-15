@@ -8,7 +8,7 @@ from typing import Any
 import httpx2
 from pydantic import BaseModel, ValidationError
 
-CHARS_PER_TOKEN_AT_LEAST = 3
+CHARS_PER_TOKEN_AT_LEAST = 2.5
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,14 @@ class ModelFailed(Exception):
 
 class OutOfMoney(Exception):
     pass
+
+
+class CutOff(OutOfMoney):
+    """The money ended in the middle of a reply. `said` is what came before that."""
+
+    def __init__(self, message: str, said: str):
+        super().__init__(message)
+        self.said = said
 
 
 @dataclass
@@ -127,8 +135,9 @@ class MeteredModel:
         call["usd"] = round(usage["cost"] if usage.get("cost") is not None else worked_out, 6)
         if choice.get("finish_reason") == "length":
             call["problem"] = f"cut off at {body['max_tokens']} tokens"
+            call["cut_off"] = choice["message"].get("content") or ""
             if body["max_tokens"] < most:
-                raise OutOfMoney(f"{purpose} was {call['problem']}, all that the money allowed")
+                raise CutOff(f"{purpose} was {call['problem']}, all that the money allowed", call["cut_off"])
             return "", f"the reply was {call['problem']}"
         return choice["message"].get("content") or "", ""
 
@@ -245,12 +254,13 @@ class MeteredAnthropic:
                       + created * self._usd["cacheWrite"] + out * self._usd["output"])
         call.update({"prompt": inp + cached + created, "cached": cached, "in_cache": bool(cached or created), "output": out,
                      "finish": reply.get("stop_reason"), "usd": round(worked_out, 6)})
+        blocks = reply.get("content") or []
         if reply.get("stop_reason") == "max_tokens":
             call["problem"] = f"cut off at {body['max_tokens']} tokens"
+            call["cut_off"] = "".join(b.get("text") or "" for b in blocks if b.get("type") == "text")
             if body["max_tokens"] < most:
-                raise OutOfMoney(f"{purpose} was {call['problem']}, all that the money allowed")
+                raise CutOff(f"{purpose} was {call['problem']}, all that the money allowed", call["cut_off"])
             return None, f"the reply was {call['problem']}"
-        blocks = reply.get("content") or []
         if tool_block := next((b for b in blocks if b.get("type") == "tool_use"), None):
             return tool_block.get("input"), ""
         raw_text = "\n".join(str(b.get("text") or "") for b in blocks if b.get("type") == "text").strip()

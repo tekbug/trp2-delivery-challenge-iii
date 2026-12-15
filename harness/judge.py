@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic_core import from_json
 
 from .contract import WHAT_ARRIVES
-from .models import OPUS_MODEL, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
+from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from .mold import Mold
 from .orders import OrderRun, without_secrets
 from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in
@@ -43,19 +44,21 @@ and what follows when that is not possible. Where the customer has a choice and 
 from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole units or `round(x, 2)` for decimals, rounding halves up. Example: `"amounts": {{"amount": "round(9000 * 0.9 - 250)"}}`. \
 `args_contains` takes only values that stand in the check's own answers or payload.
 11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
-12. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
+12. Where the one who writes and the one on the record can be two people, give them two ids in your answers, and assert who gets it. Where the mold lets someone ask for another outcome than a rule gives, or ask again after it was settled, let one check do so.
+13. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
 """
 
-AFTER_A_CHANGE = """The app is live, and the client has just changed some of its rules. The mold above is the new one. Below are the checks that the live version passed, and what changed. Every check you do not mention will run again as it is, so that nothing breaks that should have stayed.
+AFTER_A_CHANGE = """The app is live, and the client has just changed some of its rules. Above are the rules that stay as they were, what changed, and the checks that the live version passed.
 
-Work through the earlier checks one by one under the new rules. Send only:
-- in `checks`, whole and under its own id, every earlier check in which the right result is different now, or that no longer tests a limit where that limit is now
-- in `checks`, under new ids, at most 6 checks for what changed: each new limit on both sides, what the change leaves as it was next to it, and each place where a new rule meets an older one
-- in `drop`, the ids of earlier checks that make no sense any more
+Go through the earlier checks one by one under the new rules. Send, in this order:
+- `still_right`: the ids of the earlier checks in which every expected result is the same now, and that still test a limit where that limit is now. They run again as they are.
+- `changed`: first each other earlier check that still makes sense, under its own id. Then, under new ids, at most 6 checks for what changed: each new limit on both sides, what the change leaves as it was next to it, and each place where a new rule meets an older one.
+  Write each one as its difference from an earlier check. `like` is the id of that check, and `set` gives the new values by their place in it: `{"/title": "...", "/deliveries/0/virtual_now": "...", "/world_responses/1/response/total": 4100, "/assertions/0/amounts/amount": "round(4100 * 0.9)"}`. Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, the rules it covers and the symptom too when they no longer fit.
+- `checks`: whole, only those that are like no earlier check.
 
-`virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 12 does not count the earlier checks."""
+An earlier check that you mention nowhere will not run again. `virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 13 does not count the earlier checks."""
 
-CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, each one whole, and leave out every check that is already right."
+CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, and leave out every check that is already right."
 
 
 class MockResponse(BaseModel):
@@ -111,11 +114,20 @@ class DraftChecks(BaseModel):
     checks: list[CheckCase]
 
 
+class Variant(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    like: str
+    set: dict[str, Any]
+
+
 class ChangedChecks(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    checks: list[CheckCase]
-    drop: list[str]
+    still_right: list[str] = Field(default_factory=list)
+    changed: list[Variant] = Field(default_factory=list)
+    checks: list[CheckCase] = Field(default_factory=list)
 
 
 class CheckSuite(BaseModel):
@@ -241,6 +253,72 @@ def _shown(checks: list[CheckCase]) -> str:
     return json.dumps([c.model_dump(exclude_defaults=True) for c in checks], ensure_ascii=False)
 
 
+def varied(like: CheckCase, variant: Variant) -> CheckCase:
+    check = like.model_dump(exclude_defaults=True)
+    for path, new in variant.set.items():
+        *way, last = [step.replace("~1", "/").replace("~0", "~") for step in path.removeprefix("/").split("/")]
+        at: Any = check
+        for step in way:
+            at = at[int(step)] if isinstance(at, list) else at.setdefault(step, {})
+        match at:
+            case list() if new is None:
+                at[int(last)] = None
+            case list() if last == "-" or int(last) == len(at):
+                at.append(new)
+            case list():
+                at[int(last)] = new
+            case dict() if new is None:
+                at.pop(last, None)
+            case dict():
+                at[last] = new
+            case _:
+                raise ValueError(f"there is no place {path}")
+    return CheckCase.model_validate(_without_gaps(check) | {"id": variant.id})
+
+
+def _without_gaps(value: Any) -> Any:
+    """Items are taken away last, so that the others keep their numbers while `set` is read."""
+    if isinstance(value, list):
+        return [_without_gaps(v) for v in value if v is not None]
+    return {k: _without_gaps(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+
+def applied(earlier: list[CheckCase], sent: ChangedChecks) -> tuple[list[CheckCase], list[str]]:
+    old = {c.id: c for c in earlier}
+    now = {i: old[i] for i in sent.still_right if i in old}
+    problems = []
+    for variant in sent.changed:
+        now.pop(variant.id, None)
+        try:
+            now[variant.id] = varied((now | old)[variant.like], variant)
+        except (KeyError, IndexError, TypeError, ValueError) as e:
+            problems.append(f"{variant.id}: {type(e).__name__} {str(e).splitlines()[0][:200]}")
+    return list((now | {c.id: c for c in sent.checks}).values()), problems
+
+
+def what_stands_whole[Shape: BaseModel](cut: CutOff, shape: type[Shape]) -> Shape:
+    try:
+        sent = from_json(cut.said[cut.said.index("{"):], allow_partial=True)
+        sent[[*sent][-1]].pop()
+        return shape.model_validate(sent)
+    except (ValueError, IndexError, AttributeError):
+        raise cut from None
+
+
+def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[str, Any]], samples: list[Sample], earlier: CheckSuite | None) -> str:
+    """After a change, the checks of the live version already hold real answers, and what changed holds the new rules. Neither is sent twice."""
+    talk = f"## Client conversation transcript\n\n{conversation}"
+    schemas = f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}"
+    if earlier is None:
+        return "\n\n".join([talk, f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}", schemas,
+                            f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}"])
+    changed, answered = {c.id for c in mold.changed}, {r.tool for c in earlier.checks for r in c.world_responses}
+    same = [f"- {s.id}{f' ({s.name})' if s.name else ''}: {s.text}" for s in mold.statements if s.id not in changed]
+    return "\n\n".join([talk, "## The rules that stay as they were\n\n" + "\n".join(same), schemas,
+                        f"## Real answers from the services (samples.json)\n\n{as_json(chosen([s for s in samples if s.tool not in answered]))}",
+                        f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
                  builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08,
@@ -269,24 +347,29 @@ class Examiner:
         dest = self.checks_dir / run.order.product_id / f"v{version}"
         with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=self.most_usd) as work:
             try:
-                user = "\n\n".join([
-                    f"## Client conversation transcript\n\n{conversation}", f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}",
-                    f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}",
-                    f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}"])
-                options = {"least_tokens": 2000, "most_tokens": 10_000, "keep_usd": min(self.fill_usd, self.most_usd * 0.25)}
-                if earlier is None:
-                    checks = list((await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="write holdout checks", **options)).checks)
-                else:
-                    user = "\n\n".join([user, f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
-                    sent = await client.ask(EXAMINER_PROMPT, user, ChangedChecks, purpose="change the holdout checks", **options)
-                    checks = [c for c in ({c.id: c for c in earlier.checks} | {c.id: c for c in sent.checks}).values() if c.id not in sent.drop]
-                wrong = what_is_wrong(mold, checks, samples)
+                user = _what_the_examiner_reads(mold, conversation, services, samples, earlier)
+                shape, purpose = (DraftChecks, "write holdout checks") if earlier is None else (ChangedChecks, "change the holdout checks")
+                wrong = []
+                try:
+                    sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose=purpose, least_tokens=2000, most_tokens=10_000,
+                                            keep_usd=min(self.fill_usd, self.most_usd * 0.25))
+                except CutOff as cut:
+                    sent = what_stands_whole(cut, shape)
+                    wrong.append("Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first.")
+                checks, problems = applied(earlier.checks, sent) if earlier else (sent.checks, [])
+                if problems:
+                    wrong.append("These could not be read. Send each again, whole, in `checks`:\n" + "\n".join(f"- {p}" for p in problems))
+                wrong += what_is_wrong(mold, checks, samples)
                 if wrong and not self.stop_file.exists():
                     written = f"## The checks you wrote\n\n{_shown(checks)}"
                     with contextlib.suppress(OutOfMoney, ModelFailed):
-                        sent = await client.ask(EXAMINER_PROMPT, user, DraftChecks, purpose="correct the checks", least_tokens=1000,
-                                                most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
-                        checks = list(({c.id: c for c in checks} | {c.id: c for c in sent.checks}).values())
+                        try:
+                            sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose="correct the checks", least_tokens=1000,
+                                                    most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
+                        except CutOff as cut:
+                            sent = what_stands_whole(cut, shape)
+                        more = applied(earlier.checks, sent)[0] if earlier else sent.checks
+                        checks = list(({c.id: c for c in checks} | {c.id: c for c in more}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")
                 suite = CheckSuite(product_id=run.order.product_id, version=version,

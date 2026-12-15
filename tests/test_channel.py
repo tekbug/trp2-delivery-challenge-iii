@@ -158,3 +158,18 @@ async def test_an_earlier_version_can_go_live_again(tmp_path):
                 served.append((await sim.call("deliver", **ticket(pid, f"r-{n}")))["served_by_version"])
         assert served == ["1", "2", "1"]
         assert (one.seen, two.seen, one_restarted.seen) == (["r-1"], ["r-2"], ["r-3"])
+
+
+async def test_an_order_that_goes_live_again_after_a_restart_stays_live(tmp_path):
+    before, after = Product(), Product()
+    async with serving(before.app) as u1, serving(after.app) as u2:
+
+        async def pipeline(run):
+            for url in (u1, u2):
+                run.go_live(release(run.order.product_id, "1"), url)
+
+        async with open_door(tmp_path, pipeline) as door, call_in(door) as sim:
+            pid = await live_product(sim)
+            assert (await sim.call("deliver", **ticket(pid, "r-1")))["served_by_version"] == "1"
+            assert (before.seen, after.seen, len(door.store.releases(pid))) == ([], ["r-1"], 1)
+            assert door.store.live_release(pid).url == u2, "without a live version nobody can say who began what"

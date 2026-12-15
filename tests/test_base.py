@@ -324,6 +324,23 @@ async def test_version_two_finishes_pending_work_started_by_version_one_via_shar
     store_v2.close()
 
 
+async def test_who_began_an_item_goes_by_its_own_id_also_when_only_a_service_named_it(tmp_path):
+    store = ProductStore(tmp_path / "product.db")
+    world = FakeWorld({"gate_ask": lambda item, idempotency_key: {"approval": {"approval_id": "apr-1", "number": 7}}})
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        await ctx.act(action_key(ctx.payload["ticket_id"], "ask"), "gate_ask", item=ctx.payload["ticket_id"])
+        return Reply("deferred", "asked")
+
+    old, new = (ProductRuntime(handler=handler, store=store, world=world, version=v, retry=FAST_RETRY) for v in "12")
+    await old.deliver("r1", "ticket.created", NOW, {"ticket_id": "T-1", "order_id": "O-1"})
+    assert new.begun_by("ticket.replied", {"ticket_id": "T-1"}) == "1"
+    assert new.begun_by("approval.decided", {"approval_id": "apr-1", "decision": "approved"}) == "1", "the app never saved this id itself"
+    assert new.begun_by("ticket.created", {"ticket_id": "T-2", "order_id": "O-1"}) is None, "another ticket about the same order is new work"
+    assert new.begun_by("approval.decided", {"approval_id": "apr-10"}) is None
+    store.close()
+
+
 async def test_concurrent_same_action_and_cross_process_busy_wait_act_once(tmp_path):
     db_path = tmp_path / "shared.db"
     store_a = ProductStore(db_path)

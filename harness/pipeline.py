@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from functools import partial
 from pathlib import Path
@@ -212,9 +213,15 @@ class BuildPipeline:
                               samples: list[Sample], writing: asyncio.Task[CheckSuite | None], version: str, model: tuple[str, str]) -> tuple[str, str]:
         first_prompt = CHANGE_PROMPT if mold.changed else BUILD_PROMPT
         state = BuildState(**(run.kept("build") or {"prompt": first_prompt}))
+
+        def no_checks() -> bool:
+            return writing.done() and (writing.cancelled() or writing.exception() is not None)
+
         while not state.passed and state.attempt <= self.config.max_build_attempts:
-            if not state.commit and not await self._build(run, state, repo_path, expected_base, first_prompt):
+            if not state.commit and not await self._build(run, state, repo_path, expected_base, first_prompt, no_checks) and not no_checks():
                 break
+            if no_checks():
+                await writing
             if not state.commit:
                 continue
             suite = await writing
@@ -252,7 +259,8 @@ class BuildPipeline:
             return state.good_enough, state.its_gaps
         raise BuildError(state.problem)
 
-    async def _build(self, run: OrderRun, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str) -> bool:
+    async def _build(self, run: OrderRun, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str,
+                     is_off: Callable[[], bool]) -> bool:
         """One try. Leaves the commit in `state` when the app's own tests pass. False when there is no sense in trying again."""
         if self.stop_file.exists():
             raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {state.attempt}")
@@ -262,7 +270,7 @@ class BuildPipeline:
             return False
         work = await self.stages.run(run, AgentStage(
             name="build" if state.attempt == 1 else f"build-{state.attempt}", prompt=state.prompt, most_usd=left_usd, models=self.config.build_models,
-            seconds=self.config.build_seconds, thinking=self.config.build_thinking), repo_path)
+            seconds=self.config.build_seconds, thinking=self.config.build_thinking, is_off=is_off), repo_path)
         if work.outcome != "passed":
             state.problem = work.note or "build stage failed"
             if STOPPED_BY_A_PERSON in state.problem:
