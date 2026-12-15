@@ -97,6 +97,12 @@ async def test_the_services_are_tried_and_put_back(tmp_path):
         assert await t.samples() == samples and len(t.mind.bodies) == 3, "a restart uses what was kept"
 
 
+async def test_a_service_that_is_down_for_a_moment_is_no_refusal(tmp_path):
+    async with trying(tmp_path, [tries(*(("helpdesk_get_ticket", {"ticket_id": f"T-E{n}"}) for n in range(1, 8)))]) as t:
+        samples = await t.samples()
+        assert [s.error for s in samples if s.tool == "helpdesk_get_ticket"] == [""] * 7
+
+
 async def test_a_model_that_fails_leaves_what_was_found(tmp_path):
     async with trying(tmp_path, ["not json"]) as t:
         samples = await t.samples()

@@ -151,9 +151,9 @@ test("R2: what a model really caches is learned and used in the next task's pric
 
 test("R5: a build plans with what a model really costs, and with the dearest of its last calls", async () => {
 	const full = (10_000 * 3 + 300 * 15) / 1e6;
-	const goesOn = (memory: string) => {
+	const goesOn = (memory: string, spent = 0.0328) => {
 		const s = session({ memory, ceiling: "0.189577" });
-		s.answer(PAID, 34_500, 0.0328);
+		s.answer(PAID, 34_500, spent);
 		s.tool("write", { path: "app.py" });
 		return s.ask();
 	};
@@ -164,6 +164,7 @@ test("R5: a build plans with what a model really costs, and with the dearest of 
 	await assert.rejects(goesOn(memory), /^Error: out of budget: /, "one call is not enough to believe it");
 	first.answer(NEON, 10_000, full / 2);
 	assert.equal(await goesOn(memory), NEON);
+	assert.equal(await goesOn(memory, 0.0896), NEON, "only if both the prompt and the reply are planned at half price");
 	first.answer(NEON, 10_000, full);
 	assert.equal(session({ memory }).records()[0].remembered[NEON].price_share, 1);
 	await assert.rejects(goesOn(memory), /^Error: out of budget: /, "another provider, at the full price, took the last call");
@@ -280,6 +281,20 @@ test("R6: effort goes up once and stays up on the same model, and its price coun
 	s.tool("write", { path: "app.py" });
 	s.tool("bash", { command: "pytest -q" }, false, "1 passed");
 	assert.equal(await s.level(), "medium");
+});
+
+test("R6: effort stays as it is when going up would leave no money for a reply", async () => {
+	const s = session();
+	s.tool("write", { path: "app.py" });
+	s.answer(NEON);
+	assert.equal(await s.level(), "low");
+	s.answer(NEON, 41_750, 0.34, 39_461);
+	for (let i = 0; i < 2; i++) s.tool("bash", { command: "pytest -q" }, true, "1 failed");
+	assert.equal(await s.level(), "low", "0.16 pays for a warm call and a reply, and not for 41,750 tokens read again");
+	s.answer(NEON, 42_000, 0, 41_000);
+	const kept = s.records().at(-1)!;
+	assert.equal(kept.estimate.chosen.cache, "warm");
+	assert.ok(kept.policy.fired.includes("KEEP-EFFORT-NO-MONEY"));
 });
 
 const said = (role: string, text: string, id: string) => ({ type: "message", id, message: { role, content: [{ type: "text", text }] } });

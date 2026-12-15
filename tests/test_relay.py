@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from harness.relay import shape_of
+from harness.relay import Relay, shape_of
 from harness.serve import serving
 from tests.conftest import NOW, RELAY_KEY, Product, open_door, order, relayed, releasing, until
 from twin.relay import RelayServer
@@ -46,11 +46,47 @@ async def test_every_call_of_the_contract_works_through_the_relay(tmp_path):
         assert await c.sim.call("deliver", **sent) == first and c.product.seen == ["r-1"]
 
 
+async def test_an_input_sent_as_json_text_is_read_too(tmp_path):
+    async with asyncio.timeout(10), connected(tmp_path) as c:
+        relay = Relay(c.door, "http://unused", "k")
+        assert (await relay._do({"kind": "call", "tool": "submit_order", "input": json.dumps(order())}))["accepted"] is True
+
+
 async def test_an_item_offered_again_is_done_once(tmp_path):
     async with asyncio.timeout(10), connected(tmp_path, offer_again_s=0.0, product=Product(takes_s=0.3)) as c:
         product_id = await c.live_product()
         answer = await c.sim.call("deliver", product_id=product_id, request_id="r-1", kind="ticket.created", virtual_now=NOW, payload={})
         assert answer["status"] == "handled" and c.product.seen == ["r-1"]
+
+
+async def test_an_item_offered_again_while_it_is_done_is_not_started_again(tmp_path):
+    async with asyncio.timeout(10), connected(tmp_path) as c:
+        relay, started, told = Relay(c.door, "http://unused", "k", pause_s=0.01), [], []
+
+        async def slow(item):
+            started.append(item["message_id"])
+            await asyncio.sleep(0.05)
+            return {}
+
+        async def tell(tool, **args):
+            told.append(tool)
+            return {"status": "accepted"}
+
+        relay._do, relay._tell = slow, tell
+        await asyncio.gather(*(relay._handle({"message_id": "m-1", "kind": "call"}) for _ in range(3)))
+        assert started == ["m-1"] and told.count("endpoint_reply") == 3
+
+
+async def test_the_relay_is_entered_again_after_it_was_down(tmp_path):
+    async with asyncio.timeout(20), connected(tmp_path, offer_again_s=0.5) as c:
+        assert (await c.sim.send("probe"))["output"] == {"ok": True}
+        c.sim.refuse_next = 6
+
+        async def is_back():
+            return c.sim.refuse_next == 0
+
+        await until(is_back)
+        assert (await c.sim.send("probe"))["output"] == {"ok": True}
 
 
 async def test_a_reply_survives_a_broken_connection(tmp_path):

@@ -11,7 +11,7 @@ from .mold import Conversation
 from .orders import OrderRun
 from .practice import Practice, Sample
 from .products import base_digest, prepare_product_repo, verify_product_tests
-from .stages import STOPPED_BY_A_PERSON, AgentStage, StageRunner
+from .stages import RAN_OUT, STOPPED_BY_A_PERSON, AgentStage, StageRunner
 from .world import entering
 
 DEFAULT_BUILD_MODELS = ("z-ai/glm-5.3:free", "z-ai/glm-5.3", "google/gemini-4-neon")
@@ -24,6 +24,19 @@ BUILD_PROMPT = """Build the client's application in this repository.
 3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json` and the exact answer fields in `samples.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
 4. Replace the placeholder in `tests/test_app.py` with concise unit tests covering every rule, boundary, exception, deferred workflow, duplicate event, and untrusted-instruction case in `MOLD.md`.
 5. Run `python3 -m unittest discover -s tests -v` and make sure all tests pass before finishing.
+"""
+
+
+FIX_PROMPT = """Fix the client's application in this repository.
+
+It was built from `MOLD.md`, the client's rules, as `BUILD_GUIDE.md` asks, and its own tests pass. Hidden acceptance checks still found what is listed below. \
+Their inputs are not shown: do not guess them, find the rule that the code gets wrong.
+
+1. Read `MOLD.md`, `rules.py` and `app.py`. Open `BUILD_GUIDE.md`, `samples.json`, `services.json` or `tests/test_app.py` only for what you need from them. Do NOT modify any file inside `base/`.
+2. Correct `rules.py` and `app.py`, and add a unit test for each symptom to `tests/test_app.py`.
+3. Run `python3 -m unittest discover -s tests -v` once at the end and make sure all tests pass.
+
+What the checks found:
 """
 
 
@@ -164,14 +177,17 @@ class BuildPipeline:
             work = await self.stages.run(run, stage, repo_path)
             if work.outcome != "passed":
                 last_problem = work.note or "build stage failed"
-                if STOPPED_BY_A_PERSON in last_problem or "reached its share" in last_problem:
+                if STOPPED_BY_A_PERSON in last_problem:
                     raise BuildError(last_problem)
-                continue
+                if not last_problem.startswith(RAN_OUT):
+                    continue
+                if not work.commit_sha:
+                    raise BuildError(last_problem)
             if base_digest(repo_path) != expected_base:
                 raise BuildError("builder modified files inside base/, which is owned by the harness")
             ok, summary = verify_product_tests(repo_path)
             if not ok:
-                last_problem = summary
+                last_problem = f"{last_problem}; {summary}" if work.outcome != "passed" else summary
                 prompt = f"{BUILD_PROMPT}\n\nThe previous attempt's tests failed:\n{summary}\nFix the failing tests."
                 continue
             if self.gate is None or suite is None:
@@ -199,12 +215,7 @@ class BuildPipeline:
                 raise BuildError(f"stopped early: {last_problem} with no improvement over previous attempt")
             best_passed = max(best_passed, report.passed_count)
             symptom_lines = "\n".join(f"- {s}" for s in report.symptoms) or "- One or more acceptance checks failed."
-            prompt = (
-                f"{BUILD_PROMPT}\n\n"
-                f"Hidden acceptance checks reported the following symptoms (do not guess hidden test inputs; fix the underlying rules):\n"
-                f"{symptom_lines}\n"
-                f"Update rules.py, app.py, and tests/test_app.py to fix these symptoms and ensure all unit tests pass."
-            )
+            prompt = FIX_PROMPT + symptom_lines
         raise BuildError(last_problem)
 
     def _live_model_access(self, gateway: dict[str, Any] | None) -> tuple[str, str]:

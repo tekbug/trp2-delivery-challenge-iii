@@ -109,18 +109,23 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		return { ...call, usd: call.usd * (memory?.priceShare(id) ?? 1) };
 	}
 
-	/** "out of budget" is a phrase Pi never retries on. Without it, Pi reads an amount such as 0.500 as a server error. */
-	function replyLimitOrStop(rec: Rec, call: CallEstimate): number | null {
-		const limit = policy.limits;
-		if (limit?.at_ceiling !== "stop") return null;
+	function replyTokensFor(call: CallEstimate) {
+		const limit = policy.limits!;
 		const perToken = ((prices[call.model]?.usd.output ?? 0) / 1e6) * (memory?.priceShare(call.model) ?? 1);
 		const promptUsd = call.usd - call.tokens.output * perToken;
 		const left = limit.cost_ceiling_per_task_usd - s.totals.usd - promptUsd;
 		const allowed = perToken > 0 ? Math.floor(left / perToken) : null;
 		const least = limit.least_reply_tokens ?? 1;
-		if (left >= 0 && (allowed === null || allowed >= least)) return allowed;
+		return { allowed, least, promptUsd, enough: left >= 0 && (allowed === null || allowed >= least) };
+	}
+
+	/** "out of budget" is a phrase Pi never retries on. Without it, Pi reads an amount such as 0.500 as a server error. */
+	function replyLimitOrStop(rec: Rec, call: CallEstimate): number | null {
+		if (policy.limits?.at_ceiling !== "stop") return null;
+		const { allowed, least, promptUsd, enough } = replyTokensFor(call);
+		if (enough) return allowed;
 		pending = null;
-		const money = { spent_usd: s.totals.usd, prompt_usd: promptUsd, ceiling_usd: limit.cost_ceiling_per_task_usd };
+		const money = { spent_usd: s.totals.usd, prompt_usd: promptUsd, ceiling_usd: policy.limits.cost_ceiling_per_task_usd };
 		trace.write({ ...rec, kind: "stopped", by: "LIMIT-COST-CEILING", ...money });
 		throw new Error(`out of budget: LIMIT-COST-CEILING, $${s.totals.usd.toFixed(4)} spent of $${money.ceiling_usd}; after the next prompt, what is left buys less than ${least} tokens of reply`);
 	}
@@ -205,9 +210,14 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 				return be <= horizonCalls;
 			};
 			const callUsd = (id: string) => (id === current && stayNow ? stayNow.usd : price(id, false, promptFor(id), 0, o).usd);
-			const d = applyPolicy(policy, advice, f, current, available, payback, callUsd);
-			const effortLosesCache = d.stay && d.effort !== s.lastEffort && prices[d.model]?.cache.lost_on_effort_change === true;
-			const chosen = d.stay && stayNow && !effortLosesCache ? stayNow : price(d.model, false, promptFor(d.model), 0, o);
+			let d = applyPolicy(policy, advice, f, current, available, payback, callUsd);
+			let effortLosesCache = d.stay && d.effort !== s.lastEffort && prices[d.model]?.cache.lost_on_effort_change === true;
+			const cold = price(d.model, false, promptFor(d.model), 0, o);
+			if (effortLosesCache && stayNow && policy.limits?.at_ceiling === "stop" && !replyTokensFor(cold).enough && replyTokensFor(stayNow).enough) {
+				d = { ...d, effort: s.lastEffort, fired: [...d.fired, "KEEP-EFFORT-NO-MONEY"] };
+				effortLosesCache = false;
+			}
+			const chosen = d.stay && stayNow && !effortLosesCache ? stayNow : cold;
 			const target = find(ctx, d.model)!;
 			const level = (d.effort === "session" ? thinkingLevel : d.effort) as typeof thinkingLevel;
 			const switched = !d.stay && current !== undefined;

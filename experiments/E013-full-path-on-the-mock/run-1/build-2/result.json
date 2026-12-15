@@ -1,0 +1,15 @@
+{
+  "stage": "build-2",
+  "box": "vdh-276a0f5c88",
+  "outcome": "failed",
+  "note": "reached its share of $0.19 after spending $0.0328",
+  "ended": "finished",
+  "usd": 0.032817,
+  "most_usd": 0.189577,
+  "seconds": 11,
+  "calls": 5,
+  "refused_calls": 1,
+  "memory_lines_kept": 5,
+  "commit": "",
+  "pi_exit": "0"
+}

@@ -1,7 +1,9 @@
+import ast
 import contextlib
 import json
 import re
 from collections.abc import Iterable
+from decimal import ROUND_HALF_UP, Decimal, DecimalException
 from pathlib import Path
 from typing import Any, Literal
 
@@ -35,7 +37,11 @@ Requirements:
 8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values. Give every read the app will need an answer, and make the answers agree with each other.
    A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
 9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, an extra internal note, or which of two allowed outcomes was chosen.
-10. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
+10. Never calculate. A number that the app must work out goes into `amounts`, as a formula that code evaluates: numbers from your own mocked answers and \
+from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole units or `round(x, 2)` for decimals, rounding halves up. Example: `"amounts": {{"amount": "round(9000 * 0.9 - 250)"}}`. \
+`args_contains` takes only values that stand in the check's own answers or payload.
+11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
+12. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
 """
 
 CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, each one whole, and leave out every check that is already right."
@@ -70,6 +76,7 @@ class Assertion(BaseModel):
     max_count: int | None = None
     args_contains: dict[str, Any] = Field(default_factory=dict)
     args_regex: dict[str, str] = Field(default_factory=dict)
+    amounts: dict[str, str] = Field(default_factory=dict)
     note: str = ""
 
 
@@ -144,6 +151,60 @@ def invented_fields(checks: list[CheckCase], samples: list[Sample]) -> dict[str,
     return {check_id: fields for check_id, fields in found.items() if fields}
 
 
+def worked_out(formula: str) -> Decimal:
+    """Models get sums wrong, so they write the sum and this does it."""
+
+    def value(node: ast.AST) -> Decimal:
+        match node:
+            case ast.Expression(body=body):
+                return value(body)
+            case ast.Constant(value=int() | float() as number) if not isinstance(number, bool):
+                return Decimal(str(number))
+            case ast.UnaryOp(op=ast.USub(), operand=of):
+                return -value(of)
+            case ast.BinOp(left=a, op=ast.Add(), right=b):
+                return value(a) + value(b)
+            case ast.BinOp(left=a, op=ast.Sub(), right=b):
+                return value(a) - value(b)
+            case ast.BinOp(left=a, op=ast.Mult(), right=b):
+                return value(a) * value(b)
+            case ast.BinOp(left=a, op=ast.Div(), right=b):
+                return value(a) / value(b)
+            case ast.Call(func=ast.Name(id="min" | "max" as name), args=[_, _, *_] as of, keywords=[]):
+                return (min if name == "min" else max)(map(value, of))
+            case ast.Call(func=ast.Name(id="round"), args=[of], keywords=[]):
+                return value(of).quantize(Decimal(1), ROUND_HALF_UP)
+            case ast.Call(func=ast.Name(id="round"), args=[of, ast.Constant(value=int() as places)], keywords=[]) if 0 <= places <= 6:
+                return value(of).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+        raise ValueError(f"not a sum: {formula}")
+
+    try:
+        return value(ast.parse(formula.strip(), mode="eval"))
+    except (SyntaxError, DecimalException, RecursionError) as e:
+        raise ValueError(f"not a sum: {formula}") from e
+
+
+def numbers_out_of_nowhere(checks: list[CheckCase]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for c in checks:
+        given = set(_numbers([[r.response for r in c.world_responses], [d.payload for d in c.deliveries]]))
+        for a in c.assertions:
+            found.setdefault(c.id, []).extend(f"{a.tool} {name}: {v}" for name, v in a.args_contains.items() if set(_numbers(v)) - given)
+            for name, formula in a.amounts.items():
+                try:
+                    worked_out(formula)
+                except ValueError as e:
+                    found[c.id].append(f"{a.tool} {name}: {e}")
+    return {check_id: numbers for check_id, numbers in found.items() if numbers}
+
+
+def _numbers(value: Any) -> list[Decimal]:
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return [Decimal(str(value))]
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return [n for item in items for n in _numbers(item)]
+
+
 def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) -> list[str]:
     wrong = []
     if missing := uncovered_rules(mold, checks):
@@ -152,6 +213,9 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) ->
     if invented := invented_fields(checks, samples):
         wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
                      "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))
+    if unexplained := numbers_out_of_nowhere(checks):
+        wrong.append("In these checks a number stands in neither the mocked answers nor the payload, or a formula cannot be read. Send each check again under "
+                     "the same id, with the number as a formula in `amounts`:\n" + "\n".join(f"- {i}: {'; '.join(n)}" for i, n in unexplained.items()))
     return wrong
 
 

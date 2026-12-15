@@ -121,6 +121,15 @@ async def test_the_gateway_stops_a_stage_at_its_share(tmp_path):
 
 @needs_docker
 @pytest.mark.anyio
+async def test_what_a_stage_made_before_its_money_ran_out_is_kept_for_the_gate(tmp_path):
+    work, stages, product, _, _ = await run_stage(tmp_path, FakeModels([WRITE], cost=0.3), most_usd=0.5)
+    assert work.outcome == "failed" and work.note.startswith("reached its share"), work.note
+    assert work.commit_sha == git(product, "rev-parse", "HEAD") and "a + b" in (product / "add.mjs").read_text()
+    assert stages[0]["outcome"] == "failed", "the record still says that it did not finish"
+
+
+@needs_docker
+@pytest.mark.anyio
 async def test_a_stage_that_hangs_is_stopped_and_its_containers_removed(tmp_path):
     work, _, _, kept, _ = await run_stage(tmp_path, FakeModels([WRITE], hang=True), seconds=8)
     assert (work.outcome, work.note) == ("failed", "ran past its 8 seconds")

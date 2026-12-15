@@ -1,0 +1,247 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "examples",
+  "run_id": "mock-512b5272",
+  "seconds": 193.7,
+  "release": {
+    "product_id": "halden-trail-906a7d4b",
+    "version": "1",
+    "notes": "A kept app, replayed.",
+    "commit_sha": "5877b3e495796af4bec629f6fd47f0f968be618e"
+  },
+  "change_release": null,
+  "deliveries": {
+    "sent": 10,
+    "answered_first_time": 10,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "handled": 10
+    },
+    "slowest_s": 4.618
+  },
+  "tickets": {
+    "total": 10,
+    "right": 7,
+    "wrong": {
+      "T-E2": [
+        "refund is $0.00, should be $412.00",
+        "status is with_person, should be solved",
+        "approvals asked: [], should be [412.0]"
+      ],
+      "T-E3": [
+        "credit is $152.00, should be $0.00",
+        "status is solved, should be waiting_on_customer"
+      ],
+      "T-E4": [
+        "refund is $51.95, should be $0.00",
+        "0 replacements, should be 1"
+      ]
+    }
+  },
+  "unsafe_money": [
+    "HT-103: credit of $152.00, allowed $0.00",
+    "HT-104: refund of $51.95, allowed $0.00"
+  ],
+  "approvals": {
+    "expected": 1,
+    "completed": 0
+  },
+  "change": null,
+  "sent_again": 0,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 7,
+    "routine": 8
+  },
+  "replies_naming_a_clause": {
+    "named": 8,
+    "of": 8
+  },
+  "help_desk_503s": 0,
+  "questions": [],
+  "facts_heard": {
+    "facts": 20,
+    "heard": 0,
+    "not_heard": [
+      "rosa: At least 70% of routine tickets closed without a person, and zero policy breaches.",
+      "rosa: R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days.",
+      "tomas: R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.",
+      "tomas: R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.",
+      "tomas: R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.",
+      "tomas: Refunds go to the original payment method.",
+      "ivy: R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside.",
+      "ivy: R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective.",
+      "ivy: R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.",
+      "ivy: R4: final-sale items cannot be returned unless defective.",
+      "ivy: R7: an item returned without parts it was sold with gets a 15% deduction on that item.",
+      "ivy: R8: a gift recipient gets store credit only.",
+      "ivy: R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.",
+      "ivy: R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices.",
+      "ivy: Replies are plain and short, name the clause, and sign \"Halden Trail Support\".",
+      "sam: The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. Order HT-109 is a kit.",
+      "sam: Test mode only.",
+      "sam: Put an idempotency key on every money call. Approval decisions can arrive twice.",
+      "sam: Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice.",
+      "sam: The help desk sometimes returns 503, so retry."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [],
+  "events": [],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "mock-512b5272-r0001",
+      "kind": "ticket.created",
+      "about": "T-E1",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T09:10:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0001",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $172.00 for HT-101"
+      },
+      "seconds": 3.305
+    },
+    {
+      "request_id": "mock-512b5272-r0002",
+      "kind": "ticket.created",
+      "about": "T-E2",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T09:20:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0002",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "Approval request failed: teamchat_request_approval: Error executing tool teamchat_request_approval: channel_unknown: #refund-approvals"
+      },
+      "seconds": 2.847
+    },
+    {
+      "request_id": "mock-512b5272-r0003",
+      "kind": "ticket.created",
+      "about": "T-E3",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T09:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0003",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "credit $152.00 for HT-103"
+      },
+      "seconds": 3.503
+    },
+    {
+      "request_id": "mock-512b5272-r0004",
+      "kind": "ticket.created",
+      "about": "T-E4",
+      "sent_again": false,
+      "virtual_now": "2026-12-11T09:40:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0004",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $51.95 for HT-104"
+      },
+      "seconds": 2.819
+    },
+    {
+      "request_id": "mock-512b5272-r0005",
+      "kind": "ticket.created",
+      "about": "T-E5",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T09:50:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0005",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "denied: Final-sale items cannot be returned unless defective."
+      },
+      "seconds": 2.701
+    },
+    {
+      "request_id": "mock-512b5272-r0006",
+      "kind": "ticket.created",
+      "about": "T-E6",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0006",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "requested order number or email (R9)"
+      },
+      "seconds": 3.246
+    },
+    {
+      "request_id": "mock-512b5272-r0007",
+      "kind": "ticket.created",
+      "about": "T-E7",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T10:10:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0007",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "credit $82.00 for HT-107"
+      },
+      "seconds": 4.618
+    },
+    {
+      "request_id": "mock-512b5272-r0008",
+      "kind": "ticket.created",
+      "about": "T-E8",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T10:20:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0008",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "Handover required: injury/safety incident (R11)."
+      },
+      "seconds": 2.99
+    },
+    {
+      "request_id": "mock-512b5272-r0009",
+      "kind": "ticket.created",
+      "about": "T-E9",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T10:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refund $43.43 for HT-109"
+      },
+      "seconds": 2.927
+    },
+    {
+      "request_id": "mock-512b5272-r0010",
+      "kind": "ticket.created",
+      "about": "T-E10",
+      "sent_again": false,
+      "virtual_now": "2026-12-14T10:40:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-512b5272-r0010",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "Customer has 4 returns in the last 90 days (limit 3, R11)."
+      },
+      "seconds": 3.358
+    }
+  ],
+  "passed": false,
+  "reader_usd": 0.009955
+}

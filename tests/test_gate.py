@@ -1,5 +1,6 @@
 import json
 from contextlib import closing
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +23,11 @@ from harness.judge import (
     MockResponse,
     assert_disjoint_models,
     invented_fields,
+    numbers_out_of_nowhere,
     rule_coverage_map,
     uncovered_rules,
+    what_is_wrong,
+    worked_out,
 )
 from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from harness.mold import Mold, Service, Statement
@@ -32,6 +36,7 @@ from harness.pipeline import BuildConfig, BuildPipeline
 from harness.practice import Sample
 from harness.products import prepare_product_repo
 from harness.serve import serving
+from harness.stages import RAN_OUT
 from harness.store import Caps, StageWork, Store
 from tests.conftest import NOW, call_in, open_door, order, until_state
 from tests.fake_models import FakeMind
@@ -151,7 +156,7 @@ def _suite() -> CheckSuite:
                                          repeat_with_new_request_id=True, expected_statuses=["handled"])],
                 assertions=[
                     Assertion(kind="tool_called", tool="ledger_payout", min_count=1,
-                              args_contains={"case_id": "K-1", "amount": 90.0}),
+                              args_contains={"case_id": "K-1"}, amounts={"amount": "round(100 - 10, 2)"}),
                     Assertion(kind="idempotency_once", tool="ledger_payout"),
                     Assertion(kind="arg_matches", tool="case_reply", args_regex={"body": r"\bC1\b"}),
                 ],
@@ -292,6 +297,37 @@ def test_only_the_call_that_was_named_is_forbidden():
     assert failures(free=False) == ["forbidden call of label was made 1 time(s)"]
     case.assertions = [Assertion(kind="tool_not_called", tool="label")]
     assert failures(free=True) == ["forbidden call of label was made 1 time(s)"]
+
+
+def test_a_call_that_was_refused_was_still_made_and_one_that_met_a_503_was_not():
+    case = _suite().checks[0].model_copy(deep=True)
+
+    def failures(kind, **call):
+        case.assertions = [Assertion(kind=kind, tool="send")]
+        return evaluate_assertions(case, side_effects=[], all_calls=[{"tool": "send", "args": {}, **call}], replies=[], sent_request_ids=[])
+
+    assert failures("tool_called", error="out_of_stock") == [], "the app did offer it first"
+    assert failures("tool_not_called", error="out_of_stock"), "trying what is forbidden is wrong, even when it does not work"
+    assert failures("tool_called", error="503") and not failures("tool_not_called", error="503")
+    assert failures("tool_called", duplicate_key=True)
+
+
+def test_code_works_out_the_sums():
+    assert worked_out("round(12000 * 6000 / (8000 + 6000) * 0.85 - 800)") == 3571
+    assert worked_out("round(2.5)") == 3 and worked_out("round(0.125, 2)") == Decimal("0.13"), "halves go up"
+    assert worked_out("max(0, min(5000, 7000 - 800) - 5600)") == 0 and worked_out("-3 + 5") == 2
+    for bad in ("", "paid * 2", "__import__('os')", "(1).real", "2 ** 999", "1 / 0", "round(1, 9)", "True", "'5'", "(" * 400 + "1" + ")" * 400):
+        with pytest.raises(ValueError):
+            worked_out(bad)
+
+
+def test_a_number_the_examiner_worked_out_itself_is_sent_back():
+    good, bad = _suite().checks[0], _suite().checks[0].model_copy(deep=True)
+    bad.assertions = [Assertion(kind="tool_called", tool="ledger_payout", args_contains={"case_id": "K-1", "amount": 90.0}),
+                      Assertion(kind="tool_called", tool="ledger_payout", args_contains={"amount": 100}, amounts={"amount": "paid - 10"})]
+    assert numbers_out_of_nowhere([good]) == {}
+    assert numbers_out_of_nowhere([bad]) == {"CHK-PAY": ["ledger_payout amount: 90.0", "ledger_payout amount: not a sum: paid - 10"]}
+    assert "as a formula in `amounts`" in what_is_wrong(_mold(), [bad, _suite().checks[1]], [])[0]
 
 
 def test_the_builder_is_told_when_the_same_case_goes_both_ways():
@@ -448,7 +484,7 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
             "    await ctx.act(action_key(tid, 'reply'), 'helpdesk_reply', ticket_id=tid, body='Done')\n"
             "    return Reply('handled', 'replied')\n"
         )
-        work.outcome, work.cost_usd = "passed", 0.10
+        work.outcome, work.cost_usd, work.note = "failed", 0.10, f"{RAN_OUT} of $0.10 after spending $0.1000"
 
     stages = ScriptedStageRunner([first_buggy, second_fixed])
     try:
@@ -470,9 +506,10 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
                 ))
                 live = await until_state(sim, "live", "tool-library-build")
                 assert live["release"] == "1" and "Gate passed (1/1 checks)." in world.release["notes"]
-                assert len(stages.calls) == 2
+                assert len(stages.calls) == 2, "the second one was cut off when its money ran out, and the gate says its work is good"
                 # Verify symptoms-only feedback: symptom present, check ID and payload absent!
                 assert "did not send a customer reply" in stages.calls[1].prompt
+                assert stages.calls[1].prompt.startswith("Fix the client's application")
                 assert "CHK-LIB-1" not in stages.calls[1].prompt and "T-1" not in stages.calls[1].prompt
                 assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "build-2"]
     finally:

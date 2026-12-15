@@ -1,0 +1,159 @@
+{
+ "failures": [],
+ "replies": [
+  {
+   "request_id": "gate-C6-r2-s1-a1",
+   "http_status": 200,
+   "status": "handled",
+   "expected_statuses": [
+    "handled",
+    "deferred"
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "helpdesk_get_ticket",
+   "args": {
+    "ticket_id": "T-A6"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_find_orders",
+   "args": {
+    "query": "nobody@example.com"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_reply",
+   "args": {
+    "ticket_id": "T-A6",
+    "text": "To process your return, please reply with your order number or the email address used on the order. (Policy: R9.)\n\nHalden Trail Support",
+    "idempotency_key": "ticket/T-A6/missing_order/reply"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_set_status",
+   "args": {
+    "ticket_id": "T-A6",
+    "status": "waiting_on_customer",
+    "idempotency_key": "ticket/T-A6/missing_order/status"
+   },
+   "duplicate_key": false
+  }
+ ],
+ "steps": [
+  {
+   "at": 1797351374.04,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "delivery.started",
+   "detail": {
+    "kind": "ticket.created",
+    "virtual_now": "2026-12-10T10:00:00-07:00"
+   }
+  },
+  {
+   "at": 1797351374.041,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "helpdesk_get_ticket"
+   }
+  },
+  {
+   "at": 1797351377.444,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "reader.extracted",
+   "detail": {
+    "schema": "ticket_facts",
+    "model": "z-ai/glm-5.3",
+    "tokens_in": 956,
+    "tokens_out": 111,
+    "cost_usd": 0.000951,
+    "facts": {
+     "claimed_items": [
+      "sleeping bag"
+     ],
+     "condition": "not_stated",
+     "declined_replacement": "not_stated",
+     "email": "",
+     "exchange_price_difference": "not_stated",
+     "exchange_sku": "",
+     "injury_or_safety": "no",
+     "is_gift_recipient": "not_stated",
+     "legal_threat": "no",
+     "missing_parts": "not_stated",
+     "order_id": "",
+     "reason": "other_or_not_stated",
+     "requested_resolution": "not_stated"
+    }
+   }
+  },
+  {
+   "at": 1797351377.444,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "payments_find_orders"
+   }
+  },
+  {
+   "at": 1797351377.45,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A6/missing_order/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351377.455,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A6/missing_order/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351377.455,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A6/missing_order/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351377.459,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A6/missing_order/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351377.459,
+   "request_id": "gate-C6-r2-s1-a1",
+   "version": "1",
+   "step": "delivery.finished",
+   "detail": {
+    "status": "handled",
+    "summary": "requested order number or email (R9)"
+   }
+  }
+ ],
+ "output": "READY http://127.0.0.1:59084\n"
+}

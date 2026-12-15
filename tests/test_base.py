@@ -218,6 +218,25 @@ async def test_transient_errors_retry_and_permanent_errors_fail_fast(tmp_path):
     store.close()
 
 
+def test_a_thing_is_claimed_once(tmp_path):
+    store = ProductStore(tmp_path / "product.db")
+    assert [store.claim_once("events", "e-1", True, policy_version="1") for _ in range(2)] == [True, False]
+    assert store.claim_once("events", "e-2", True, policy_version="1")
+    store.close()
+
+
+async def test_one_request_is_worked_on_once_whatever_its_kind(tmp_path):
+    store, worked = ProductStore(tmp_path / "product.db"), []
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        worked.append(ctx.request_id)
+        return Reply("handled", f"time {len(worked)}")
+
+    runtime = ProductRuntime(handler=handler, store=store, world=FakeWorld(), version="1")
+    assert [await runtime.deliver("r-1", "schedule.daily", NOW, {"job": "daily"}) for _ in range(2)] == [Reply("handled", "time 1")] * 2
+    store.close()
+
+
 async def test_what_happens_once_has_one_result_even_after_the_rules_change(tmp_path):
     store, worked, first_fails = ProductStore(tmp_path / "product.db"), [], [True]
 

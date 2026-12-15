@@ -1,0 +1,5 @@
+{"model": "z-ai/glm-5.3:free", "effort": "low", "status": 429, "usd": null, "seconds": 0.925}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 1750, "cached": 1024, "output": 21, "usd": 0.00137504, "seconds": 1.762}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 2838, "cached": 1536, "output": 29, "usd": 0.00234976, "seconds": 2.402}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 15964, "cached": 2816, "output": 37, "usd": 0.01930216, "seconds": 1.705}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 19826, "cached": 15872, "output": 29, "usd": 0.00978992, "seconds": 1.991}

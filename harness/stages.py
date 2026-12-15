@@ -38,6 +38,9 @@ async def cleanup_leftover_boxes(prefix: str = BOX_PREFIX) -> list[str]:
     return removed
 
 
+RAN_OUT = "reached its share"
+
+
 @dataclass(frozen=True)
 class AgentStage:
     name: str
@@ -66,7 +69,7 @@ def judge(ended: str, evidence: Evidence, most_usd: float) -> tuple[str, str]:
     if ended != "finished":
         return "failed", ended
     if any(c.get("status") == 402 for c in evidence.calls) or any(r.get("kind") == "stopped" for r in evidence.records):
-        return "failed", f"reached its share of ${most_usd:.2f} after spending ${evidence.usd:.4f}"
+        return "failed", f"{RAN_OUT} of ${most_usd:.2f} after spending ${evidence.usd:.4f}"
     last = evidence.said[-1] if evidence.said else None
     if last is None:
         return "failed", "the agent said nothing"
@@ -113,7 +116,7 @@ class StageRunner:
                 work.tokens_out = sum(c.get("output") or 0 for c in evidence.calls)
                 _git(product, "add", "-A")
                 diff = _git(product, "diff", "--cached")
-                if work.outcome == "passed":
+                if work.outcome == "passed" or (diff and work.note.startswith(RAN_OUT)):
                     _git(product, "-c", "user.name=Verified Delivery Harness", "-c", "user.email=harness@invalid", "commit", "-qm",
                          f"{stage.name}: {stage.prompt.strip().splitlines()[0][:72]}")
                     work.commit_sha = _git(product, "rev-parse", "HEAD")

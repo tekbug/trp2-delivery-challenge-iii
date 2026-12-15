@@ -39,20 +39,31 @@ class Relay:
         pause = self.pause_s
         while True:
             connected_at = time.monotonic()
+            connection = asyncio.create_task(self._connection())
             try:
-                async with entering(self.url, self.key) as self._client:
-                    log.info("connected to the relay, waiting for calls")
-                    async with asyncio.TaskGroup() as polling:
-                        for _ in range(self.pollers):
-                            polling.create_task(self._poll(self._client))
-            except Exception as e:
-                if time.monotonic() - connected_at > self.longest_pause_s:
-                    pause = self.pause_s
-                log.error("the relay connection ended, trying again in %g s: %s", pause, _causes(e))
+                await asyncio.wait([connection])
             finally:
+                connection.cancel()
+                [ended] = await asyncio.gather(connection, return_exceptions=True)
                 self._client = None
+            if time.monotonic() - connected_at > self.longest_pause_s:
+                pause = self.pause_s
+            log.error("the relay connection ended, trying again in %g s: %s", pause, _causes(ended))
             await asyncio.sleep(pause)
             pause = min(pause * 2, self.longest_pause_s)
+
+    async def _connection(self) -> None:
+        """A task of its own: the MCP client cancels the task it runs in when its connection breaks, and that must not end `run`."""
+        async with entering(self.url, self.key) as self._client:
+            log.info("connected to the relay, waiting for calls")
+            polling = [asyncio.create_task(self._poll(self._client)) for _ in range(self.pollers)]
+            try:
+                await asyncio.wait(polling, return_when=asyncio.FIRST_EXCEPTION)
+            finally:
+                for poll in polling:
+                    poll.cancel()
+                ended = await asyncio.gather(*polling, return_exceptions=True)
+            raise next(e for e in ended if not isinstance(e, asyncio.CancelledError))
 
     async def _poll(self, client: WorldClient) -> None:
         while True:
@@ -87,6 +98,8 @@ class Relay:
 
     async def _do(self, item: dict[str, Any]) -> dict[str, Any]:
         kind, given = item.get("kind"), _first(item, INPUT_NAMES) or {}
+        if isinstance(given, str):
+            given = json.loads(given)
         if kind == "health":
             return await self.door.call("describe", {})
         if kind == "call":

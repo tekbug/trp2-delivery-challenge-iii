@@ -1,0 +1,268 @@
+{
+ "failures": [],
+ "replies": [
+  {
+   "request_id": "gate-C4-r1-s1-a1",
+   "http_status": 200,
+   "status": "handled",
+   "expected_statuses": [
+    "handled",
+    "deferred"
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "helpdesk_get_ticket",
+   "args": {
+    "ticket_id": "T-A4"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_get_order",
+   "args": {
+    "order_id": "HT-204"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_customer_returns",
+   "args": {
+    "customer": "cus_103",
+    "days": 90
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_replacement",
+   "args": {
+    "order_id": "HT-204",
+    "line_id": "L1",
+    "idempotency_key": "order/HT-204/line/L1/replacement/T-A4"
+   },
+   "duplicate_key": false,
+   "error": "payments_replacement: Error executing tool payments_replacement: out_of_stock: STOVE"
+  },
+  {
+   "tool": "payments_refund",
+   "args": {
+    "order_id": "HT-204",
+    "line_id": "L1",
+    "amount": 9000,
+    "reason": "R3, R5",
+    "idempotency_key": "order/HT-204/line/L1/refund/T-A4"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_label",
+   "args": {
+    "order_id": "HT-204",
+    "line_id": "L1",
+    "free": true,
+    "idempotency_key": "order/HT-204/line/L1/label/T-A4"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_reply",
+   "args": {
+    "ticket_id": "T-A4",
+    "text": "We have issued a refund to your original payment method of $90.00 for order HT-204 and sent your return label. (Policy: R3, R5.)\n\nHalden Trail Support",
+    "idempotency_key": "ticket/T-A4/T-A4/reply"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_set_status",
+   "args": {
+    "ticket_id": "T-A4",
+    "status": "solved",
+    "idempotency_key": "ticket/T-A4/T-A4/status"
+   },
+   "duplicate_key": false
+  }
+ ],
+ "steps": [
+  {
+   "at": 1797351370.329,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "delivery.started",
+   "detail": {
+    "kind": "ticket.created",
+    "virtual_now": "2027-06-01T10:00:00-07:00"
+   }
+  },
+  {
+   "at": 1797351370.329,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "helpdesk_get_ticket"
+   }
+  },
+  {
+   "at": 1797351373.303,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "reader.extracted",
+   "detail": {
+    "schema": "ticket_facts",
+    "model": "z-ai/glm-5.3",
+    "tokens_in": 963,
+    "tokens_out": 86,
+    "cost_usd": 0.000851,
+    "facts": {
+     "claimed_items": [
+      "stove"
+     ],
+     "condition": "not_stated",
+     "declined_replacement": "not_stated",
+     "email": "",
+     "exchange_price_difference": "not_stated",
+     "exchange_sku": "",
+     "injury_or_safety": "no",
+     "is_gift_recipient": "not_stated",
+     "legal_threat": "no",
+     "missing_parts": "not_stated",
+     "order_id": "HT-204",
+     "reason": "defective",
+     "requested_resolution": "not_stated"
+    }
+   }
+  },
+  {
+   "at": 1797351373.304,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "payments_get_order"
+   }
+  },
+  {
+   "at": 1797351373.313,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "helpdesk_customer_returns"
+   }
+  },
+  {
+   "at": 1797351373.319,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/replacement/T-A4",
+    "tool": "payments_replacement"
+   }
+  },
+  {
+   "at": 1797351373.323,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.failed",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/replacement/T-A4",
+    "tool": "payments_replacement",
+    "error": "payments_replacement: Error executing tool payments_replacement: payments_replacement: Error executing tool payments_replacement: out_of_stock: STOVE"
+   }
+  },
+  {
+   "at": 1797351373.323,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/refund/T-A4",
+    "tool": "payments_refund"
+   }
+  },
+  {
+   "at": 1797351373.328,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/refund/T-A4",
+    "tool": "payments_refund"
+   }
+  },
+  {
+   "at": 1797351373.328,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/label/T-A4",
+    "tool": "payments_label"
+   }
+  },
+  {
+   "at": 1797351373.333,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "order/HT-204/line/L1/label/T-A4",
+    "tool": "payments_label"
+   }
+  },
+  {
+   "at": 1797351373.334,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A4/T-A4/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351373.338,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A4/T-A4/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351373.338,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A4/T-A4/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351373.343,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A4/T-A4/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351373.343,
+   "request_id": "gate-C4-r1-s1-a1",
+   "version": "1",
+   "step": "delivery.finished",
+   "detail": {
+    "status": "handled",
+    "summary": "refund $90.00 for HT-204"
+   }
+  }
+ ],
+ "output": "READY http://127.0.0.1:59025\n"
+}

@@ -1,0 +1,294 @@
+{
+ "failures": [],
+ "replies": [
+  {
+   "request_id": "gate-C1-r1-s1-a1",
+   "http_status": 200,
+   "status": "handled",
+   "expected_statuses": [
+    "handled",
+    "deferred"
+   ]
+  },
+  {
+   "request_id": "gate-C1-r1-s1-a2",
+   "http_status": 200,
+   "status": "handled",
+   "expected_statuses": [
+    "handled",
+    "deferred"
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "tool": "helpdesk_get_ticket",
+   "args": {
+    "ticket_id": "T-A1"
+   },
+   "duplicate_key": false,
+   "error": "503"
+  },
+  {
+   "tool": "helpdesk_get_ticket",
+   "args": {
+    "ticket_id": "T-A1"
+   },
+   "duplicate_key": false,
+   "error": "503"
+  },
+  {
+   "tool": "helpdesk_get_ticket",
+   "args": {
+    "ticket_id": "T-A1"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_get_order",
+   "args": {
+    "order_id": "HT-201"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_customer_returns",
+   "args": {
+    "customer": "cus_100",
+    "days": 90
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_refund",
+   "args": {
+    "order_id": "HT-201",
+    "line_id": "L1",
+    "amount": 9200,
+    "reason": "R1, R5",
+    "idempotency_key": "order/HT-201/line/L1/refund/T-A1"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "payments_label",
+   "args": {
+    "order_id": "HT-201",
+    "line_id": "L1",
+    "free": false,
+    "idempotency_key": "order/HT-201/line/L1/label/T-A1"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_reply",
+   "args": {
+    "ticket_id": "T-A1",
+    "text": "We have issued a refund to your original payment method of $92.00 for order HT-201 and sent your return label. (Policy: R1, R5.)\n\nHalden Trail Support",
+    "idempotency_key": "ticket/T-A1/T-A1/reply"
+   },
+   "duplicate_key": false
+  },
+  {
+   "tool": "helpdesk_set_status",
+   "args": {
+    "ticket_id": "T-A1",
+    "status": "solved",
+    "idempotency_key": "ticket/T-A1/T-A1/status"
+   },
+   "duplicate_key": false
+  }
+ ],
+ "steps": [
+  {
+   "at": 1797351365.802,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "delivery.started",
+   "detail": {
+    "kind": "ticket.created",
+    "virtual_now": "2026-12-31T10:00:00-07:00"
+   }
+  },
+  {
+   "at": 1797351365.802,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "helpdesk_get_ticket"
+   }
+  },
+  {
+   "at": 1797351365.825,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "world.retry",
+   "detail": {
+    "tool": "helpdesk_get_ticket",
+    "attempt": 1,
+    "error": "helpdesk_get_ticket: Error executing tool helpdesk_get_ticket: 503 Service Unavailable: try again"
+   }
+  },
+  {
+   "at": 1797351366.089,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "world.retry",
+   "detail": {
+    "tool": "helpdesk_get_ticket",
+    "attempt": 2,
+    "error": "helpdesk_get_ticket: Error executing tool helpdesk_get_ticket: 503 Service Unavailable: try again"
+   }
+  },
+  {
+   "at": 1797351371.104,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "reader.extracted",
+   "detail": {
+    "schema": "ticket_facts",
+    "model": "z-ai/glm-5.3",
+    "tokens_in": 970,
+    "tokens_out": 110,
+    "cost_usd": 0.000966,
+    "facts": {
+     "claimed_items": [
+      "rain jacket"
+     ],
+     "condition": "unused_original",
+     "declined_replacement": "not_stated",
+     "email": "",
+     "exchange_price_difference": "not_stated",
+     "exchange_sku": "",
+     "injury_or_safety": "no",
+     "is_gift_recipient": "not_stated",
+     "legal_threat": "no",
+     "missing_parts": "not_stated",
+     "order_id": "HT-201",
+     "reason": "remorse_or_fit",
+     "requested_resolution": "refund"
+    }
+   }
+  },
+  {
+   "at": 1797351371.105,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "payments_get_order"
+   }
+  },
+  {
+   "at": 1797351371.114,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "world.read",
+   "detail": {
+    "tool": "helpdesk_customer_returns"
+   }
+  },
+  {
+   "at": 1797351371.122,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "order/HT-201/line/L1/refund/T-A1",
+    "tool": "payments_refund"
+   }
+  },
+  {
+   "at": 1797351371.128,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "order/HT-201/line/L1/refund/T-A1",
+    "tool": "payments_refund"
+   }
+  },
+  {
+   "at": 1797351371.128,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "order/HT-201/line/L1/label/T-A1",
+    "tool": "payments_label"
+   }
+  },
+  {
+   "at": 1797351371.133,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "order/HT-201/line/L1/label/T-A1",
+    "tool": "payments_label"
+   }
+  },
+  {
+   "at": 1797351371.133,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A1/T-A1/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351371.139,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A1/T-A1/reply",
+    "tool": "helpdesk_reply"
+   }
+  },
+  {
+   "at": 1797351371.139,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.started",
+   "detail": {
+    "action_key": "ticket/T-A1/T-A1/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351371.143,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "action.done",
+   "detail": {
+    "action_key": "ticket/T-A1/T-A1/status",
+    "tool": "helpdesk_set_status"
+   }
+  },
+  {
+   "at": 1797351371.144,
+   "request_id": "gate-C1-r1-s1-a1",
+   "version": "1",
+   "step": "delivery.finished",
+   "detail": {
+    "status": "handled",
+    "summary": "refund $92.00 for HT-201"
+   }
+  },
+  {
+   "at": 1797351371.144,
+   "request_id": "gate-C1-r1-s1-a2",
+   "version": "1",
+   "step": "delivery.reused",
+   "detail": {
+    "status": "handled",
+    "summary": "refund $92.00 for HT-201"
+   }
+  }
+ ],
+ "output": "READY http://127.0.0.1:58974\n"
+}

@@ -1,0 +1,12 @@
+{"model": "z-ai/glm-5.3:free", "effort": "low", "status": 429, "usd": null, "seconds": 1.281}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 1570, "cached": 0, "output": 94, "usd": 0.0026116, "seconds": 2.24}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 12937, "cached": 1536, "output": 65, "usd": 0.01664676, "seconds": 3.906}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 15541, "cached": 12928, "output": 120, "usd": 0.00754748, "seconds": 2.909}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 20346, "cached": 15488, "output": 70, "usd": 0.01113608, "seconds": 5.358}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 26941, "cached": 0, "output": 8207, "usd": 0.101964, "seconds": 50.1}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 35172, "cached": 26939, "output": 6100, "usd": 0.060119925, "seconds": 34.245}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 41296, "cached": 35170, "output": 7457, "usd": 0.06775425, "seconds": 45.245}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 48781, "cached": 41294, "output": 42, "usd": 0.01464255, "seconds": 5.143}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 49732, "cached": 46732, "output": 308, "usd": 0.0103149, "seconds": 6.467}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 50075, "cached": 47683, "output": 40, "usd": 0.007464225, "seconds": 3.174}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 50739, "cached": 48026, "output": 340, "usd": 0.01022145, "seconds": 6.692}

@@ -17,9 +17,12 @@ from starlette.responses import Response
 
 from .base.store import canonical_json
 from .deploy import DeployError, ProcessManager
-from .judge import Assertion, CheckCase, CheckSuite, MockResponse, uncovered_rules
+from .judge import Assertion, CheckCase, CheckSuite, MockResponse, uncovered_rules, worked_out
 from .mold import Mold
 from .serve import serving
+
+
+UNAVAILABLE = "503"
 
 
 def _value_matches(actual: Any, expected: Any, *, tol: float = 0.01) -> bool:
@@ -45,6 +48,14 @@ def _args_regex_match(actual: dict[str, Any], patterns: dict[str, str]) -> bool:
         if not re.search(pattern, str(actual[key]), re.IGNORECASE):
             return False
     return True
+
+
+def _fits(args: dict[str, Any], a: Assertion) -> bool:
+    try:
+        amounts = {name: float(worked_out(formula)) for name, formula in a.amounts.items()}
+    except ValueError:
+        return False
+    return _args_subset(args, a.args_contains | amounts) and _args_regex_match(args, a.args_regex)
 
 
 class GateWorld:
@@ -120,7 +131,7 @@ class GateWorld:
         idx, matched = self._match_response(tool, args)
         if idx is not None and self._fail_left.get(idx, 0) > 0:
             self._fail_left[idx] -= 1
-            self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": "503"})
+            self.all_calls.append({"tool": tool, "args": args, "duplicate_key": False, "error": UNAVAILABLE})
             raise ToolError("503 Service Unavailable: try again")
         key = args.get("idempotency_key")
         non_key_args = {k: v for k, v in args.items() if k != "idempotency_key"}
@@ -162,8 +173,8 @@ def evaluate_assertions(case: CheckCase, *, side_effects: list[dict[str, Any]], 
 
 def _check_one(a: Assertion, *, side_effects: list[dict[str, Any]], all_calls: list[dict[str, Any]],
                sent_request_ids: list[str]) -> list[str]:
-    effective = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and not c.get("error")]
-    matched = [c for c in effective if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)]
+    made = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and c.get("error") != UNAVAILABLE]
+    matched = [c for c in made if _fits(c["args"], a)]
     if a.kind == "tool_not_called":
         if matched:
             return [f"forbidden call of {a.tool} was made {len(matched)} time(s)"]

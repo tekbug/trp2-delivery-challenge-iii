@@ -1,0 +1,7 @@
+as it was    c1 answers 6 tokens in 190 {'wrong_item': 5, 'unwanted': 1} legal 0 worn 0 []
+as it was    c4 answers 4 tokens in 179 {'wrong_item': 1, 'damaged_on_arrival': 2, 'defective': 1} legal 0 worn 2 ['z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429', 'z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429']
+as it was    c8 answers 6 tokens in 187 {'wrong_item': 6} legal 6 worn 0 []
+schema shown c1 answers 1 tokens in 482 {'unwanted': 1} legal 0 worn 0 ['z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429', 'z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429']
+schema shown c4 answers 0 tokens in None {} legal 0 worn 0 ['z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429', 'z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429']
+schema shown c8 answers 2 tokens in 479 {'other': 2} legal 2 worn 0 ['z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429', 'z-ai/glm-5.3: HTTP 429; z-ai/glm-5.3: HTTP 429']
+cost 0.0147

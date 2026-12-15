@@ -17,7 +17,7 @@ from harness.orders import OrderRun
 from harness.pipeline import BuildConfig, BuildPipeline
 from harness.products import base_digest, prepare_product_repo, verify_product_tests
 from harness.serve import serving
-from harness.stages import AgentStage
+from harness.stages import RAN_OUT, AgentStage
 from harness.store import Caps, StageWork
 from tests.conftest import NOW, call_in, open_door, order, until_state
 from tests.fake_models import FakeMind
@@ -205,7 +205,7 @@ class ScriptedStageRunner:
         action = self._actions.pop(0)
         with run.stage(stage.name, harness="pi-fake", model="router/auto", most_usd=stage.most_usd) as work:
             action(product, work)
-            if work.outcome == "passed":
+            if work.outcome == "passed" or work.note.startswith(RAN_OUT):
                 _git(product, "add", "-A")
                 if _git(product, "status", "--porcelain"):
                     _git(product, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", stage.name)
