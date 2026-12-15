@@ -149,6 +149,26 @@ test("R2: what a model really caches is learned and used in the next task's pric
 	assert.deepEqual(second.records().at(-1)!.estimate.stay.tokens, { cached: 6_000, uncached: 4_300, output: 300 });
 });
 
+test("R5: a build plans with what a model really costs, and with the dearest of its last calls", async () => {
+	const full = (10_000 * 3 + 300 * 15) / 1e6;
+	const goesOn = (memory: string) => {
+		const s = session({ memory, ceiling: "0.189577" });
+		s.answer(PAID, 34_500, 0.0328);
+		s.tool("write", { path: "app.py" });
+		return s.ask();
+	};
+	const memory = memoryFile();
+	await assert.rejects(goesOn(memory), /^Error: out of budget: /, "list price until we know better: this is where E013 stopped");
+	const first = session({ memory });
+	first.answer(NEON, 10_000, full / 2);
+	await assert.rejects(goesOn(memory), /^Error: out of budget: /, "one call is not enough to believe it");
+	first.answer(NEON, 10_000, full / 2);
+	assert.equal(await goesOn(memory), NEON);
+	first.answer(NEON, 10_000, full);
+	assert.equal(session({ memory }).records()[0].remembered[NEON].price_share, 1);
+	await assert.rejects(goesOn(memory), /^Error: out of budget: /, "another provider, at the full price, took the last call");
+});
+
 test("R3: a model the service does not have is replaced in the same session", async () => {
 	const s = session();
 	await s.ask({ reason: "user" });

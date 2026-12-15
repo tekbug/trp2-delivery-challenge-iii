@@ -70,6 +70,8 @@ def test_error_classification_separates_transient_from_permanent():
     assert is_transient_error("503 Service Unavailable")
     assert is_transient_error("429 Too Many Requests")
     assert is_transient_error("connection reset by peer")
+    assert is_transient_error("service_unavailable: the desk did not answer")
+    assert not is_transient_error("exceeds_remaining: 5 is left")
     assert not is_transient_error("422 amount exceeds remaining balance")
     assert not is_transient_error("422 timeout field must be positive")
     assert not is_transient_error("404 no such record")
@@ -241,7 +243,7 @@ async def test_what_happens_once_has_one_result_even_after_the_rules_change(tmp_
         await old.deliver(f"e{n}", "ticket.created", NOW, {})
     assert len(worked) == 9, "a job runs each day, a rejected request may be tried again, and an empty payload names nothing"
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="halfway"):
         await old.deliver("f1", "ticket.created", NOW, {"ticket_id": "T-4", "flaky": True})
     first_fails.append(False)
     assert (await old.deliver("f2", "ticket.created", NOW, {"ticket_id": "T-4", "flaky": True})).status == "deferred"
@@ -259,6 +261,8 @@ async def test_the_same_text_is_read_once(tmp_path):
     said = [(await runtime.deliver(f"r{i}", "note", NOW, {"how": how, "text": text})).summary
             for i, (how, text) in enumerate([("a", "x"), ("a", "x"), ("b", "x"), ("a", "y")])]
     assert said == ["first reading", "first reading", "second reading", "third reading"]
+    read = [s for s in store.steps("r0") if s["step"] == "reader.extracted"]
+    assert read[0]["detail"]["facts"] == {"wants": "first reading"}, "what was understood must be in the record"
     store.close()
 
 
@@ -455,6 +459,7 @@ async def test_model_fact_reader_frames_untrusted_text_validates_schema_and_fall
         assert result.model == "backup/good"
         assert result.cost_usd == 0.002 and result.tokens_in == 20 and result.tokens_out == 8
         assert [c["model"] for c in calls] == ["primary/missing", "backup/good", "backup/good"]
+        assert json.dumps(schema) in calls[0]["messages"][1]["content"], "the service shapes the reply with the schema and never shows it to the model"
 
         with pytest.raises(ReaderError):
             bad_reader = ModelFactReader(base_url=url, api_key="k", models=())

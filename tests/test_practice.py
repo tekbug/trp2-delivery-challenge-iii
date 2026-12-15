@@ -10,6 +10,7 @@ from harness.models import GLM, Upstream
 from harness.mold import Answered, Mold
 from harness.orders import OrderRun
 from harness.practice import Practice, Sample, chosen, fields_never_seen, read_what_needs_no_id
+from harness.products import prepare_product_repo
 from harness.serve import serving
 from harness.store import Caps, Store
 from harness.world import entering
@@ -111,6 +112,18 @@ async def test_it_stops_when_nothing_new_is_asked_and_never_passes_its_share(tmp
     async with trying(tmp_path / "poor", [READS], most_usd=0.001) as t:
         await t.samples()
         assert t.mind.bodies == [] and "too little" in t.store.stages("r")[0]["note"]
+
+
+async def test_a_person_can_stop_it(tmp_path):
+    (tmp_path / "STOP").touch()
+    async with trying(tmp_path, [READS]) as t:
+        await t.samples()
+        assert t.mind.bodies == [] and "stopped by a person" in t.store.stages("r")[0]["note"]
+
+
+def test_the_builder_finds_the_answers_in_its_repository(tmp_path):
+    prepare_product_repo(tmp_path / "repo", mold=MOLD, services=[], samples=[Sample(tool="t", args={"id": "A"}, output={"a": 1})] * 2)
+    assert json.loads((tmp_path / "repo" / "samples.json").read_text()) == [{"tool": "t", "args": {"id": "A"}, "output": {"a": 1}}]
 
 
 def test_the_builder_gets_each_shape_and_each_refusal_once():

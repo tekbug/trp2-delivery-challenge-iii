@@ -1,3 +1,4 @@
+import asyncio
 import inspect
 import json
 import math
@@ -162,15 +163,12 @@ def evaluate_assertions(case: CheckCase, *, side_effects: list[dict[str, Any]], 
 def _check_one(a: Assertion, *, side_effects: list[dict[str, Any]], all_calls: list[dict[str, Any]],
                sent_request_ids: list[str]) -> list[str]:
     effective = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and not c.get("error")]
+    matched = [c for c in effective if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)]
     if a.kind == "tool_not_called":
-        if effective:
-            return [f"forbidden tool {a.tool} was called {len(effective)} time(s)"]
+        if matched:
+            return [f"forbidden call of {a.tool} was made {len(matched)} time(s)"]
         return []
     if a.kind == "tool_called":
-        matched = [
-            c for c in effective
-            if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)
-        ]
         min_c = 1 if a.min_count is None else a.min_count
         if len(matched) < min_c:
             return [f"expected {a.tool} at least {min_c} time(s), saw {len(matched)}"]
@@ -178,10 +176,6 @@ def _check_one(a: Assertion, *, side_effects: list[dict[str, Any]], all_calls: l
             return [f"expected {a.tool} at most {a.max_count} time(s), saw {len(matched)}"]
         return []
     if a.kind == "arg_matches":
-        matched = [
-            c for c in effective
-            if _args_subset(c["args"], a.args_contains) and _args_regex_match(c["args"], a.args_regex)
-        ]
         if not matched:
             return [f"no {a.tool} call matched expected arguments"]
         return []
@@ -259,6 +253,9 @@ def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
         text = outcome.symptom.strip() or "Observed external service behavior did not match the client's rule."
         if any("delivery returned HTTP 500" in d for d in outcome.details):
             text = f"{text} (The product returned HTTP 500; check unhandled exceptions and defensive parsing of external service response fields.)"
+        if 0 < outcome.passed_runs < outcome.runs:
+            text = (f"{text} (It went wrong in only {outcome.runs - outcome.passed_runs} of {outcome.runs} runs of the same case, so the facts "
+                    "taken from the message changed. Say in the schema's descriptions and in the instructions exactly when each value applies.)")
         line = f"{tag} ({rules}): {text}"
         if line not in seen:
             seen.append(line)
@@ -266,11 +263,12 @@ def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
 
 
 class ReleaseGate:
-    def __init__(self, *, money_repeats: int = 2, delivery_timeout_s: float = 30.0):
+    def __init__(self, *, money_repeats: int = 2, delivery_timeout_s: float = 30.0, at_once: int = 5):
         if money_repeats < 2:
             raise ValueError("money-moving checks must run at least twice")
         self.money_repeats = money_repeats
         self.delivery_timeout_s = delivery_timeout_s
+        self.at_once = at_once
 
     async def evaluate(
         self,
@@ -290,27 +288,31 @@ class ReleaseGate:
             self._save(keep_dir, report)
             return report
 
-        results: list[CheckOutcome] = []
+        at_once = asyncio.Semaphore(self.at_once)
+
+        async def once(case: CheckCase, run_idx: int) -> list[str]:
+            async with at_once:
+                return await self._run_case_once(
+                    case, services=services, repo_path=repo_path, version=version,
+                    model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx, keep_dir=keep_dir,
+                )
+
+        runs_of = [self.money_repeats if case.moves_money else 1 for case in suite.checks]
+        every = await asyncio.gather(*(once(case, n) for case, runs in zip(suite.checks, runs_of) for n in range(1, runs + 1)),
+                                     return_exceptions=True)
         env_error = ""
-        for case in suite.checks:
-            runs = self.money_repeats if case.moves_money else 1
-            passed_runs = 0
-            all_details: list[str] = []
-            for run_idx in range(1, runs + 1):
-                try:
-                    failures = await self._run_case_once(
-                        case, services=services, repo_path=repo_path, version=version,
-                        model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx,
-                    )
-                except DeployError as exc:
-                    env_error = f"gate environment failed to start product: {exc}"
-                    break
-                if not failures:
-                    passed_runs += 1
-                else:
-                    all_details.extend(f"run {run_idx}: {f}" for f in failures)
-            if env_error:
-                break
+        for found in every:
+            if isinstance(found, DeployError):
+                env_error = env_error or f"gate environment failed to start product: {found}"
+            elif isinstance(found, BaseException):
+                raise found
+
+        results: list[CheckOutcome] = []
+        left = iter([] if env_error else every)
+        for case, runs in zip([] if env_error else suite.checks, runs_of):
+            failed = [(n, next(left)) for n in range(1, runs + 1)]
+            all_details = [f"run {n}: {f}" for n, failures in failed for f in failures]
+            passed_runs = sum(not failures for _, failures in failed)
             ok = passed_runs == runs
             results.append(CheckOutcome(
                 check_id=case.id,
@@ -352,6 +354,7 @@ class ReleaseGate:
         model_key: str,
         model_names: tuple[str, ...],
         run_idx: int,
+        keep_dir: Path | None = None,
     ) -> list[str]:
         token = f"gate-{secrets.token_hex(8)}"
         first_now = case.deliveries[0].virtual_now if case.deliveries else "2026-12-15T09:00:00Z"
@@ -401,8 +404,20 @@ class ReleaseGate:
                                 })
             finally:
                 await deployer.close()
-        return evaluate_assertions(case, side_effects=world.side_effects, all_calls=world.all_calls,
-                                   replies=replies, sent_request_ids=sent_ids)
+            failures = evaluate_assertions(case, side_effects=world.side_effects, all_calls=world.all_calls,
+                                           replies=replies, sent_request_ids=sent_ids)
+            if keep_dir is not None:
+                self._keep_evidence(keep_dir / "runs", case.id, run_idx, failures, world.all_calls, replies, Path(tmp))
+        return failures
+
+    @staticmethod
+    def _keep_evidence(folder: Path, check_id: str, run_idx: int, failures: list[str], calls: list[dict[str, Any]],
+                       replies: list[dict[str, Any]], product_files: Path) -> None:
+        folder.mkdir(parents=True, exist_ok=True)
+        steps = [json.loads(line) for trace in sorted(product_files.rglob("steps-v*.jsonl")) for line in trace.read_text().splitlines()]
+        output = "".join(log.read_text(errors="replace")[-2_000:] for log in sorted(product_files.rglob("output-v*.log")))
+        (folder / f"{re.sub(r'[^A-Za-z0-9_-]', '_', check_id)}-{run_idx}.json").write_text(json.dumps(
+            {"failures": failures, "replies": replies, "calls": calls, "steps": steps, "output": output}, indent=1, ensure_ascii=False) + "\n")
 
     @staticmethod
     def _save(keep_dir: Path | None, report: GateReport) -> None:

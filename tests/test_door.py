@@ -24,6 +24,12 @@ async def test_describe_answers_both_mcp_versions(tmp_path, mode, protocol):
         assert set(described) == {"contract_version", "name", "version", "repo_url", "harnesses", "models"}
 
 
+def test_a_signature_is_made_as_the_standard_makes_it():
+    """The example that standardwebhooks.com publishes, so that both sides of our own code cannot be wrong in the same way."""
+    made = standard_headers("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw", "msg_p5jXN8AQM9LWM0D4loKWxJek", b'{"test": 2432232314}', 1614265330)
+    assert made["webhook-signature"] == "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+
+
 async def test_only_a_fresh_signed_call_gets_in(tmp_path):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}).encode()

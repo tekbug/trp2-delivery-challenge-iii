@@ -50,7 +50,7 @@ class BuildConfig:
     live_model_key: str = field(default="", repr=False)
     live_models: tuple[str, ...] = DEFAULT_LIVE_MODELS
     report_to_world: bool = True
-    max_build_attempts: int = 2
+    max_build_attempts: int = 3
 
 
 class BuildPipeline:
@@ -145,14 +145,13 @@ class BuildPipeline:
     ) -> tuple[str, str]:
         last_problem = "build failed"
         prompt = BUILD_PROMPT
-        spent_usd = 0.0
         best_passed = -1
         for attempt in range(1, self.config.max_build_attempts + 1):
             if self.stop_file.exists():
                 raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {attempt}")
-            left_usd = round(min(self.config.build_usd - spent_usd, run.left_usd()), 6)
+            left_usd = round(min(self.config.build_usd, run.left_usd()), 6)
             if left_usd < 0.05:
-                raise BuildError(f"only ${left_usd:.2f} of build share left after: {last_problem}")
+                raise BuildError(f"only ${left_usd:.2f} of the order is left after: {last_problem}")
             stage_name = "build" if attempt == 1 else f"build-{attempt}"
             stage = AgentStage(
                 name=stage_name,
@@ -163,7 +162,6 @@ class BuildPipeline:
                 thinking=self.config.build_thinking,
             )
             work = await self.stages.run(run, stage, repo_path)
-            spent_usd += work.cost_usd if work.cost_usd is not None else left_usd
             if work.outcome != "passed":
                 last_problem = work.note or "build stage failed"
                 if STOPPED_BY_A_PERSON in last_problem or "reached its share" in last_problem:

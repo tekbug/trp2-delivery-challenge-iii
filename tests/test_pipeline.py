@@ -18,7 +18,7 @@ from harness.pipeline import BuildConfig, BuildPipeline
 from harness.products import base_digest, prepare_product_repo, verify_product_tests
 from harness.serve import serving
 from harness.stages import AgentStage
-from harness.store import StageWork
+from harness.store import Caps, StageWork
 from tests.conftest import NOW, call_in, open_door, order, until_state
 from tests.fake_models import FakeMind
 from tests.test_discovery import ENOUGH, NO_CHANGES, ROUND, WHOLE
@@ -289,7 +289,7 @@ async def test_build_pipeline_retries_failed_tests_within_build_budget_and_rejec
                 discovery=discovery, stages=stages, deployer=deployer, stop_file=tmp_path / "STOP",
                 config=BuildConfig(products_dir=tmp_path / "repos", build_usd=0.50, max_build_attempts=2),
             )
-            async with open_door(tmp_path / "door", pipeline) as door, call_in(door) as sim:
+            async with open_door(tmp_path / "door", pipeline, caps=Caps(order_usd=0.60)) as door, call_in(door) as sim:
                 await sim.call("submit_order", **order(
                     order_id="tool-library-build", client_name="Tool Library", request_text=REQUEST,
                     world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP},
@@ -297,7 +297,8 @@ async def test_build_pipeline_retries_failed_tests_within_build_budget_and_rejec
                 await until_state(sim, "live", "tool-library-build")
                 assert len(stages.calls) == 2
                 assert stages.calls[0].most_usd == pytest.approx(0.50)
-                assert stages.calls[1].most_usd == pytest.approx(0.30)
+                spent = door.store.stages("run-1")[0]["cost_usd"] + 0.20
+                assert stages.calls[1].most_usd == pytest.approx(0.60 - spent), "all that the order has left, and no more"
                 assert "previous attempt's tests failed" in stages.calls[1].prompt
     finally:
         mind.released.set()
@@ -334,6 +335,61 @@ async def test_build_pipeline_retries_failed_tests_within_build_budget_and_rejec
     finally:
         mind2.released.set()
         await deployer2.close()
+
+
+SPILLS_ITS_ENVIRONMENT = """import os
+from base import DeliveryContext, Reply
+
+
+async def handle(ctx: DeliveryContext) -> Reply:
+    print("x" * 300_000, flush=True)
+    return Reply("handled", ",".join(sorted(os.environ)))
+"""
+
+
+async def test_the_product_never_sees_the_harness_keys_and_may_print_as_much_as_it_likes(tmp_path, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "secret-must-not-leak")
+    monkeypatch.setenv("SIMHOURS_RELAY_KEY", "secret-must-not-leak")
+    repo = tmp_path / "repo"
+    prepare_product_repo(repo, mold=_sample_mold(), services=[])
+    (repo / "app.py").write_text(SPILLS_ITS_ENVIRONMENT)
+    manager = ProcessManager(tmp_path / "products")
+    try:
+        live = await manager.start(product_id="p", version="1", repo_path=repo, world_mcp_url="http://127.0.0.1:9/mcp", app_token="t")
+        async with httpx2.AsyncClient(timeout=10) as http:
+            for n in range(3):
+                said = (await http.post(f"{live.url}/deliver", json={"request_id": f"r{n}", "kind": "k", "virtual_now": NOW, "payload": {}})).json()
+        assert "APP_TOKEN" in said["summary"] and "ANTHROPIC" not in said["summary"] and "SIMHOURS" not in said["summary"]
+    finally:
+        await manager.close()
+
+
+async def test_the_build_gets_only_what_is_left_of_the_order(tmp_path):
+    mind = FakeMind({"NextQuestions": [ROUND, ENOUGH], "Draft": [WHOLE], "Corrections": [NO_CHANGES]})
+    world = World(LIBRARY, Desk(Seed([], [], {})), Desk(Seed([], [], {})), FACTORY, APP)
+    world.order_id = "tool-library-build"
+    deployer = ProcessManager(tmp_path / "products")
+
+    def works(product: Path, work: StageWork) -> None:
+        (product / "app.py").write_text(WORKING_APP)
+        (product / "tests" / "test_app.py").write_text(WORKING_TEST)
+        work.outcome, work.cost_usd = "passed", 0.10
+
+    stages = ScriptedStageRunner([works])
+    try:
+        async with serving(world.app) as world_url, serving(mind.app) as mind_url:
+            discovery = Discovery(upstream=Upstream(f"{mind_url}/v1", "k"), prices=PRICES, keep=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01)
+            pipeline = BuildPipeline(discovery=discovery, stages=stages, deployer=deployer, stop_file=tmp_path / "STOP",
+                                     config=BuildConfig(products_dir=tmp_path / "repos", build_usd=0.50))
+            async with open_door(tmp_path / "door", pipeline, caps=Caps(order_usd=0.40)) as door, call_in(door) as sim:
+                await sim.call("submit_order", **order(order_id="tool-library-build", client_name="Tool Library", request_text=REQUEST,
+                                                       world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP}))
+                await until_state(sim, "live", "tool-library-build")
+                spent = door.store.stages("run-1")[0]["cost_usd"]
+                assert stages.calls[0].most_usd == pytest.approx(0.40 - spent)
+    finally:
+        mind.released.set()
+        await deployer.close()
 
 
 async def test_f17_cleanup_leftover_boxes_removes_containers_and_networks(monkeypatch):

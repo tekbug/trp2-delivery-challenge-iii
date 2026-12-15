@@ -33,7 +33,7 @@ def test_nothing_but_facts_about_our_models_comes_back(tmp_path):
     memory = ModelMemory(tmp_path / "models.jsonl", [GLM])
     (tmp_path / "build").mkdir()
     copy = memory.lend(tmp_path / "build")
-    good = line(at=now(), model=GLM, could=900, cached=800, s=2)
+    good = line(at=now(), model=GLM, could=900, cached=800, share=0.5, s=2)
     copy.write_text("\n".join([
         "a customer's phone number",
         line(at=now(), model="openrouter/some/other"),

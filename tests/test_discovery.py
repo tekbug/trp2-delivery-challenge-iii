@@ -1,6 +1,7 @@
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from harness.orders import OrderRun
 from harness.serve import serving
 from harness.store import Caps, Store
 from tests.fake_models import FakeMind
-from twin.desk import Desk, Seed
+from twin.desk import Desk, Page, Seed
 from twin.scenario import Person, Scenario
 from twin.server import World
 
@@ -165,6 +166,37 @@ async def test_everyone_is_asked_what_success_is_first_and_what_we_forgot_before
     assert asked[:2] == [("ada", OPENING_QUESTION), ("bo", OPENING_QUESTION)]
     assert asked[4:] == [("ada", CLOSING_QUESTION), ("bo", CLOSING_QUESTION)]
     assert len(it.mind.prompts("NextQuestions")) == 3, "it may follow up on what the closing question brought"
+
+
+HANDBOOK = Page("lending", "Lending", "L3: a member under 16 borrows only with a parent's card.\n" + "We like tools and the people who use them. " * 5)
+
+
+async def test_the_clients_own_pages_are_read_before_anyone_is_asked(tmp_path):
+    under_16 = line("A member under 16 needs a parent's card.", "1.1", name="L3")
+    it = case(tmp_path, ROUND, ENOUGH, draft={"purpose": "Lending tools.", "statements": [under_16]})
+    it.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
+    it.world._apps[FACTORY] = it.world._server(it.world.practice, factory=True)
+    mold = await it.discover()
+    assert mold.statements[0].said[0].who == "policy_read lending" and "L3" in mold.statements[0].said[0].words
+    assert "A page that the client keeps: policy_read lending" in it.mind.prompts("NextQuestions")[0]
+    assert all(a.persona_id in ("ada", "bo") for a in it.world.asked), "a page cannot be asked anything"
+    assert it.store.stages("run-1")[0]["note"].startswith(f"{len(it.world.asked)} questions")
+
+
+async def test_a_page_is_not_an_answer_and_does_not_use_up_a_question(tmp_path):
+    many = [asks(*(ask("ada", f"What about late tools, case {i}-{j}?") for j in range(12))) for i in range(8)]
+    it = case(tmp_path, *many)
+    it.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
+    it.world._apps[FACTORY] = it.world._server(it.world.practice, factory=True)
+    await it.discover()
+    assert len(it.world.asked) == 52, "as many as without the page"
+
+    silent = case(tmp_path / "silent", ENOUGH)
+    silent.world.practice = Desk(Seed([], [], {}, (HANDBOOK,)))
+    silent.world._apps[FACTORY] = silent.world._server(silent.world.practice, factory=True)
+    silent.world.order_id, silent.world.scenario = "order-1", replace(LIBRARY, people=())
+    with pytest.raises(ModelFailed, match="none of the client's people answered"):
+        await silent.discover()
 
 
 async def test_code_keeps_track_of_the_subjects_nobody_was_asked_about(tmp_path):

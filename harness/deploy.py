@@ -66,22 +66,24 @@ class ProcessManager:
             env["PRODUCT_MODEL_URL"] = model_url
             env["PRODUCT_MODEL_KEY"] = model_key
             env["PRODUCT_MODELS"] = ",".join(model_names)
-        proc = await asyncio.create_subprocess_exec(
-            self.python_bin, "-m", "base",
-            "--app", "app:handle",
-            "--db", str(db_path),
-            "--version", version,
-            "--product-id", product_id,
-            "--port", "0",
-            "--trace", str(trace_path),
-            "--ready-file", str(ready_file),
-            cwd=repo_path,
-            env=env,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
+        output = product_dir / f"output-v{version}.log"
+        with output.open("wb") as log:
+            proc = await asyncio.create_subprocess_exec(
+                self.python_bin, "-m", "base",
+                "--app", "app:handle",
+                "--db", str(db_path),
+                "--version", version,
+                "--product-id", product_id,
+                "--port", "0",
+                "--trace", str(trace_path),
+                "--ready-file", str(ready_file),
+                cwd=repo_path,
+                env=env,
+                stdout=log,
+                stderr=log,
+            )
         try:
-            url = await self._wait_ready(proc, ready_file, ready_timeout_s)
+            url = await self._wait_ready(proc, ready_file, output, ready_timeout_s)
             await self._check_health(url, version)
         except BaseException:
             await self._terminate(proc)
@@ -106,7 +108,7 @@ class ProcessManager:
         for pid, ver in list(self._running):
             await self.stop(pid, ver)
 
-    async def _wait_ready(self, proc: asyncio.subprocess.Process, ready_file: Path, timeout_s: float) -> str:
+    async def _wait_ready(self, proc: asyncio.subprocess.Process, ready_file: Path, output: Path, timeout_s: float) -> str:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
             if ready_file.exists():
@@ -114,7 +116,7 @@ class ProcessManager:
                 if url:
                     return url
             if proc.returncode is not None:
-                err = (await proc.stderr.read()).decode(errors="replace").strip()[-500:] if proc.stderr else ""
+                err = output.read_text(errors="replace").strip()[-500:]
                 raise DeployError(f"product exited with code {proc.returncode} before becoming ready: {err}")
             await asyncio.sleep(0.05)
         raise DeployError(f"product did not become ready within {timeout_s:g}s")

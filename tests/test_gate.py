@@ -12,7 +12,7 @@ from starlette.routing import Route
 from harness.contract import World as WorldAccess
 from harness.deploy import ProcessManager
 from harness.discovery import Discovery
-from harness.gate import ReleaseGate, sanitize_symptoms
+from harness.gate import CheckOutcome, ReleaseGate, evaluate_assertions, sanitize_symptoms
 from harness.judge import (
     Assertion,
     CheckCase,
@@ -281,6 +281,26 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
     store.close()
 
 
+def test_only_the_call_that_was_named_is_forbidden():
+    case = _suite().checks[0].model_copy(deep=True)
+    case.assertions = [Assertion(kind="tool_not_called", tool="label", args_contains={"free": False})]
+
+    def failures(**args):
+        return evaluate_assertions(case, side_effects=[], all_calls=[{"tool": "label", "args": args}], replies=[], sent_request_ids=[])
+
+    assert failures(free=True) == []
+    assert failures(free=False) == ["forbidden call of label was made 1 time(s)"]
+    case.assertions = [Assertion(kind="tool_not_called", tool="label")]
+    assert failures(free=True) == ["forbidden call of label was made 1 time(s)"]
+
+
+def test_the_builder_is_told_when_the_same_case_goes_both_ways():
+    def told(passed_runs):
+        return sanitize_symptoms([CheckOutcome("c1", "title", ["M1"], True, False, 2, passed_runs, False, "Paid the wrong amount.")])[0]
+
+    assert "1 of 2 runs of the same case" in told(1) and "same case" not in told(0)
+
+
 async def test_the_examiner_must_use_the_fields_that_the_services_really_have(tmp_path):
     samples = [Sample(tool="case_get", args={}, output={"case_id": "K-9", "paid": 1.0, "blocked": False, "note": None, "lines": [{"sku": "a"}]})]
     good, bad = _suite().checks[0], _suite().checks[0].model_copy(deep=True)
@@ -320,6 +340,18 @@ async def test_the_cached_part_of_a_question_is_counted_at_its_own_price(tmp_pat
     assert fake.seen[1]["max_tokens"] > 2000, "what is in the cache must not be set aside at the full price"
 
 
+async def test_a_cache_nobody_wrote_is_not_counted_on(tmp_path):
+    from harness.judge import DraftChecks
+
+    plain, long = _anthropic_tool_reply("DraftChecks", {"checks": []}, inp=10_000, out=100), "w" * 30_000
+    fake = FakeAnthropic([plain])
+    async with serving(fake.app) as url:
+        client = MeteredAnthropic(Upstream(url, "k"), Purse(0.08), pause_s=0.01)
+        await client.ask("sys", long, DraftChecks, purpose="write", least_tokens=100)
+        with pytest.raises(OutOfMoney):
+            await client.ask("sys", long, DraftChecks, purpose="correct", least_tokens=100, then="more")
+
+
 async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_checks_twice(tmp_path):
     mold = _mold()
     suite = _suite()
@@ -335,6 +367,10 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     assert rep.passed_count == 2 and rep.results[0].runs == 2 and rep.results[0].passed_runs == 2
     assert rep.results[1].runs == 1
     assert (tmp_path / "out-ref" / "gate_result.json").is_file()
+    runs = tmp_path / "out-ref" / "runs"
+    assert sorted(f.name for f in runs.iterdir()) == ["CHK-PAY-1.json", "CHK-PAY-2.json", "CHK-SAFE-1.json"]
+    paid = json.loads((runs / "CHK-PAY-1.json").read_text())
+    assert paid["failures"] == [] and paid["calls"] and paid["replies"] and any(s["step"] == "delivery.finished" for s in paid["steps"])
 
     # 2. Wrong amount fails money check, and symptoms omit check ID and expected value.
     wrong_repo = tmp_path / "wrong"

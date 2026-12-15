@@ -229,7 +229,7 @@ class DeliveryContext:
             schema_name=schema_name, schema=schema, instructions=instructions, untrusted_text=untrusted_text,
         )
         self.record("reader.extracted", schema=schema_name, model=result.model, tokens_in=result.tokens_in,
-                    tokens_out=result.tokens_out, cost_usd=result.cost_usd)
+                    tokens_out=result.tokens_out, cost_usd=result.cost_usd, facts=result.facts)
         self._runtime.store.save_state(FACTS, asked, result.facts, policy_version=self.version)
         return result.facts
 

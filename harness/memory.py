@@ -6,7 +6,7 @@ from pathlib import Path
 
 NAME = "models.jsonl"
 WHY = ("missing", "busy", "slow", "broken")
-NUMBERS = ("at", "s", "could", "cached")
+NUMBERS = ("at", "s", "could", "cached", "share")
 MOST_LINES = 2_000
 
 

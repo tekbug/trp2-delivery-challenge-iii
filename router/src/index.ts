@@ -105,14 +105,15 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 
 	function price(id: string, warm: boolean, prefixTokens: number, addedTokens: number, outputTokens: number): CallEstimate {
 		const cached = warm ? Math.round(prefixTokens * (memory?.cacheShare(id) ?? 1)) : prefixTokens;
-		return estimateCall(id, warm, cached, addedTokens + prefixTokens - cached, outputTokens, prices);
+		const call = estimateCall(id, warm, cached, addedTokens + prefixTokens - cached, outputTokens, prices);
+		return { ...call, usd: call.usd * (memory?.priceShare(id) ?? 1) };
 	}
 
 	/** "out of budget" is a phrase Pi never retries on. Without it, Pi reads an amount such as 0.500 as a server error. */
 	function replyLimitOrStop(rec: Rec, call: CallEstimate): number | null {
 		const limit = policy.limits;
 		if (limit?.at_ceiling !== "stop") return null;
-		const perToken = (prices[call.model]?.usd.output ?? 0) / 1e6;
+		const perToken = ((prices[call.model]?.usd.output ?? 0) / 1e6) * (memory?.priceShare(call.model) ?? 1);
 		const promptUsd = call.usd - call.tokens.output * perToken;
 		const left = limit.cost_ceiling_per_task_usd - s.totals.usd - promptUsd;
 		const allowed = perToken > 0 ? Math.floor(left / perToken) : null;
@@ -305,7 +306,9 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 		const why = failed ? whyFailed(m.errorMessage) : policy.rest && s.slowCallsInARow >= policy.rest.after_slow_calls ? "slow" : undefined;
 		if (memory && (failed || prompt > 0)) {
 			const seen = s.lastModel === id && !s.compactedSinceLastCall && !rec.effort_change ? s.prefixTokens : 0;
-			memory.add({ at: now, model: id, ...(why ? { why } : { could: Math.min(seen, prompt), cached: rec.actual.cacheRead }), s: Math.round(rec.actual.latency_s * 10) / 10 });
+			const list = estimateCall(id, true, rec.actual.cacheRead, prompt - rec.actual.cacheRead, rec.actual.output, prices).usd;
+			const share = list > 0 && rec.actual.usd > 0 ? { share: Math.round((rec.actual.usd / list) * 1000) / 1000 } : {};
+			memory.add({ at: now, model: id, ...(why ? { why } : { could: Math.min(seen, prompt), cached: rec.actual.cacheRead, ...share }), s: Math.round(rec.actual.latency_s * 10) / 10 });
 			if (why === "slow") s.slowCallsInARow = 0;
 		}
 

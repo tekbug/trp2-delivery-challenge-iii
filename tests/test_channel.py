@@ -50,6 +50,16 @@ async def test_slow_work_is_deferred_in_time_then_finished(tmp_path):
             assert product.seen == ["r-1"]
 
 
+async def test_a_call_does_not_wait_for_a_version_that_does_not_exist(tmp_path):
+    async def still_building(run):
+        await asyncio.sleep(60)
+
+    async with open_door(tmp_path, still_building, answer_within_s=30, answer_without_version_s=0.2) as door, call_in(door) as sim:
+        pid = (await sim.call("submit_order", **order()))["product_id"]
+        async with asyncio.timeout(5):
+            assert (await sim.call("deliver", **ticket(pid)))["status"] == "deferred"
+
+
 async def test_a_failing_product_is_tried_again(tmp_path):
     product = Product(fail_first=3)
     async with serving(product.app) as url, open_door(tmp_path, releasing(url)) as door, call_in(door) as sim:

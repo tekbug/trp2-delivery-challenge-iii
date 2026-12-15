@@ -65,7 +65,7 @@ class ModelFactReader:
             raise ReaderError("no models configured for ModelFactReader")
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": frame_untrusted(instructions, untrusted_text)},
+            {"role": "user", "content": frame_untrusted(f"{instructions.strip()}\n\nThe JSON schema of your answer:\n{json.dumps(schema)}", untrusted_text)},
         ]
         errors: list[str] = []
         async with httpx2.AsyncClient(timeout=self.timeout_s) as http:
