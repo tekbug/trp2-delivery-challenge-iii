@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,16 @@ class CutOff(OutOfMoney):
 class Purse:
     limit_usd: float
     calls: list[dict[str, Any]] = field(default_factory=list)
+    tell: Callable[[float], None] = lambda usd: None
+
+    def reports_to(self, tell: Callable[[float], None]) -> None:
+        self.tell = tell
+        tell(self.spent_usd)
+
+    def begin(self, call: dict[str, Any]) -> None:
+        """Its price is the highest it can have, until the answer says what it was."""
+        self.calls.append(call)
+        self.tell(self.spent_usd)
 
     @property
     def spent_usd(self) -> float:
@@ -108,7 +119,7 @@ class MeteredModel:
             raise OutOfMoney(f"${left_usd:.4f} is too little for {purpose}")
         call: dict[str, Any] = {"purpose": purpose, "model": self.offer.model, "status": "no answer", "most_tokens": body["max_tokens"],
                                 "usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6)}
-        self.purse.calls.append(call)
+        self.purse.begin(call)
         started = time.monotonic()
         try:
             answer = await http.post(f"{self.upstream.url}/chat/completions", json=body,
@@ -225,7 +236,7 @@ class MeteredAnthropic:
             "purpose": purpose, "model": self.model, "status": "no answer", "most_tokens": body["max_tokens"],
             "usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6),
         }
-        self.purse.calls.append(call)
+        self.purse.begin(call)
         started = time.monotonic()
         try:
             answer = await http.post(

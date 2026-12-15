@@ -20,7 +20,7 @@ create table if not exists orders (
 create table if not exists stages (
   id integer primary key, run_id text not null, order_id text not null, product_id text not null, stage text not null,
   harness text not null, model text not null, most_usd real not null, started_at real not null, finished_at real,
-  outcome text, cost_usd real, tokens_in integer, tokens_out integer, commit_sha text, note text);
+  outcome text, cost_usd real, tokens_in integer, tokens_out integer, commit_sha text, note text, spent_usd real);
 create table if not exists questions (
   run_id text not null, order_id text not null, number integer not null, persona_id text not null, question text not null,
   why text not null, answer text not null, refused integer not null, subject text not null, asked_at real not null,
@@ -85,6 +85,7 @@ class StageWork:
     tokens_out: int = 0
     commit_sha: str = ""
     note: str = ""
+    stage_id: int = 0
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,8 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("pragma journal_mode = wal")
         self.db.executescript(SCHEMA)
+        if "spent_usd" not in [c["name"] for c in self.db.execute("pragma table_info(stages)")]:
+            self.db.execute("alter table stages add column spent_usd real")
         for row in self.db.execute("select * from orders"):
             self.trace.hide(*secrets_of(self._order(row)))
 
@@ -182,11 +185,19 @@ class Store:
                 if cap is not None]
         return max(0.0, min(left, default=float("inf")))
 
-    def finish_stage(self, order: Order, stage_id: int, work: StageWork) -> None:
-        self.db.execute("update stages set finished_at = ?, outcome = ?, cost_usd = ?, tokens_in = ?, tokens_out = ?, commit_sha = ?,"
+    def note_spent(self, stage_id: int, usd: float) -> None:
+        self.db.execute("update stages set spent_usd = ? where id = ?", (round(usd, 6), stage_id))
+
+    def finish_stage(self, order: Order, work: StageWork) -> None:
+        self.db.execute("update stages set finished_at = ?, outcome = ?, cost_usd = coalesce(?, spent_usd), tokens_in = ?, tokens_out = ?, commit_sha = ?,"
                         " note = ? where id = ?", (time.time(), work.outcome, work.cost_usd, work.tokens_in, work.tokens_out,
-                                                   work.commit_sha, work.note, stage_id))
-        self.trace.write(order.product_id, "stage.finished", stage_id=stage_id, **vars(work))
+                                                   work.commit_sha, work.note, work.stage_id))
+        self.trace.write(order.product_id, "stage.finished", **vars(work))
+
+    def close_interrupted(self) -> None:
+        """A stage that the last process never ended has cost what it had noted, with the call it was in at its highest price."""
+        self.db.execute("update stages set finished_at = ?, outcome = 'failed', cost_usd = coalesce(spent_usd, most_usd), note = 'stopped by a restart' where finished_at is null",
+                        (time.time(),))
 
     def stages(self, run_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self.db.execute("select * from stages where run_id = ? order by id", (run_id,))]

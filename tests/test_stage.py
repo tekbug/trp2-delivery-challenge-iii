@@ -196,7 +196,7 @@ const t = async (u) => { try { await fetch(u, { signal: AbortSignal.timeout(3000
 async def test_a_box_ends_by_itself_when_nobody_stops_it(tmp_path, monkeypatch):
     monkeypatch.setattr(stages, "LEEWAY_S", 2)
 
-    async def nobody_watching(self, builder, seconds, is_off):
+    async def nobody_watching(self, builder, seconds, is_off, *_):
         started = time.monotonic()
         try:
             async with asyncio.timeout(30):

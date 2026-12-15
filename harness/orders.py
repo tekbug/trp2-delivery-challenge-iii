@@ -23,15 +23,17 @@ class OrderRun:
 
     @contextmanager
     def stage(self, stage: str, *, harness: str, model: str, most_usd: float) -> Iterator[StageWork]:
-        row = self._store.begin_stage(self.order, stage, harness, model, most_usd, self._caps)
-        work = StageWork()
+        work = StageWork(stage_id=self._store.begin_stage(self.order, stage, harness, model, most_usd, self._caps))
         try:
             yield work
         except BaseException as e:
             work.outcome, work.note = "failed", work.note or type(e).__name__
             raise
         finally:
-            self._store.finish_stage(self.order, row, work)
+            self._store.finish_stage(self.order, work)
+
+    def spent(self, work: StageWork, usd: float) -> None:
+        self._store.note_spent(work.stage_id, usd)
 
     def left_usd(self) -> float:
         return self._store.left_usd(self.order, self._caps)
@@ -81,6 +83,7 @@ class OrderRunner:
         task.add_done_callback(self._tasks.discard)
 
     def resume(self) -> None:
+        self.store.close_interrupted()
         for order in self.store.unfinished_orders():
             self.start(order)
 

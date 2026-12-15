@@ -283,7 +283,7 @@ async def test_the_half_price_offer_may_write_twice_as_much(tmp_path):
     most = {}
     for name, writer in (("half", NEON_NOT_URGENT), ("full", NEON)):
         it = case(tmp_path / name, ROUND)
-        it.options = {"writers": (writer,), "most_usd": 0.12}
+        it.options = {"writers": (writer,), "most_usd": 0.155}
         await it.discover()
         most[name] = next(b["max_tokens"] for b in it.mind.bodies if b["response_format"]["json_schema"]["name"] == "Draft")
     assert most["half"] > 1.9 * most["full"]

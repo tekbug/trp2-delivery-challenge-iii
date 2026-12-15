@@ -7,6 +7,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from .memory import NAME as MEMORY_FILE
@@ -111,7 +112,7 @@ class StageRunner:
                 lent_at_s = time.time()
                 self.memory.lend(out)
                 box = f"vdh-{uuid.uuid4().hex[:10]}"
-                ended = await self._box(box, stage, product, out, log)
+                ended = await self._box(box, stage, product, out, log, partial(run.spent, work))
                 learned = self.memory.take_back(out / MEMORY_FILE, lent_at_s)
                 evidence = _evidence(out, log, product)
                 work.outcome, work.note = judge(ended, evidence, stage.most_usd)
@@ -134,7 +135,7 @@ class StageRunner:
                 self._save(run, stage, out, evidence, diff, summary)
         return work
 
-    async def _box(self, name: str, stage: AgentStage, product: Path, out: Path, log: Path) -> str:
+    async def _box(self, name: str, stage: AgentStage, product: Path, out: Path, log: Path, spent: Callable[[float], None]) -> str:
         gateway, builder = f"{name}-gateway", f"{name}-builder"
         try:
             await _docker("network", "create", "--internal", name)
@@ -148,7 +149,7 @@ class StageRunner:
                           "-e", f"ROUTER_CEILING_USD={stage.most_usd}", "-e", f"PI_PROVIDER={stage.provider}", "-e", f"PI_MODEL={stage.model}",
                           "-e", f"PI_THINKING={stage.thinking}", "-e", f"STAGE_SECONDS={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro",
                           "-v", f"{product}:/work", "-v", f"{out}:/out", "--entrypoint", "sh", self.image, "/box/build.sh")
-            return await self._watch(builder, stage.seconds, stage.is_off)
+            return await self._watch(builder, stage.seconds, stage.is_off, log / "gateway.jsonl", spent)
         finally:
             await _docker("rm", "-f", builder, gateway, check=False)
             await _docker("network", "rm", name, check=False)
@@ -160,12 +161,14 @@ class StageRunner:
             await asyncio.sleep(0.1)
         raise RuntimeError("the model gateway did not start")
 
-    async def _watch(self, builder: str, seconds: int, is_off: Callable[[], bool]) -> str:
+    async def _watch(self, builder: str, seconds: int, is_off: Callable[[], bool], calls: Path, spent: Callable[[float], None]) -> str:
         waiting = asyncio.ensure_future(_docker("wait", builder))
         give_up_at = time.monotonic() + seconds
         try:
             while True:
                 done, _ = await asyncio.wait({waiting}, timeout=self.poll_s)
+                if usd := [c.get("usd") or 0 for c in _lines(calls)]:
+                    spent(sum(usd) + max(usd))
                 if done:
                     return "finished"
                 if self.stop_file.exists():

@@ -3,6 +3,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 
@@ -138,8 +139,8 @@ class Stopped(Exception):
 
 class Discovery:
     def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON),
-                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.18, mold_usd: float = 0.09,
-                 review_usd: float = 0.02, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
+                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.21, mold_usd: float = 0.145,
+                 review_usd: float = 0.055, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices
         self.keep = keep
@@ -161,6 +162,7 @@ class Discovery:
             return mold
         purse = Purse(self.most_usd)
         with run.stage("discovery", harness="direct", model=self.writers[-1].model, most_usd=self.most_usd) as work:
+            purse.reports_to(partial(run.spent, work))
             asked = (interview or Interview)(self, run, purse)
             mold, talk = None, asked.talk
             try:

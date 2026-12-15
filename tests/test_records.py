@@ -52,6 +52,19 @@ async def test_a_stage_that_hides_its_cost_counts_at_its_most(tmp_path):
     assert "$0.10 of this order's $1.00 is left" in note
 
 
+async def test_after_a_restart_a_stage_costs_what_it_had_spent(tmp_path):
+    async def stopped_halfway(run):
+        door.store.note_spent(door.store.begin_stage(run.order, "implement", "pi", "small", 0.9, Caps()), 0.12)
+        assert run.left_usd() == pytest.approx(0.1), "while it runs, all of its share is set aside"
+        await asyncio.Event().wait()
+
+    async with open_door(tmp_path, stopped_halfway) as door, call_in(door) as sim:
+        await sim.call("submit_order", **order())
+    async with open_door(tmp_path, stages_then(("again", 0.88, 0.8))) as door, call_in(door) as sim:
+        assert (await until_state(sim, "failed"))["note"] == "RuntimeError: all stages ran", "the order may go on with what is left"
+        assert [(s["cost_usd"], s["outcome"]) for s in door.store.stages("run-1")] == [(0.12, "failed"), (0.8, "passed")]
+
+
 async def test_stages_at_the_same_time_cannot_pass_the_cap_together(tmp_path):
     refused = []
 
