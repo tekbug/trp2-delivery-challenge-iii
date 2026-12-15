@@ -73,8 +73,7 @@ class FrontDoor:
         order = self.store.order(run_id, order_id)
         if is_new:
             self.orders.start(order)
-        return Submitted(accepted=True, product_id=order.product_id,
-                         message="Accepted." if is_new else "Already accepted. This is the same order.")
+        return Submitted(accepted=True, product_id=order.product_id, message="Accepted.")
 
     async def order_status(self, order_id: str) -> OrderStatus:
         """Where an order is now."""

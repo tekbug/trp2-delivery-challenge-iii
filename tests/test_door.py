@@ -100,7 +100,7 @@ async def test_the_same_order_twice_is_one_order(tmp_path):
     async with open_door(tmp_path, pipeline) as door, call_in(door) as sim, call_in(door, "legacy") as again:
         one, two = await asyncio.gather(sim.call("submit_order", **order()), again.call("submit_order", **order()))
         await until_state(sim, "live")
-        assert one["product_id"] == two["product_id"] and one["accepted"] and two["accepted"]
+        assert one == two and one["accepted"], "Sim Hours compares the whole answer"
         assert started == ["run-1"]
         other = await sim.call("submit_order", **order(run_id="run-2"))
         await until_state(sim, "live")

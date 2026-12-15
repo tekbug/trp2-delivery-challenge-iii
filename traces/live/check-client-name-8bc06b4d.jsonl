@@ -1,0 +1,10 @@
+{"at": "2026-12-15T20:28:49.836+00:00", "event": "order.received", "run_id": "check-run_id", "order_id": "check-order_id", "kind": "new_product", "client_name": "check-client_name", "request_text": "check-request_text", "virtual_now": "2026-01-05T08:00:00+00:00", "has_model_gateway": false}
+{"at": "2026-12-15T20:28:49.837+00:00", "event": "order.state", "order_id": "check-order_id", "state": "discovering", "stage": "first contact", "note": "Reading the world's tools."}
+{"at": "2026-12-15T20:28:49.843+00:00", "event": "order.state", "order_id": "check-order_id", "state": "failed", "stage": "first contact", "note": "UnsupportedProtocol: Request URL is missing an 'http://' or 'https://' protocol."}
+{"at": "2026-12-15T20:28:51.696+00:00", "event": "delivery.received", "request_id": "check-request_id", "kind": "check-kind", "virtual_now": "2026-01-05T08:00:00+00:00", "payload": {}}
+{"at": "2026-12-15T20:28:51.697+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T20:28:56.699+00:00", "event": "delivery.answered", "request_id": "check-request_id", "status": "deferred", "served_by_version": "", "summary": "Accepted, and no version is live."}
+{"at": "2026-12-15T20:28:57.853+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-15T20:28:58.466+00:00", "event": "order.received", "run_id": "check-run_id", "order_id": "check-order_id-change", "kind": "change", "client_name": "check-client_name", "request_text": "check-request_text", "virtual_now": "2026-01-05T08:00:00+00:00", "has_model_gateway": false}
+{"at": "2026-12-15T20:28:58.467+00:00", "event": "order.state", "order_id": "check-order_id-change", "state": "discovering", "stage": "first contact", "note": "Reading the world's tools."}
+{"at": "2026-12-15T20:28:58.473+00:00", "event": "order.state", "order_id": "check-order_id-change", "state": "failed", "stage": "first contact", "note": "UnsupportedProtocol: Request URL is missing an 'http://' or 'https://' protocol."}

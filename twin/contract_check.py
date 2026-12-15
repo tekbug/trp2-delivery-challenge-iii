@@ -36,7 +36,7 @@ async def contract_check(sim: RelayServer, door_url: str, secret: str, say=lambd
                                    client_name=SCENARIO.client_name, request_text=SCENARIO.request_text,
                                    virtual_now=SCENARIO.starts_at.isoformat(),
                                    world={"mcp_url": "http://127.0.0.1:9/mcp", "factory_token": "x", "app_token": "x", "expires_at": ""})
-            check("the same order twice is one order", again["product_id"] == run.product_id)
+            check("the same order twice gets the same answer", again == {"accepted": True, "product_id": run.product_id, "message": "Accepted."})
             status = await door.call("order_status", order_id=f"{SCENARIO.name}-build")
             check("order_status still says live, with its release", status["state"] == "live" and isinstance(status.get("release"), str))
             if first := next((e for e in run.log if e["answer"]), None):
