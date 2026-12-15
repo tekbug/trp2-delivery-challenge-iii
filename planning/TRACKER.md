@@ -23,9 +23,9 @@ five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRou
 | --- | --- | --- |
 | **Friday's run** | The whole path, shown on Halden Trail | The six points above, and money |
 | **Sandbox run** | `$PORT`, the model addresses, the budget and the work folder are read | A container image of the harness for linux/amd64. Building without Docker inside it. Pushing product repositories to `SIMHOURS_GIT_REMOTE`, which no code reads yet. Signed webhooks over https |
-| **Code: documents** | `README.md`, `conversations/` | `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer. The first four can be written by a script from `harness.db` |
-| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet |
-| **Code: proof of the checks** | Hidden checks and a gate with records | A record of which planted bugs the client's checks caught. A check for every rule: version 1 had five without one |
+| **Code: documents** | `README.md` (it does not list the coding harness and the models yet), `conversations/` | `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer. The first four can be written by a script from `harness.db` |
+| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet. A release records `file:///…` on this Mac as its address. **Version 2 of Halden Trail went live from `ed0c43b`, made by hand, and the ledger names `8df37b9`:** that can only be told in `CLAIMS.md`, so Friday's repository must have no such commit |
+| **Code: proof of the checks** | Hidden checks and a gate with records | A record of which planted bugs the client's checks caught. A check for every rule: version 1 had five without one, and the gate released it. It only writes the gap down |
 | **Code: routing** | Costs for each stage | Each routing change with its reason and its measured effect |
 
 ## The first full path (plan step 3)
@@ -61,6 +61,7 @@ front door. The record must say that no app was built.
 | **Ask the tutor how a harness run is handed in for the interim.** A tutor said on 16 Dec: runs from My agents / Endpoints are tracked apart from assignment attempts, do not sync to Tenx, and do not use up the 3 attempts; Tenx counts human runs only. So the 93 run does not reach Tenx by itself. The interim page says the opposite: the harness plays, and the run marked in Sim Hours is the submission. **Seen in Sim Hours on 16 Dec:** the Play page has a "Submit as final" button, hidden for us. The run is stored with this assignment's id, and the assignment still says 0 attempts and `can_submit_final: false`. "Start" on that page opens a new run at once and does not call our harness. Open until the tutor answers that | The interim, Wed 16 Dec 23:00 EAT |
 | **Money.** OpenRouter has $0.71. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
+| Let the graders into this repository: it is private | The code submission |
 | Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
 
 ## Decided by Claude, not yet confirmed by the user
