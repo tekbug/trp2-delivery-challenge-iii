@@ -58,7 +58,7 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Ask the staff whether the 93 run counts for the interim.** The start gave a 504, and Sim Hours disagrees with itself. Endpoints: "assignment", 2 of 3 runs left. Home: 0 attempts, 3 left. My runs: filed under practice, and "Assigned runs" is empty. The user wants to submit this run | The interim, Wed 16 Dec 23:00 EAT |
+| **Ask the tutor how a harness run is handed in for the interim.** A tutor said on 16 Dec: runs from My agents / Endpoints are tracked apart from assignment attempts, do not sync to Tenx, and do not use up the 3 attempts; Tenx counts human runs only. So the 93 run does not reach Tenx by itself. The interim page says the opposite: the harness plays, and the run marked in Sim Hours is the submission. Open until the tutor answers that | The interim, Wed 16 Dec 23:00 EAT |
 | **Money.** OpenRouter has $0.71. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
