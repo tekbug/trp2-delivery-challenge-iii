@@ -58,7 +58,7 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Read the report of the 93 run and decide:** submit it, or use another of the 2 attempts left. Nothing is marked yet. If nothing is marked, the last closed run counts | The interim, Wed 16 Dec 23:00 EAT |
+| **Ask the staff whether the 93 run counts for the interim.** The start gave a 504, and Sim Hours disagrees with itself. Endpoints: "assignment", 2 of 3 runs left. Home: 0 attempts, 3 left. My runs: filed under practice, and "Assigned runs" is empty. The user wants to submit this run | The interim, Wed 16 Dec 23:00 EAT |
 | **Money.** OpenRouter has $0.71. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
