@@ -10,6 +10,25 @@ from .runtime import PermanentWorldError, TransientWorldError, is_transient_erro
 TRANSIENT_HTTP = frozenset({408, 429, 502, 503, 504})
 
 
+def opened(answer: Any) -> tuple[Any, str]:
+    """Sim Hours puts a service's answer inside two envelopes, and a refusal comes back as a successful call. Gives the answer, or the refusal."""
+    if isinstance(answer, dict) and {"ok", "data", "error"} <= answer.keys():
+        if answer["ok"] is not True:
+            return None, _words(answer["error"])
+        answer = answer["data"]
+    if isinstance(answer, dict) and {"status", "response", "tool"} <= answer.keys():
+        if answer["status"] != "ok":
+            return None, _words(answer["response"])
+        answer = answer["response"]
+    return answer, ""
+
+
+def _words(refusal: Any) -> str:
+    if isinstance(refusal, dict):
+        return ", ".join(str(v) if k in ("error", "code", "message") else f"{k}: {v}" for k, v in refusal.items()) or "refused"
+    return str(refusal or "refused")
+
+
 def _classify(message: str, status: int | None) -> Exception:
     if status in TRANSIENT_HTTP or (status is None and is_transient_error(message)):
         return TransientWorldError(message)
@@ -69,6 +88,7 @@ class McpWorld:
                 suffix = f" (HTTP {status})" if status else ""
                 raise _classify(f"{tool}: {exc}{suffix}", status) from exc
             text = "\n".join(c.text for c in result.content if c.type == "text")
-            if result.is_error:
-                raise _classify(f"{tool}: {text}", None)
-            return result.structured_content if result.structured_content is not None else text
+            answer, refusal = opened(result.structured_content if result.structured_content is not None else text)
+            if result.is_error or refusal:
+                raise _classify(f"{tool}: {refusal or text}", None)
+            return answer

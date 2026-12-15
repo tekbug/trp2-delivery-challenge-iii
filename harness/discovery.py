@@ -331,7 +331,9 @@ class Interview:
 
     async def _review(self, world: WorldClient, draft: Draft, statements: list[Statement]) -> tuple[list[Statement], list[CaseEnd], str]:
         said, last = self.talk.said(), len(self.talk.answered)
-        unsettled = [c.case for c in draft.cases if not c.said_in and not await self._settle(world, c)]
+        unsettled = [c for c in draft.cases if not c.said_in]
+        for c in unsettled:
+            await self._settle(world, c)
         for s in statements:
             if s.is_default and s.confirm_question and s.confirm_with:
                 await self._ask(world, s.confirm_with, s.confirm_question, f"our default {s.id}: {s.text}"[:200])
@@ -345,10 +347,12 @@ class Interview:
                          "people saying that they do not know:\n"
                          + "\n".join(f"{w.ref} {w.words}" for w in left))
         if unsettled:
-            found.append("Nobody could say what happens first in these cases. Where a rule allows the request and only the outcome or the order of the steps is "
+            found.append("Nobody had said what happens first in these cases. Look through everything that was said: whoever was asked about a case and answered with a "
+                         "rule told you that this rule covers the case, so follow it, with its first step and what comes after. An answer about something else settles "
+                         "nothing. For the cases that are still open: where a rule allows the request and only the outcome or the order of the steps is "
                          "open, the customer's wish settles it: do what they ask for, with everything that the rules say about money in this case, and ask them when "
                          "they have not said. Do not hand such a case to a person. Keep the hand-over only where no rule allows the request. Correct the "
-                         "statement too:\n" + "\n".join(f"- {c}" for c in unsettled))
+                         "statement too:\n" + "\n".join(f"- {c.case}" for c in unsettled))
         if answers := self.talk.script(after=last):
             found.append(f"We asked about your defaults and about the cases that nobody had settled. Where the answer settles one, replace it with what was said, "
                          f"in the statements and in the cases:\n\n{answers}")
@@ -368,14 +372,13 @@ class Interview:
         cases = {c.case: c for c in [*draft.cases, *corrections.cases]}
         return list(by_id.values()), list(cases.values()), ""
 
-    async def _settle(self, world: WorldClient, case: CaseEnd) -> bool:
+    async def _settle(self, world: WorldClient, case: CaseEnd) -> None:
         told_most = Counter(a.persona_id for a in self.talk.answered if not a.is_page and not a.refused and not DOES_NOT_KNOW.search(a.answer))
         people = sorted(self.talk.people, key=lambda p: (p != case.ask, -told_most[p]))
         question = f"What do you do first in this case: {case.case}? And what if that is not possible?"[:QUESTION_CHARACTERS]
         for persona_id in people[:PEOPLE_ASKED_ABOUT_A_CASE]:
             if await self._ask(world, persona_id, question, f"nobody said it: {case.first}"[:200]) and not DOES_NOT_KNOW.search(self.talk.answered[-1].answer):
-                return True
-        return False
+                return
 
     async def _write[Shape: BaseModel](self, role: str, turn: str, shape: type[Shape], purpose: str, *, least_tokens: int,
                                        most_tokens: int = 16_000, keep_usd: float = 0.0, upto: int | None = None,
@@ -408,7 +411,8 @@ def people_in(view: Any) -> dict[str, str]:
 
 def words_of(reply: Any) -> str:
     if isinstance(reply, dict):
-        return str(reply["answer"]) if "answer" in reply else json.dumps(reply, ensure_ascii=False)
+        words = reply.get("reply", reply.get("answer"))
+        return json.dumps(reply, ensure_ascii=False) if words is None else str(words)
     return str(reply)
 
 

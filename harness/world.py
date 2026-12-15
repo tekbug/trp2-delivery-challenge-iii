@@ -5,6 +5,8 @@ import httpx2
 from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 
+from .base.world import opened
+
 
 class WorldError(Exception):
     pass
@@ -27,9 +29,10 @@ class WorldClient:
         except MCPError as e:
             raise WorldError(f"{tool}: {e}{http_status(self._refusals)}") from e
         text = "\n".join(c.text for c in result.content if c.type == "text")
-        if result.is_error:
-            raise WorldError(f"{tool}: {text}")
-        return result.structured_content if result.structured_content is not None else text
+        answer, refusal = opened(result.structured_content if result.structured_content is not None else text)
+        if result.is_error or refusal:
+            raise WorldError(f"{tool}: {refusal or text}")
+        return answer
 
 
 def http_status(refusals: list[int]) -> str:

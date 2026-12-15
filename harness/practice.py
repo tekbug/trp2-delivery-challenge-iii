@@ -19,6 +19,7 @@ PAGE_CHARACTERS = 200
 SHOWN_CHARACTERS = 1500
 SAMPLES_OF_EACH = 3
 NEIGHBOURS = 12
+FIRST_RECORDS = ("PT-1", "PO-1")
 UNAVAILABLE = re.compile(r"\b50[234]\b|unavailable|timed? ?out", re.IGNORECASE)
 MENTIONS_A_NAME = re.compile(r"\b(practice|sample|example)\b|#\w|\b(?=\w*[A-Za-z])(?=\w*\d)[\w-]{2,}\b|\b[A-Z]{2,}-\d+", re.IGNORECASE)
 
@@ -82,6 +83,8 @@ class Practice:
                     await world.call("practice_reset")
                     try:
                         samples += await read_what_needs_no_id(world, services)
+                        samples += await read_the_first_records(world, services)
+                        samples += await read_the_neighbours(world, services, samples)
                         await self._try_the_rest(world, run, mold, services, samples, purse)
                         samples += await read_the_neighbours(world, services, samples)
                     finally:
@@ -134,6 +137,12 @@ async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any
         for value in list(dict.fromkeys(_named(lists, (name, "id", "slug", "name"))))[:12]:
             samples.append(await _call(world, service, {name: value}))
     return samples
+
+
+async def read_the_first_records(world: WorldClient, services: list[dict[str, Any]]) -> list[Sample]:
+    """Sim Hours numbers the records of a practice copy this way, and neither the client nor the list of tools says so."""
+    asked = [(s, _needed(s)[0], value) for s in services if KEY not in _inputs(s) and len(_needed(s)) == 1 for value in FIRST_RECORDS]
+    return [sample for s, name, value in asked if name.endswith("_id") and not (sample := await _call(world, s, {name: value})).error]
 
 
 async def read_the_neighbours(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
