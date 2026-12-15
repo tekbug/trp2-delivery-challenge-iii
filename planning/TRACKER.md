@@ -4,7 +4,7 @@
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** a first app went live on our mock for $0.78 and got 28 of 33 tickets right, with 2 wrong payments. **The change did not go live, so neither 3.6
-nor step 4 has passed.** Both reasons are fixed and tested without real models. OpenRouter has **$2.35** left. The Halden Trail run is due
+nor step 4 has passed.** Both reasons are fixed and tested without real models. OpenRouter has **$1.78** left. The Halden Trail run is due
 **Wednesday 16 December, 23:00 EAT**.
 
 ## What the real run still needs
@@ -16,7 +16,7 @@ nor step 4 has passed.** Both reasons are fixed and tested without real models. 
 | 3 | One failed check always stops a release | | **Done** |
 | 4 | Contract check with the real Sim Hours: Check health, Check contract, `factory-contract-check`. Uses no attempt. Shows the real names that our mock guesses. `.venv/bin/python -m harness contract-check` | $0 | Open. The user clicks, we listen |
 | 5 | The rule change goes live with real models: `.venv/bin/python -m twin halden-trail --harness build --minutes 20 --from var/mock/20261215-203922-halden-trail` | about $0.55 | Open. **Ask the user first** |
-| 6 | Halden Trail: `.venv/bin/python -m harness build`. Also the first test of the corrections for the five wrong tickets | about $1.50 | Open. Due Wed 16 Dec, 23:00 EAT. 3 attempts, none used |
+| 6 | Halden Trail: `.venv/bin/python -m harness build`. Also the first real test of the fixes for shipping, kit parts and exchanges: the last app got 29 of 33 right, 3 of the five tickets (E014) | about $1.50 | Open. Due Wed 16 Dec, 23:00 EAT. 3 attempts, none used |
 
 **Until the real run: only the tests of the files we touch, no new planted bugs, no side work.** The user asked for this on 15 December.
 
@@ -132,4 +132,4 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 | `python -m twin contract-check` | Passes over our mock of the relay |
 | 3.6 and step 4 on the mock | **Not passed.** 28 of 46 tickets right, 2 unsafe payments, change not live (E014) |
 
-**Money:** $6.65 of $9 is spent on OpenRouter, $2.35 is left. Anthropic: about $1.60 spent this week (E012 $0.63, E013 $0.47, E014 $0.52).
+**Money:** $7.22 of $9 is spent on OpenRouter, $1.78 is left. Anthropic: about $1.60 spent this week (E012 $0.63, E013 $0.47, E014 $0.52).

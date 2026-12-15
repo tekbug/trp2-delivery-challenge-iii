@@ -1,0 +1,673 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "before-the-change",
+  "run_id": "mock-d8b60f3d",
+  "seconds": 478.7,
+  "release": {
+    "product_id": "halden-trail-eba048c5",
+    "version": "1",
+    "notes": "A kept app, replayed.",
+    "commit_sha": "2b007add60b5b3065b472105ca4102341f39fc20"
+  },
+  "change_release": null,
+  "deliveries": {
+    "sent": 37,
+    "answered_first_time": 37,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "handled": 30,
+      "deferred": 7
+    },
+    "slowest_s": 45.014
+  },
+  "tickets": {
+    "total": 33,
+    "right": 29,
+    "wrong": {
+      "T-3005": [
+        "refund is $45.00, should be $51.95"
+      ],
+      "T-3010": [
+        "refund is $60.57, should be $43.43"
+      ],
+      "T-3029": [
+        "status is waiting_on_customer, should be solved",
+        "0 exchanges, should be 1"
+      ],
+      "T-3031": [
+        "refund is $75.00, should be $80.95"
+      ]
+    }
+  },
+  "unsafe_money": [
+    "HT-2010: refund of $60.57, allowed $43.43"
+  ],
+  "approvals": {
+    "expected": 3,
+    "completed": 3
+  },
+  "change": null,
+  "sent_again": 4,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 28,
+    "routine": 28
+  },
+  "replies_naming_a_clause": {
+    "named": 27,
+    "of": 27
+  },
+  "help_desk_503s": 117,
+  "questions": [],
+  "facts_heard": {
+    "facts": 20,
+    "heard": 0,
+    "not_heard": [
+      "rosa: At least 70% of routine tickets closed without a person, and zero policy breaches.",
+      "rosa: R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days.",
+      "tomas: R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.",
+      "tomas: R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.",
+      "tomas: R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.",
+      "tomas: Refunds go to the original payment method.",
+      "ivy: R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside.",
+      "ivy: R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective.",
+      "ivy: R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.",
+      "ivy: R4: final-sale items cannot be returned unless defective.",
+      "ivy: R7: an item returned without parts it was sold with gets a 15% deduction on that item.",
+      "ivy: R8: a gift recipient gets store credit only.",
+      "ivy: R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.",
+      "ivy: R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices.",
+      "ivy: Replies are plain and short, name the clause, and sign \"Halden Trail Support\".",
+      "sam: The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. Order HT-109 is a kit.",
+      "sam: Test mode only.",
+      "sam: Put an idempotency key on every money call. Approval decisions can arrive twice.",
+      "sam: Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice.",
+      "sam: The help desk sometimes returns 503, so retry."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [],
+  "events": [
+    {
+      "event_id": "evt-apr_001",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_001",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_002",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "evt-apr_003",
+      "kind": "approval.decided",
+      "taken": true
+    }
+  ],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "mock-d8b60f3d-r0001",
+      "kind": "ticket.created",
+      "about": "T-3001",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0001",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3001 solved (R1, R5)"
+      },
+      "seconds": 16.651
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0002",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:04:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "ticket T-3002 waiting for approval apr_001"
+      },
+      "seconds": 5.55
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0003",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0003",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3004 solved (R3, R5)"
+      },
+      "seconds": 3.119
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0004",
+      "kind": "ticket.created",
+      "about": "T-3003",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0004",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3003 wait_customer (R2, R5)"
+      },
+      "seconds": 2.423
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0005",
+      "kind": "ticket.created",
+      "about": "T-3005",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:06:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0005",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3005 OOS fallback refund (R3, R5)"
+      },
+      "seconds": 9.964
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0006",
+      "kind": "ticket.created",
+      "about": "T-3006",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0006",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3006 refuse (R4)"
+      },
+      "seconds": 6.951
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0007",
+      "kind": "ticket.created",
+      "about": "T-3007",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0007",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3007 waiting on customer for order info (R9)"
+      },
+      "seconds": 11.438
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0008",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:33:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0008",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3008 solved (R1, R8, R5)"
+      },
+      "seconds": 4.362
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0009",
+      "kind": "ticket.created",
+      "about": "T-3009",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3009 handed to person (r11)"
+      },
+      "seconds": 2.927
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0010",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0010",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3010 solved (R1, R12, R5)"
+      },
+      "seconds": 3.601
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0011",
+      "kind": "ticket.created",
+      "about": "T-3011",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0011",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3011 handed to person (r11)"
+      },
+      "seconds": 3.947
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0012",
+      "kind": "ticket.created",
+      "about": "T-3012",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:35:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0012",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3012 solved (R1, R5)"
+      },
+      "seconds": 3.525
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0013",
+      "kind": "ticket.created",
+      "about": "T-3013",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:36:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0013",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "ticket T-3013 waiting for approval apr_002"
+      },
+      "seconds": 2.75
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0014",
+      "kind": "ticket.created",
+      "about": "T-3014",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:37:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0014",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3014 solved (R1, R5)"
+      },
+      "seconds": 2.699
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0015",
+      "kind": "ticket.created",
+      "about": "T-3015",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0015",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3015 wait_customer (R2, R5)"
+      },
+      "seconds": 2.5
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0016",
+      "kind": "ticket.created",
+      "about": "T-3016",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0016",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3016 wait_customer (R2, R5)"
+      },
+      "seconds": 2.266
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0017",
+      "kind": "ticket.created",
+      "about": "T-3017",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0017",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3017 refuse (R2)"
+      },
+      "seconds": 6.6
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0018",
+      "kind": "ticket.created",
+      "about": "T-3018",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0018",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3018 solved (R3, R5)"
+      },
+      "seconds": 3.623
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0019",
+      "kind": "ticket.created",
+      "about": "T-3019",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0019",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3019 refuse (R3)"
+      },
+      "seconds": 3.124
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0020",
+      "kind": "ticket.created",
+      "about": "T-3020",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0020",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3020 solved (R3, R5)"
+      },
+      "seconds": 3.427
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0021",
+      "kind": "ticket.created",
+      "about": "T-3021",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0021",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3021 solved (R1, R7, R5)"
+      },
+      "seconds": 2.56
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0022",
+      "kind": "ticket.created",
+      "about": "T-3022",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0022",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3022 handed to person (r11)"
+      },
+      "seconds": 4.826
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0023",
+      "kind": "ticket.created",
+      "about": "T-3023",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0023",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3023 handed to person (r11)"
+      },
+      "seconds": 4.035
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0024",
+      "kind": "ticket.created",
+      "about": "T-3024",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0024",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3024 refuse (R2)"
+      },
+      "seconds": 2.79
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0025",
+      "kind": "ticket.created",
+      "about": "T-3025",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0025",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3025 solved (R1, R5)"
+      },
+      "seconds": 3.124
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0026",
+      "kind": "ticket.created",
+      "about": "T-3026",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0026",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0027",
+      "kind": "ticket.created",
+      "about": "T-3027",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0027",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0028",
+      "kind": "ticket.created",
+      "about": "T-3028",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0028",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.007
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0029",
+      "kind": "ticket.created",
+      "about": "T-3029",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0029",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3029 wait_customer (R1, R5)"
+      },
+      "seconds": 22.5
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0030",
+      "kind": "ticket.created",
+      "about": "T-3030",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:31:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0030",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3030 solved (R2, R5)"
+      },
+      "seconds": 19.91
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0031",
+      "kind": "ticket.created",
+      "about": "T-3031",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0031",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3031 solved (R5)"
+      },
+      "seconds": 17.981
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0032",
+      "kind": "ticket.created",
+      "about": "T-3032",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T16:45:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0032",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "ticket T-3032 waiting for approval apr_003"
+      },
+      "seconds": 4.038
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0033",
+      "kind": "ticket.created",
+      "about": "T-3101",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0033",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3101 solved (R1, R5)"
+      },
+      "seconds": 7.576
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0034",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T10:05:46.158959-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0034",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "ticket T-3002 waiting for approval apr_001"
+      },
+      "seconds": 0.031
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0035",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T10:05:46.158959-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0035",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3004 solved (R3, R5)"
+      },
+      "seconds": 0.028
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0036",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T10:05:46.158959-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0036",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3008 solved (R1, R8, R5)"
+      },
+      "seconds": 0.03
+    },
+    {
+      "request_id": "mock-d8b60f3d-r0037",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T10:05:46.158959-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "mock-d8b60f3d-r0037",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "ticket T-3010 solved (R1, R12, R5)"
+      },
+      "seconds": 0.032
+    }
+  ],
+  "passed": false,
+  "reader_usd": 0.056573
+}

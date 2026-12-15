@@ -169,7 +169,9 @@ async def test_a_case_that_nobody_settled_is_asked_about_until_someone_knows(tmp
     asked = [(a.persona_id, a.question) for a in it.world.asked if "in this case" in a.question]
     assert [p for p, q in asked if "a lost tool" in q] == ["bo", "ada"], "bo does not know, so ada is asked too"
     assert sorted(p for p, q in asked if "a stolen tool" in q) == ["ada", "bo"] and len(asked) == 4
-    assert "about the cases that nobody had settled" in it.mind.prompts("Corrections")[0]
+    sent_back = it.mind.prompts("Corrections")[0]
+    assert "about the cases that nobody had settled" in sent_back
+    assert "the customer's wish settles it" in sent_back and sent_back.count("- a stolen tool") == 1 and "- a cracked tool" not in sent_back
     assert mold.as_markdown().count("nobody said what happens first") == 2
 
 

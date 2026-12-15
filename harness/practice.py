@@ -18,6 +18,7 @@ KEY = "idempotency_key"
 PAGE_CHARACTERS = 200
 SHOWN_CHARACTERS = 1500
 SAMPLES_OF_EACH = 3
+NEIGHBOURS = 12
 UNAVAILABLE = re.compile(r"\b50[234]\b|unavailable|timed? ?out", re.IGNORECASE)
 MENTIONS_A_NAME = re.compile(r"\b(practice|sample|example)\b|#\w|\b(?=\w*[A-Za-z])(?=\w*\d)[\w-]{2,}\b|\b[A-Z]{2,}-\d+", re.IGNORECASE)
 
@@ -82,6 +83,7 @@ class Practice:
                     try:
                         samples += await read_what_needs_no_id(world, services)
                         await self._try_the_rest(world, run, mold, services, samples, purse)
+                        samples += await read_the_neighbours(world, services, samples)
                     finally:
                         await world.call("practice_reset")
             except (TimeoutError, OutOfMoney, ModelFailed, WorldError) as e:
@@ -134,6 +136,25 @@ async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any
     return samples
 
 
+async def read_the_neighbours(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
+    """A field that is empty in every answer hides what it looks like when filled. Ids often count up, so the records beside the known
+    ones are read until one shows it. No model is asked."""
+    found = []
+    for service in services:
+        if KEY in _inputs(service) or len(_needed(service)) != 1:
+            continue
+        name = _needed(service)[0]
+        mine = [s for s in samples if s.tool == service["name"] and not s.error and set(s.args) == {name}]
+        for value in _neighbours([str(s.args[name]) for s in mine])[:NEIGHBOURS]:
+            if not (hidden := _always_empty(mine)):
+                break
+            sample = await _call(world, service, {name: value})
+            if not sample.error and hidden - _always_empty([*mine, sample]):
+                mine.append(sample)
+                found.append(sample)
+    return found
+
+
 def without_marks(refused: Sample) -> dict[str, Any] | None:
     """People write #sales and @ana. Many services know them as sales and ana, and refuse the mark without saying so."""
     marked = [k for k, v in refused.args.items() if isinstance(v, str) and re.match(r"[#@]\w", v) and v in refused.error]
@@ -170,9 +191,11 @@ def chosen(samples: list[Sample]) -> list[Sample]:
             if s.error and (kind := " ".join(re.findall(r"[A-Za-z_]{3,}", s.error))[:60]) not in refusals:
                 refusals.add(kind)
                 picked.append(s)
-            elif not s.error and len(shapes) < SAMPLES_OF_EACH and (shape := _filled(s.output)) not in shapes:
-                shapes.append(shape)
-                picked.append(s)
+            elif not s.error and (shape := _filled(s.output)) not in shapes:
+                shown = [p for p in picked if p.tool == tool and not p.error]
+                if len(shapes) < SAMPLES_OF_EACH or _always_empty(shown) - _always_empty([*shown, s]):
+                    shapes.append(shape)
+                    picked.append(s)
     return picked
 
 
@@ -249,3 +272,23 @@ def _fields(value: Any, path: str = "") -> list[tuple[str, Any]]:
 
 def _filled(output: Any) -> frozenset[tuple[str, bool]]:
     return frozenset((path, bool(value)) for path, value in _fields(output))
+
+
+def _always_empty(samples: list[Sample]) -> set[str]:
+    fields = [found for s in samples for found in _fields(s.output)]
+    return {path for path, value in fields if value in (None, [], {})} - {path for path, value in fields if value not in (None, [], {})}
+
+
+def _neighbours(known: list[str]) -> list[str]:
+    """Those between the known ids come first, then the nearest outside."""
+    series: dict[tuple[str, int], list[int]] = {}
+    for value in known:
+        if m := re.fullmatch(r"(.*?)(\d{1,9})", value):
+            series.setdefault((m[1], len(m[2])), []).append(int(m[2]))
+    beside = []
+    for (start, width), numbers in series.items():
+        low, high = min(numbers), max(numbers)
+        near = [n for n in range(max(low - NEIGHBOURS, 0), high + NEIGHBOURS + 1) if n not in numbers] if high - low < 1000 else []
+        near.sort(key=lambda n: (not low < n < high, min(abs(n - k) for k in numbers)))
+        beside += [f"{start}{n:0{width}d}" for n in near]
+    return beside

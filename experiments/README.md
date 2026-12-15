@@ -414,7 +414,15 @@ All 50 deliveries were answered. The 13 tickets after the change waited and move
 | "Has my refund gone through?" | Tried to pay $0, then gave up | Say what was done | When nothing is left, move nothing and tell the customer |
 | Wrong colour, wants money back | Gave it to a person | Money back | When only the outcome is open, the customer's wish settles it |
 
-**Not shown:** that the new instructions really settle these five. The one check we paid for was cut off.
+**The five tickets again, with real models** (15 December, [report](E014-a-change-while-live/five-tickets/report.json), $0.56). The rules written again and corrected $0.15,
+one build $0.35, the 33 tickets from before the change $0.06. No examiner and no gate in this one. **29 of 33 right, 1 unsafe payment. Of the five, 3 are right now:** the
+cracked headlamp, the gift and "has my refund gone through?".
+
+| Still or newly wrong | The app | Why | Fixed by (free, not yet shown with real models) |
+| --- | --- | --- | --- |
+| Wrong colour, and a dead headlamp with none left | Money back without the shipping fee, $5.95 and $6.95 short | Every order it had seen said `"shipping": null`, so it guessed where the fee is | The practice step reads the records beside the known ones until an empty field is filled |
+| "Return the pan, the pot's great" | $60.57 back for the pot, $43.43 was right | The reader listed everything mentioned, and the app took the first | The build guide: ask for what the writer wants something done with |
+| "Swap for a size 10" | Asked for an item code | The service wants a code and nothing lists them | The build guide: send the customer's words, ask only when refused. What the real service takes is not known |
 
 **Cheaper next time.** `--from var/mock/20261215-203922-halden-trail` takes over the first app, its checks and the amended rules. A rehearsal of the change then pays only
 for the examiner, the build and the tickets.

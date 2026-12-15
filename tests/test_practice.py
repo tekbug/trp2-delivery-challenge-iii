@@ -141,6 +141,13 @@ def test_the_builder_finds_the_answers_in_its_repository(tmp_path):
     assert json.loads((tmp_path / "repo" / "samples.json").read_text()) == [{"tool": "t", "args": {"id": "A"}, "output": {"a": 1}}]
 
 
+async def test_a_field_that_is_empty_in_every_answer_is_looked_for_in_the_records_beside(tmp_path):
+    async with trying(tmp_path, [READS, tries(enough=True)]) as t:
+        orders = [s for s in chosen(await t.samples()) if s.tool == "payments_get_order"]
+        assert [s.args["order_id"] for s in orders] == ["HT-101", "HT-109", "HT-104"], "the first two have no shipping"
+        assert orders[2].output["shipping"] == {"line_id": "shipping", "paid": 695, "refunded": 0, "remaining": 695}
+
+
 def test_the_builder_gets_each_shape_and_each_refusal_once():
     def s(output=None, error=""):
         return Sample(tool="t", args={}, output=output, error=error)

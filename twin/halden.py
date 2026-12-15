@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 from .desk import HelpTicket, Line, Page, Seed, ShopOrder
@@ -295,4 +296,8 @@ TEN_EXAMPLES = Scenario(
     description="The brief's ten solved examples, E1 to E10, and nothing else.")
 
 
-SCENARIOS = {s.name: s for s in (SHIFT, TEN_EXAMPLES)}
+BEFORE_THE_CHANGE = replace(
+    SHIFT, name="before-the-change", cases=(early := tuple(c for c in CASES if c.at < CHANGE_AT)), change=None,
+    sent_again=tuple(i for i in SHIFT.sent_again if i in {c.ticket.ticket_id for c in early}), description="The shift up to the change order.")
+
+SCENARIOS = {s.name: s for s in (SHIFT, TEN_EXAMPLES, BEFORE_THE_CHANGE)}

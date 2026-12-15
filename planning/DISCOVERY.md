@@ -6,6 +6,9 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**★ D37. An empty field in every sample is a trap.** The builder saw three orders, all with `"shipping": null`, and guessed where the fee is. Its own 16 tests passed,
+because they used the same guess, and two customers got too little. The practice step now reads the records beside the known ones until an empty field is filled.
+
 **★ D36. 10 of 10 at the gate, and 5 of 33 tickets wrong.** The second time this happened (see D30), so it is a pattern. The examiner reads the same rules
 as the builder. Where the rules say nothing, neither of them sees a question. This time: who gets the credit when one person paid and another
 writes, and what to do when someone asks to swap and the rule speaks of money back. *So:* we now name the questions that every client leaves
