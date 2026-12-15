@@ -63,6 +63,11 @@ every row at 3.
 | F3 | **A stage passes its own maximum while running.** Solved for agent stages (gateway + router), discovery (`MeteredModel`), and judge (`MeteredAnthropic`). One call already under way can still pass the share by its own cost | Money past the $1 cap, up to one in-flight call | Handled (monitor in 3.6) |
 | F20 | **A fix round finds no money.** A first app costs about $0.78, so one fix round fits, and no more | The order fails, because nothing goes live with a failed check (the user's decision) | Open |
 | F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |
+| F24 | **An approval comes before the app has saved its request, and is dropped** (TK-124 and TK-139, E015) | Approved refunds are never paid | Before Friday |
+| F25 | **The practice step tries no action,** so builder and examiner never see what a refund or an exchange answers. Done by hand in E015 | Guessed fields, wrong refusals | Before Friday |
+| F26 | **"Keeping the rest of the kit" is read as missing parts,** and the customer gets 15% too little (TK-109, E015) | Wrong refunds | Before Friday |
+| F27 | **The cap hides a fee that was never taken off** when part of the price was given back before (TK-119, E015) | $8 too much for each such refund | Before Friday |
+| F28 | **A restart counts an unfinished stage at its full share.** Restarts used up a whole order on paper | The order stops with money left | Before Friday |
 | F23 | **The gate passes an app that is wrong where no rule speaks.** 10 of 10 checks, and 5 of 33 tickets wrong, two of them with money (E014). The instructions are corrected, and not yet shown with real models | Wrong payments | 4, next first build |
 | F21 | **GLM answers only 20 calls a minute for a new account.** The gate's readings use that up, and Neon takes over at a higher price | Slower and dearer live answers in a busy shift | 5: watch it in the first real run |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3.6 / 4 |

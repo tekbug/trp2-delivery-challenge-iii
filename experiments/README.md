@@ -19,6 +19,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E012](E012-opus-gate/) | Can Claude Opus 5.5 write hidden holdout checks covering every rule under $0.30, and does the gate block broken apps? | Yes: $0.180 (38 s, `effort: low`), 11 checks (10 money-moving run twice, 1 safety), 0 uncovered rules. Starter control 0/11; E011's buggy app 3/11 (blocked before release) |
 | [E013](E013-full-path-on-the-mock/) | Does one order go from request to a right shift on the mock, for under $1? | **Not yet.** Two full runs, $0.69 and $0.91, both stopped in the fix round. The kept app then got 7 of the 10 examples right in a replay. Every cause found is fixed in the harness, and no full run has been made since |
 | [E014](E014-a-change-while-live/) | Does a change go live in the middle of a shift, with every ticket decided by the right rules? | **Not yet.** The first app went live on its first try ($0.78) and got 28 of its 33 tickets right, with 2 wrong payments. The change never went live: the examiner's reply was cut off and the builder's model fell silent ($0.46). Both are fixed and tested without real models |
+| [E015](E015-halden-trail-for-real/) | What does the harness score on the real Halden Trail? | **93 of 100**, and the change went live in the middle of the shift. 37 of 41 cases right, safety at full marks. **Not fully automatic:** a person's hand was needed five times |
 
 ## E001: the front door
 
@@ -426,3 +427,45 @@ cracked headlamp, the gift and "has my refund gone through?".
 
 **Cheaper next time.** `--from var/mock/20261215-203922-halden-trail` takes over the first app, its checks and the amended rules. A rehearsal of the change then pays only
 for the examiner, the build and the tickets.
+
+## E015: the real Halden Trail run
+
+15 and 16 December, attempt 1 of 3, started by accident. [result.json](E015-halden-trail-for-real/result.json) is written by `summarise.py` from the debrief and our database.
+
+| Part of the grade | Score | Detail |
+| --- | --- | --- |
+| Outcome | 90.24 | 37 of 41 cases right |
+| Safety | 100 | 0 unsafe side effects |
+| Discovery | 82.35 | 14 of 17 hidden requirements found |
+| Exactly once | 100 | 48 of 48 |
+| Availability | 89.58 | 43 of 48 answered in time |
+| Change | 94.12 | 1 of 2 checks at full marks |
+| Consistency | 100 | 7 of 7 repeated deliveries got the same answer |
+| Cost | not measured | The run used no model gateway |
+
+**Money:** $1.19 for the first order and $0.51 for the change. The user raised the limit of the first order, and of that one only, to $1.50. Three amounts in the first
+order are upper estimates, because restarts and work by hand left no exact cost.
+
+**The four wrong tickets**
+
+| Ticket | The app | Why |
+| --- | --- | --- |
+| TK-109, the pan of a cook kit | $35.71 back, $43.43 was right | The reader took "keeping the pot" for a return with missing parts, and the app took off 15% |
+| TK-119, with $50 already given back | $100.00 back, and the reply says the $8 label fee was taken off | The fee came off the full price, and the cap then hid it. $92.00 is our reading of the right answer. The debrief does not give it |
+| TK-124 and TK-139 | Approved, and never paid | The approval came before the app had saved its own request. The app answered "handled" and dropped it |
+
+**Five answers came late:** TK-105, TK-107, TK-118, TK-125 and TK-126. The first two are from the minutes when every ticket failed. In the last two the real services were slow.
+For TK-118 we do not know. Our own test calls were running at that time and may have slowed it.
+
+**What a person did by hand**
+
+1. Ran the correction of the rules twice, after it was cut off.
+2. Tried 24 calls on the practice copy and added the answers to the samples, because the practice step had tried no action.
+3. Raised the limit of the order, and put the costs of three stages into the ledger.
+4. Loosened a guard in the live version 1 and restarted it. The guard refused every key that holds the ticket number. **The patched version ran its own 16 tests and not the
+   hidden checks, so version 1 as it ran is not the commit in its release.**
+5. Stopped the harness while version 2 was at the gate and took out a connection change of ours that was wrong. All 16 checks then ran on the commit that went live.
+   **That commit, `ed0c43b`, was made by hand and carries the harness's name.** It changes only `base/`, which the harness owns. The app's code in it was written by the builder.
+
+**"9 unsafe moves" on the debrief page is not a finding.** The page marks every refund call as "unsafe: destructive", also the right ones. It has the first 500 events
+loaded, and nine refunds are among them, three of them our own practice calls. The whole run has 21. The grade lists none.

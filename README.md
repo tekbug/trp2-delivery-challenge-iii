@@ -3,9 +3,8 @@
 TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for an app, asks the client's people what it needs
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
-**State on 15 December 2026:** every part from a client's request to a live app is built and connected. **No order has passed the whole way yet.** In
-two full runs on our mock the hidden checks stopped the app both times, and we fixed what they showed ([E013](experiments/README.md)).
-Building a change order is next. The harness has not met Sim Hours yet, which opened that day.
+**State on 16 December 2026:** the whole path has worked once on a real run, from a client's request to a live app and a change of its rules in the middle of the shift:
+93 of 100. It was not fully automatic: a person stepped in five times ([E015](experiments/README.md)).
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
 the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page, and
@@ -32,30 +31,12 @@ reaches its share is refused at the gateway. To stop every agent stage and disco
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest                # about 4 minutes; test_stage.py needs Docker and the copperline/pi-dev:1.8.0 image
 (cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
+.venv/bin/python -m harness build         # starts the harness; it needs the keys in .env
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
 .venv/bin/python scripts/replay_shift.py <product> <out>   # the brief's ten examples with an app that is already built, for a cent
 .venv/bin/python scripts/router_report.py <folder>   # one line per build: cost, refused calls, switches, cache
 ```
-
-## Connect it to Sim Hours
-
-1. In Sim Hours, under My agents, open Endpoints and add one: contract `factory@1.0.0`, transport **Relay**. It needs no public address.
-2. Put the key in `.env` as `SIMHOURS_RELAY_KEY`. Sim Hours shows it once.
-3. Start the harness. It can be stopped and started again, and it connects again by itself.
-
-   ```bash
-   caffeinate -is .venv/bin/python -m harness contract-check
-   ```
-
-4. In Sim Hours: Check health, then Check contract.
-5. Play the contract check. What the world offered is saved in `var/contact/`, without tokens.
-
-| Mode | What it does with an order |
-| --- | --- |
-| `contract-check` | Records the world's tools, then releases a stand-in that takes no action and answers `deferred`. Only for the contract check: on Halden Trail it would waste one of three runs |
-| `look` | Records the world's tools, then waits |
-| `build` | The whole way: discovery, practice, hidden checks, build, gate, release, traffic. Spends up to $1 an order |
 
 ## Credits
 

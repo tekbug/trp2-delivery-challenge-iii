@@ -8,3 +8,11 @@
 {"at": "2026-12-15T20:28:58.466+00:00", "event": "order.received", "run_id": "check-run_id", "order_id": "check-order_id-change", "kind": "change", "client_name": "check-client_name", "request_text": "check-request_text", "virtual_now": "2026-01-05T08:00:00+00:00", "has_model_gateway": false}
 {"at": "2026-12-15T20:28:58.467+00:00", "event": "order.state", "order_id": "check-order_id-change", "state": "discovering", "stage": "first contact", "note": "Reading the world's tools."}
 {"at": "2026-12-15T20:28:58.473+00:00", "event": "order.state", "order_id": "check-order_id-change", "state": "failed", "stage": "first contact", "note": "UnsupportedProtocol: Request URL is missing an 'http://' or 'https://' protocol."}
+{"at": "2026-12-15T20:31:11.128+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T20:31:33.736+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-15T20:31:34.828+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-15T20:36:51.541+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T20:45:04.411+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T20:48:00.299+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T20:51:42.277+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-15T21:03:45.175+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}

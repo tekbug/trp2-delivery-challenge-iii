@@ -4,6 +4,18 @@ New and surprising things only, newest first. Each has what we expected, what ha
 [experiments/](../experiments/README.md). The stand-up slides and interview notes are taken from here, so add an entry the day it
 happens. ★ marks the ones worth telling people.
 
+## 16 December 2026
+
+**★ D40. An answer can come before we have written down the question.** The app asked for an approval, the service was slow to confirm, and the approval arrived 4 seconds
+before the app had saved its request. It did not know the number, answered "handled", and two approved refunds were never paid. All 16 hidden checks had passed. *So:* an
+event about something we do not know must be asked for again, never called done. (E015)
+
+**★ D39. Our own guard stopped every ticket.** It refused any action key that holds the request's number, so that a repeated delivery cannot pay twice. Sim Hours uses the
+ticket's number as the request's number. Our mock did not, so no test and no gate saw it. *So:* a mock that is tidier than the real thing hides the first real failure. (E015)
+
+**D38. A faster connection was a worse one.** One shared connection looked good with ten calls at once. With 27, one timeout closed it for all, and the app read "connection
+closed" as "no such order". We found it because we tried more than the first test. The slow way, one connection for each call, went back in. (E015)
+
 ## 15 December 2026
 
 **★ D37. An empty field in every sample is a trap.** The builder saw three orders, all with `"shipping": null`, and guessed where the fee is. Its own 16 tests passed,

@@ -1,24 +1,32 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Tuesday 15 December 2026, 22:40 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 00:40 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** a first app went live on our mock for $0.78 and got 28 of 33 tickets right, with 2 wrong payments. **The change did not go live, so neither 3.6
-nor step 4 has passed.** Both reasons are fixed and tested without real models. OpenRouter has **$1.78** left. The Halden Trail run is due
-**Wednesday 16 December, 23:00 EAT**.
+**In one line:** the real Halden Trail run is closed with **93 of 100**. The app and the rule change both went live, for $1.71 of model money, and a person's hand was needed
+five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRouter has **$0.71** left, which does not pay for another run.
 
-## What the real run still needs
+## Before Friday, 09:00 EAT
 
-| # | What | Cost | State |
-| --- | --- | --- | --- |
-| 1 | Relay key in `.env`, and the real relay lets us in | $0 | **Done**, 15 Dec 23:02 |
-| 2 | An app is built, checked and goes live | | **Done on the mock** (E014) |
-| 3 | One failed check always stops a release | | **Done** |
-| 4 | Contract check with the real Sim Hours: Check health, Check contract, `factory-contract-check`. Uses no attempt. Shows the real names that our mock guesses. `.venv/bin/python -m harness contract-check` | $0 | Open. The user clicks, we listen |
-| 5 | The rule change goes live with real models: `.venv/bin/python -m twin halden-trail --harness build --minutes 20 --from var/mock/20261215-203922-halden-trail` | about $0.55 | Open. **Ask the user first** |
-| 6 | Halden Trail: `.venv/bin/python -m harness build`. Also the first real test of the fixes for shipping, kit parts and exchanges: the last app got 29 of 33 right, 3 of the five tickets (E014) | about $1.50 | Open. Due Wed 16 Dec, 23:00 EAT. 3 attempts, none used |
+| # | What | Why |
+| --- | --- | --- |
+| 1 | An event about something the app does not know is asked for again, never called done (F24) | Two approved refunds were never paid |
+| 2 | The practice step tries every action by itself (F25) | Done by hand in E015 |
+| 3 | The correction of the rules fits in its money, and a restart does not count an unfinished stage in full (F28) | Done by hand in E015 |
+| 4 | The reader and the rules: part of a kit (F26), and a fee when some money was given back before (F27) | Two wrong refunds |
+| 5 | Our mock behaves as the real Sim Hours: the ticket's number as the request's number, slow services, an approval that comes early | No check could have caught 1 or the guard that stopped every ticket |
+| 6 | One run with nobody touching it | Never shown yet |
 
-**Until the real run: only the tests of the files we touch, no new planted bugs, no side work.** The user asked for this on 15 December.
+## What the final submission still needs (Saturday 23:00 EAT)
+
+| Part | Have | Missing |
+| --- | --- | --- |
+| **Friday's run** | The whole path, shown on Halden Trail | The six points above, and money |
+| **Sandbox run** | `$PORT`, the model addresses, the budget and the work folder are read | A container image of the harness for linux/amd64. Building without Docker inside it. Pushing product repositories to `SIMHOURS_GIT_REMOTE`, which no code reads yet. Signed webhooks over https |
+| **Code: documents** | `README.md`, `conversations/` | `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer. The first four can be written by a script from `harness.db` |
+| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet |
+| **Code: proof of the checks** | Hidden checks and a gate with records | A record of which planted bugs the client's checks caught. A check for every rule: version 1 had five without one |
+| **Code: routing** | Costs for each stage | Each routing change with its reason and its measured effect |
 
 ## The first full path (plan step 3)
 
@@ -36,19 +44,12 @@ In this order. Each one ends in something that runs.
 **If 3.5 is not done by Wednesday midday:** use the fallback in [PLAN.md](PLAN.md), where a model answers each delivery behind the same
 front door. The record must say that no app was built.
 
-## Wednesday, in this order
-
-1. The rehearsal of the change, if the user says yes.
-2. First real contact, with no attempt used: Check health, Check contract, and the five-minute `factory-contract-check`. It shows the real
-   names and fields that our mock guesses. They are kept in `var/relay-shapes.jsonl` and `var/contact/`, without tokens.
-3. Halden Trail. There are 3 attempts, and none is used. The money pays for two at most.
-
 ## After that
 
 | Plan step | What | By |
 | --- | --- | --- |
-| 4 | A change while live. **Built 15 Dec** (`harness/change.py`, `harness/channel.py`). 46 of 46 on the mock with our hand-written desk, 0 of 13 with real models (E014) | Wed midday |
-| 5 | Real Halden Trail runs, at most 3 | Wed 20:00 |
+| 4 | A change while live. **Done on the real Halden Trail**, 16 Dec (E015) | Done |
+| 5 | Real Halden Trail runs, at most 3. **First one: 93** (E015) | Wed 20:00 UTC |
 | 6 and 7 | The full loop with planted bugs, then a rehearsal with an invented client | Thu |
 | 8 | Friday's client. It opens Friday at 09:00. `larkspur-pantry` is already in the catalogue and can be previewed. **We did not open it** | Fri night |
 | 9 and 10 | The sandbox run, then the documents we hand in | Sat 20:00 |
@@ -57,11 +58,10 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **A yes or no** to the rehearsal of the change, about $0.55 | Step 4 |
-| More money on OpenRouter before Friday, about $3. This key stops working just after midnight on 22 December | Friday and Saturday |
-| **Register the endpoint** in Sim Hours: My agents, Endpoints, New endpoint, contract `factory@1.0.0`, transport **Relay**. Put the key it shows once in `.env` as `SIMHOURS_RELAY_KEY` | The contract check and step 5 |
-| Look up the Anthropic balance in its console. We cannot read it from here. Opus costs about $0.50 a run | Step 5 |
-| Create a GitHub App, so that product repositories carry the harness's own name | Before Saturday |
+| **Read the report of the 93 run and decide:** submit it, or use another of the 2 attempts left. Nothing is marked yet. If nothing is marked, the last closed run counts | The interim, Wed 16 Dec 23:00 EAT |
+| **Money.** OpenRouter has $0.71. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
+| Look up the Anthropic balance in its console. We cannot read it from here | Friday |
+| Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
 
 ## Decided by Claude, not yet confirmed by the user
 
@@ -86,7 +86,6 @@ Work goes on with these unless the user says otherwise.
 - **The new instructions for cases that no rule settles have not been seen to work.** The one check we paid for was cut off (E014).
 - **Signed https webhooks to the app are not handled.** Over the relay they are. Saturday's sandbox may need them.
 - **GLM can write a huge first edit before R9 refuses it.** In E011 run 2, paid GLM spent 216 s and $0.086 writing 18,370 tokens on a `write` call that R9 then refused. Capping tier-0 `max_tokens` (or switching to Neon earlier once files are read) will save both ~$0.08 and ~3 minutes.
-- **The examiner's and the builder's part of a change have never finished with real models.** Both ran once and were cut short (E014).
 - **Saturday's sandbox may not allow Docker** inside our own container. Then the box becomes a separate system user with no network
   but a local gateway, as DESIGN choice 9 first planned. Plan step 9.
 
@@ -124,12 +123,13 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 ## State of the checks
 
-| Check | Result on 15 December, 22:40 EAT |
+| Check | Last result |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 200 pass |
+| `.venv/bin/python -m pytest` | 200 pass, 16 December, 00:36 EAT |
 | `(cd router && node --test test/*.test.ts)` | 81 pass |
 | `.venv/bin/python scripts/plant_bugs.py` | 238 planted bugs in the script. Run today for every file that changed: 146 of 153 caught. The other seven showed missing tests, and all are caught now |
 | `python -m twin contract-check` | Passes over our mock of the relay |
 | 3.6 and step 4 on the mock | **Not passed.** 28 of 46 tickets right, 2 unsafe payments, change not live (E014) |
+| The real Halden Trail | 93 of 100, 37 of 41 cases right, change live (E015) |
 
-**Money:** $7.22 of $9 is spent on OpenRouter, $1.78 is left. Anthropic: about $1.60 spent this week (E012 $0.63, E013 $0.47, E014 $0.52).
+**Money:** $8.29 of $9 is spent on OpenRouter, $0.71 is left. Anthropic: about $2.50 spent this week, $0.62 and $0.27 of it in E015.
