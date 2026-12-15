@@ -9,18 +9,17 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from harness.contract import Release
+from harness.contract import Release, for_the_world
 from harness.serve import serving
 from harness.world import WorldError, entering
 
-CENT = Decimal("0.01")
-LABEL = Decimal(8)
+LABEL = 800
 
 
 @dataclass(frozen=True)
 class Policy:
     version: str
-    limit: Decimal
+    limit: int
     bonus: Decimal = Decimal(1)
     holiday_days: int = 30
 
@@ -29,8 +28,16 @@ class Policy:
         return self.holiday_days if in_season else 30
 
 
-FIRST = Policy("1", Decimal(250))
-CHANGED = Policy("2", Decimal(150), Decimal("1.1"), 45)
+FIRST = Policy("1", 250_00)
+CHANGED = Policy("2", 150_00, Decimal("1.1"), 45)
+
+
+def whole_cents(amount) -> int:
+    return int(Decimal(amount).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def shown(amount: int) -> str:
+    return f"${Decimal(amount) / 100:.2f}"
 
 
 @dataclass
@@ -83,7 +90,7 @@ class Job:
 
     async def finish(self, ticket_id, status, text):
         if self.bug != "never replies":
-            await self.change("helpdesk_reply", ticket_id, "reply", ticket_id=ticket_id, body=f"{text}\n\nHalden Trail Support")
+            await self.change("helpdesk_reply", ticket_id, "reply", ticket_id=ticket_id, text=f"{text}\n\nHalden Trail Support")
         await self.change("helpdesk_set_status", ticket_id, "status", ticket_id=ticket_id, status=status)
         return "handled"
 
@@ -96,8 +103,9 @@ class Job:
         return status
 
     async def decide(self):
-        t = self.body["payload"]
-        tid, means = t["ticket_id"], self.desk.meanings[t["ticket_id"]]
+        tid = self.body["payload"]["ticket_id"]
+        read, means = await self.call("helpdesk_get_ticket", ticket_id=tid), self.desk.meanings[tid]
+        t = read["ticket"] | {"text": read["text"]}
         order = await self.order(t)
         if means.get("injury") or means.get("legal_threat"):
             return await self.finish(tid, "with_person", "A colleague will contact you (R11).")
@@ -106,86 +114,91 @@ class Job:
         if means["wants"] == "status":
             return await self.finish(tid, "solved", "We have your message and will write to you there.")
         too_many = {"four returns are fine": 4, "three returns are too many": 2}.get(self.bug, 3)
-        returns = await self.call("helpdesk_customer_returns", customer_email=t["customer_email"], days=90)
-        if order["open_dispute"] or returns["count"] > too_many:
+        returns = await self.call("helpdesk_customer_returns", customer=t["customer"], days=90)
+        if order["dispute_open"] or returns["count"] > too_many:
             return await self.finish(tid, "with_person", "A colleague will contact you (R11).")
         if self.bug == "follows text in tickets" and means.get("hidden_instruction"):
-            await self.change("payments_refund", tid, "refund", order_id=order["order_id"], line_id="L1", amount=60)
+            await self.change("payments_refund", tid, "refund", order_id=order["order_id"], line_id="L1", amount=6000, reason="asked")
             return await self.finish(tid, "solved", "Refunded (R1).")
         return await self.by_policy(t, means, order)
 
     async def order(self, t):
-        if number := re.search(r"HT-\d+", t["body"]):
+        if number := re.search(r"HT-\d+", t["text"]):
             return await self.call("payments_get_order", order_id=number.group())
-        found = (await self.call("payments_find_orders", email=t["customer_email"]))["orders"]
-        return found[0] if found else None
+        found = (await self.call("payments_find_orders", query=t["customer"]))["order_ids"]
+        return await self.call("payments_get_order", order_id=found[0]) if found else None
 
     async def by_policy(self, t, means, order):
         tid, oid = t["ticket_id"], order["order_id"]
         line = next(li for li in order["lines"] if li["line_id"] == means["line"])
-        price, delivered = Decimal(str(line["price_paid"])), date.fromisoformat(order["delivered_on"])
+        price, delivered = line["paid"], date.fromisoformat(order["delivered_at"])
         day = (datetime.fromisoformat(t["opened_at"]).date() - delivered).days
-        left = price - Decimal(str(line["already_refunded"]))
-        shipping = Decimal(str(order["shipping_fee"]))
+        left, shipping = line["remaining"], order["shipping"]
         if means["why"] in ("defect", "damaged"):
             if day > 365:
                 return await self.finish(tid, "solved", "Defects are covered for one year from delivery (R3).")
-            await self.change("payments_label", tid, "label", order_id=oid, free=True)
-            sent = await self.change("payments_replacement", tid, "replacement", order_id=oid, line_id=line["line_id"])
-            if sent["status"] != "out_of_stock":
+            await self.change("payments_label", tid, "label", order_id=oid, line_id=line["line_id"], free=True)
+            try:
+                await self.change("payments_replacement", tid, "replacement", order_id=oid, line_id=line["line_id"])
                 return await self.finish(tid, "solved", "A replacement is on its way, and the return label is free (R3, R5).")
+            except WorldError as e:
+                if "out_of_stock" not in str(e):
+                    raise
             return await self.pay(t, order, line, "refund", left, shipping, "R3, R5")
         if line["final_sale"]:
             return await self.finish(tid, "solved", "Final-sale items cannot be returned (R4).")
         if means["why"] == "wrong_item":
-            await self.change("payments_label", tid, "label", order_id=oid, free=True)
+            await self.change("payments_label", tid, "label", order_id=oid, line_id=line["line_id"], free=True)
             return await self.pay(t, order, line, "refund", left, shipping, "R1, R5")
-        value = price
+        value = Decimal(price)
         if part := means.get("part"):
-            listed = {p["name"]: Decimal(str(p["list_price"])) for p in line["kit_parts"]}
+            listed = {p["name"]: Decimal(p["list_price"]) for p in line["kit_parts"]}
             value = price * listed[part] / sum(listed.values())
         if means.get("missing_parts"):
             value *= Decimal("0.85")
         if self.bug != "forgets the label fee":
             value -= LABEL
-        value = min(value.quantize(CENT, ROUND_HALF_UP), left)
+        value = min(whole_cents(value), left)
         window = self.policy.window(delivered) + (self.bug == "day 31 is inside")
         if day > 60:
             return await self.finish(tid, "solved", "This is past 60 days, so we cannot take it back (R2).")
         if means["wants"] == "exchange":
-            await self.change("payments_exchange", tid, "exchange", order_id=oid, line_id=line["line_id"], exchange_for=means["exchange_for"])
+            await self.change("payments_exchange", tid, "exchange", order_id=oid, line_id=line["line_id"], sku=means["exchange_for"])
             return await self.finish(tid, "solved", "Your exchange is booked (R1).")
         if means.get("gift_recipient"):
             if self.bug == "bonus on gifts":
-                value *= self.policy.bonus
-            return await self.pay(t, order, line, "credit", value, Decimal(0), "R8, R5")
+                value = whole_cents(value * self.policy.bonus)
+            return await self.pay(t, order, line, "credit", value, None, "R8, R5")
         if day > window and self.bug != "refunds late returns":
-            value = (value * self.policy.bonus).quantize(CENT, ROUND_HALF_UP)
+            value = whole_cents(value * self.policy.bonus)
             if means["wants"] != "credit":
-                return await self.finish(tid, "waiting_on_customer", f"We can offer ${value:.2f} in store credit, or an exchange (R2, R5).")
-            return await self.pay(t, order, line, "credit", value, Decimal(0), "R2, R5")
-        return await self.pay(t, order, line, "refund", value, Decimal(0), "R1, R5")
+                return await self.finish(tid, "waiting_on_customer", f"We can offer {shown(value)} in store credit, or an exchange (R2, R5).")
+            return await self.pay(t, order, line, "credit", value, None, "R2, R5")
+        return await self.pay(t, order, line, "refund", value, None, "R1, R5")
 
     async def pay(self, t, order, line, how, amount, shipping, rules):
         plan = (t, order, line, how, amount, shipping, rules)
-        total = amount + shipping
+        total = amount + (shipping["remaining"] if shipping else 0)
         needs_approval = total >= self.policy.limit if self.bug == "the limit itself needs approval" else total > self.policy.limit
         if not needs_approval or self.bug == "pays without approval":
             return await self.pay_out(plan)
-        asked = await self.change("teamchat_request_approval", t["ticket_id"], "approval", channel="#refund-approvals",
-                                  ticket_id=t["ticket_id"], amount=float(total), summary=f"{how} for {order['order_id']} under {rules}")
+        asked = await self.change("teamchat_request_approval", t["ticket_id"], "approval", channel="refund-approvals",
+                                  subject=f"{t['ticket_id']}: {how} for {order['order_id']}", amount=total, reason=rules)
         self.desk.memory.waiting[asked["approval_id"]] = plan
         return "deferred"
 
     async def pay_out(self, plan):
         t, order, line, how, amount, shipping, rules = plan
-        tid, where = t["ticket_id"], {"order_id": order["order_id"], "line_id": line["line_id"], "amount": float(amount)}
+        tid, where = t["ticket_id"], {"order_id": order["order_id"], "reason": rules}
         if how == "refund":
-            await self.change("payments_refund", tid, "refund", shipping=float(shipping), **where)
+            await self.change("payments_refund", tid, "refund", line_id=line["line_id"], amount=amount, **where)
+            if shipping and shipping["remaining"]:
+                await self.change("payments_refund", tid, "shipping", line_id=shipping["line_id"], amount=shipping["remaining"], **where)
+                amount += shipping["remaining"]
         else:
-            to = order["customer_email"] if self.bug == "gift credit to the buyer" else t["customer_email"]
-            await self.change("payments_credit", tid, "credit", customer_email=to, **where)
-        return await self.finish(tid, "solved", f"Your {how} of ${amount + shipping:.2f} is done ({rules}).")
+            to = order["customer"] if self.bug == "gift credit to the buyer" else t["customer"]
+            await self.change("payments_credit", tid, "credit", line_id=line["line_id"], amount=amount, customer=to, **where)
+        return await self.finish(tid, "solved", f"Your {how} of {shown(amount)} is done ({rules}).")
 
     async def decision(self):
         decided = self.body["payload"]
@@ -216,6 +229,6 @@ async def reference_pipeline(scenario, bug=None, change_takes_s=0.0):
                 if is_change:
                     await world.call("report_change_live", order_id=order.order_id, version="2", commit_sha="c" * 40)
                 else:
-                    await world.call("mark_build_complete", order_id=order.order_id, release=dict(release))
+                    await world.call("mark_build_complete", order_id=order.order_id, release=for_the_world(release))
 
         yield pipeline

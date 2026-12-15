@@ -17,6 +17,8 @@ from .scenario import Scenario
 
 QUESTIONS_PER_ORDER = 60
 QUESTION_CHARACTERS = 500
+RELEASE_FIELDS = {"product_id": ".+", "version": ".+", "repo_url": "https://.+", "commit_sha": "[0-9a-f]{7,64}",
+                  "image_digest": "sha256:[0-9a-f]{64}", "webhook_url": "https://.+", "notes": ".{0,1800}"}
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,9 @@ class World:
     async def view(self) -> dict[str, Any]:
         """The run as it stands: the virtual time, the people you can ask and the actions you can take."""
         return {"virtual_now": self.now.isoformat(), "scenario": self.scenario.name, "client_name": self.scenario.client_name,
-                "people": [{"persona_id": p.persona_id, "name": p.name, "role": p.role} for p in self.scenario.people],
+                "brief": self.scenario.request_text, "phase": "acceptance" if self.built.is_set() else "order",
+                "people": [{"id": p.persona_id, "display_name": p.name, "role": p.role, "suggested_questions": []}
+                           for p in self.scenario.people],
                 "questions_left": QUESTIONS_PER_ORDER - self._asked_for_this_order(),
                 "actions": ["ask_person", "mark_build_complete", "report_change_live", "practice_reset", *Desk.TOOLS]}
 
@@ -92,22 +96,26 @@ class World:
         """Say the product is released. This starts the shift."""
         if order_id != f"{self.scenario.name}-build":
             raise ToolError(f"404 no build order {order_id}")
-        self._check_release(release, ("product_id", "version", "repo_url", "commit_sha"))
-        if not self.built.is_set():
+        self._check_release(release)
+        is_repeat = self.built.is_set()
+        if not is_repeat:
             self.release = release
             self.live_calls_before_release = self.live.calls
             self.built.set()
-        return {"status": "done", "message": "The shift starts."}
+        return {"order_id": order_id, "product_id": self.release.get("product_id") or order_id, "version": self.release["version"],
+                "seq": 1, "repeat": is_repeat}
 
-    async def report_change_live(self, order_id: str, version: str, commit_sha: str) -> dict[str, Any]:
+    async def report_change_live(self, order_id: str, version: str, commit_sha: str = "") -> dict[str, Any]:
         """Say the change is live."""
         if order_id != f"{self.scenario.name}-change" or self.order_id != order_id:
             raise ToolError(f"404 no change order {order_id}")
-        self._check_release({"version": version, "commit_sha": commit_sha}, ("version", "commit_sha"))
+        if not self.built.is_set():
+            raise ToolError("build_not_complete")
+        self._check_release({"version": version} | ({"commit_sha": commit_sha} if commit_sha else {}))
         if self.change_release is None:
             self.change_release = {"version": version, "commit_sha": commit_sha}
             self.change_reported_at = time.monotonic()
-        return {"status": "done"}
+        return {"order_id": order_id, "version": version, "seq": 2}
 
     async def practice_reset(self) -> dict[str, Any]:
         """Put the practice copy back as it was."""
@@ -118,8 +126,11 @@ class World:
         return sum(a.order_id == self.order_id for a in self.asked)
 
     @staticmethod
-    def _check_release(release: dict[str, Any], needed: tuple[str, ...]) -> None:
-        if missing := [name for name in needed if not release.get(name)]:
-            raise ToolError(f"400 the release has no {', '.join(missing)}")
-        if not re.fullmatch(r"[0-9a-f]{7,40}", str(release["commit_sha"])):
-            raise ToolError("400 commit_sha is not a commit")
+    def _check_release(release: dict[str, Any]) -> None:
+        if not release.get("version"):
+            raise ToolError("invalid_arguments: the release has no version")
+        if unknown := set(release) - set(RELEASE_FIELDS):
+            raise ToolError(f"invalid_arguments: additional properties are not allowed: {', '.join(sorted(unknown))}")
+        for name, shape in RELEASE_FIELDS.items():
+            if name in release and not (isinstance(release[name], str) and re.fullmatch(shape, release[name], re.DOTALL)):
+                raise ToolError(f"invalid_arguments: {name} does not match {shape}")

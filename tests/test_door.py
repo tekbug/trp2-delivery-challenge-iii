@@ -5,7 +5,7 @@ import time
 import httpx2
 import pytest
 
-from harness.signature import sign
+from harness.signature import sign, standard_headers
 from tests.conftest import SECRET, WORLD, call_in, live_product, open_door, order, release, releasing, until_state
 
 pytestmark = pytest.mark.anyio
@@ -40,6 +40,14 @@ async def test_only_a_fresh_signed_call_gets_in(tmp_path):
         "ten minutes old": (bearer | {"x-simhours-signature": sign(SECRET, body, now - 600)}, body, 401),
         "ten minutes ahead": (bearer | {"x-simhours-signature": sign(SECRET, body, now + 600)}, body, 401),
         "nonsense signature": (bearer | {"x-simhours-signature": "t=²,v1=é".encode()}, body, 401),
+        "good, by Standard Webhooks": (standard_headers(SECRET, "msg-1", body, now), body, 200),
+        "good, the same id again with a new time": (standard_headers(SECRET, "msg-1", body, now + 2), body, 200),
+        "standard, body changed after signing": (standard_headers(SECRET, "msg-1", body, now), body + b" ", 401),
+        "standard, another id than the signed one": (standard_headers(SECRET, "msg-1", body, now) | {"webhook-id": "msg-2"}, body, 401),
+        "standard, signed with another secret": (standard_headers("other", "msg-1", body, now), body, 401),
+        "standard, an hour old": (standard_headers(SECRET, "msg-1", body, now - 3600), body, 401),
+        "standard, with a bearer but a wrong signature": (
+            bearer | standard_headers("other", "msg-1", body, now) | {"x-simhours-signature": sign(SECRET, body, now)}, body, 401),
         "too large": (bearer, b"x" * (4 * 1024 * 1024 + 1), 413),
     }
     async with open_door(tmp_path, never) as door, httpx2.AsyncClient() as http:
@@ -70,10 +78,10 @@ async def test_an_order_is_accepted_at_once_and_worked_on_behind(tmp_path):
             submitted = await sim.call("submit_order", **order())
         assert submitted["accepted"] and submitted["product_id"]
         status = await until_state(sim, "discovering")
-        assert (status["stage"], status["note"], status["release"]) == ("ask", "2 of 9 questions answered", None)
+        assert (status["stage"], status["note"]) == ("ask", "2 of 9 questions answered") and "release" not in status
         go.set()
         status = await until_state(sim, "live")
-        assert status["release"]["version"] == "1" and status["release"]["product_id"] == submitted["product_id"]
+        assert status["release"] == "1", "the contract wants the version, not the whole release"
 
 
 async def test_the_same_order_twice_is_one_order(tmp_path):
@@ -138,7 +146,8 @@ async def test_a_restart_resumes_the_order_it_interrupted(tmp_path):
     async with open_door(tmp_path, never) as door, call_in(door) as sim:
         product = (await sim.call("submit_order", **order()))["product_id"]
     async with open_door(tmp_path, releasing("http://127.0.0.1:9")) as door, call_in(door) as sim:
-        assert (await until_state(sim, "live"))["release"]["product_id"] == product
+        assert (await until_state(sim, "live"))["release"] == "1"
+        assert door.store.live_release(product).version == "1"
 
     async def must_not_run(run):
         raise AssertionError("a finished order started again")

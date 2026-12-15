@@ -27,7 +27,7 @@ async def test_look_records_the_tools_and_claims_nothing(tmp_path):
         text = (await until(recorded))[0].read_text()
         status = await until_state(sim, "discovering")
         await asyncio.sleep(0.1)
-        assert status["release"] is None and world.calls == []
+        assert "release" not in status and world.calls == []
     seen = json.loads(text)
     tool = next(t for t in seen["factory"]["tools"] if t["name"] == "helpdesk_get_ticket")
     assert tool["inputSchema"]["required"] == ["ticket_id"], "parameter names are the reason for this mode"

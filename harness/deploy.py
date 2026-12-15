@@ -9,6 +9,9 @@ from pathlib import Path
 import httpx2
 
 
+PASSED_ON = ("PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR")
+
+
 class DeployError(Exception):
     pass
 
@@ -54,7 +57,7 @@ class ProcessManager:
         trace_path = product_dir / f"steps-v{version}.jsonl"
         ready_file = product_dir / f"ready-v{version}-{uuid.uuid4().hex[:8]}.txt"
         env = {
-            **os.environ,
+            **{name: os.environ[name] for name in PASSED_ON if name in os.environ},
             "PYTHONPATH": str(repo_path),
             "WORLD_MCP_URL": world_mcp_url,
             "APP_TOKEN": app_token,

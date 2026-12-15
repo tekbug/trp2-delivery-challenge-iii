@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import re
 import secrets
 import time
 from collections import Counter
@@ -9,23 +10,24 @@ from typing import Any
 from harness.serve import serving
 
 from . import score
-from .caller import Caller, ToolFailed, calling
+from .caller import ToolFailed
 from .desk import Desk, Seed
+from .relay import RelayServer
 from .scenario import Case, Scenario
 from .server import World
 
 ANSWERS = ("handled", "deferred", "rejected")
 
 ATTEMPTS_BEFORE_MISSED = 2
+NOBODY_KNOWS_WHAT_ABOUT_M = 20
 
 
 class Run:
-    def __init__(self, scenario: Scenario, door_url: str, secret: str, *, shift_s: float = 1200, build_timeout_s: float = 7200,
+    def __init__(self, scenario: Scenario, sim: RelayServer, *, shift_s: float = 1200, build_timeout_s: float = 7200,
                  change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 5, settle_s: float = 300,
                  poll_s: float = 1.0, order_note=lambda text: None):
         self.scenario = scenario
-        self.door_url = door_url
-        self.secret = secret
+        self._sim = sim
         self.run_id = f"mock-{secrets.token_hex(4)}"
         last = max(c.at for c in scenario.cases)
         self.s_per_minute = shift_s / max(last, 1)
@@ -33,7 +35,7 @@ class Run:
         self.deadline_s = deadline_s or scenario.deadline_s
         self.quiet_s, self.settle_s, self.poll_s = quiet_s, settle_s, poll_s
         self.say = order_note
-        self.live = Desk(Seed(list(scenario.orders), [], scenario.returns_days_ago), is_down=self._in_outage,
+        self.live = Desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages), is_down=self._in_outage,
                          on_approval=self._approval_asked)
         self.practice = Desk(scenario.practice, fail_every=9)
         self.factory_token, self.app_token = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
@@ -43,18 +45,18 @@ class Run:
         self.log: list[dict[str, Any]] = []
         self.states: list[str] = []
         self.problems: list[str] = []
+        self.events: list[dict[str, Any]] = []
         self.approved_at: dict[str, float] = {}
         self.decided: set[str] = set()
         self.change_sent_at: float | None = None
         self._decisions: set[asyncio.Task[None]] = set()
-        self._sim: Caller | None = None
         self.product_id = ""
         self._numbers = iter(range(1, 1_000_000))
 
     async def play(self) -> dict[str, Any]:
         started = time.monotonic()
-        async with serving(self.world.app) as world_url, calling(self.door_url, self.secret) as sim:
-            self._sim, self._world_url = sim, f"{world_url}/mcp"
+        async with serving(self.world.app) as world_url:
+            self._world_url = f"{world_url}/mcp"
             described = await self._timed("describe", 5)
             if described and described.get("contract_version") != "1":
                 self.problems.append(f"describe says contract {described.get('contract_version')!r}")
@@ -136,27 +138,37 @@ class Run:
         self.live.open_ticket(case.ticket)
         await self._deliver("ticket.created", self._ticket_payload(case), case.ticket.opened_at)
 
-    def _approval_asked(self, approval_id: str, ticket_id: str) -> None:
+    def _approval_asked(self, approval_id: str, ticket_id: str | None) -> None:
         task = asyncio.get_running_loop().create_task(self._decide(approval_id, ticket_id))
         self._decisions.add(task)
         task.add_done_callback(self._decisions.discard)
 
-    async def _decide(self, approval_id: str, ticket_id: str) -> None:
-        case = self.by_ticket[ticket_id]
-        await asyncio.sleep(case.decision_after * self.s_per_minute)
-        payload = {"event_id": f"evt-{approval_id}", "approval_id": approval_id, "decision": case.decision,
-                   "decided_by": "tomas", "decided_at": self.world.now.isoformat()}
-        if case.decision == "approved":
-            self.approved_at.setdefault(ticket_id, time.monotonic())
-        self.decided.add(ticket_id)
-        await self._deliver("approval.decided", payload, self.world.now)
-        if case.decision_arrives_twice:
+    async def _decide(self, approval_id: str, ticket_id: str | None) -> None:
+        case = self.by_ticket.get(ticket_id)
+        await asyncio.sleep((case.decision_after if case else NOBODY_KNOWS_WHAT_ABOUT_M) * self.s_per_minute)
+        decision = case.decision if case else "rejected"
+        data = self.live.decide(approval_id, decision, "Tomás Reyes")
+        if case:
+            self.decided.add(ticket_id)
+            if decision == "approved":
+                self.approved_at.setdefault(ticket_id, time.monotonic())
+        await self._event(f"evt-{approval_id}", "approval.decided", data)
+        if case and case.decision_arrives_twice:
             await asyncio.sleep(3 * self.s_per_minute)
-            await self._deliver("approval.decided", payload, self.world.now)
+            await self._event(f"evt-{approval_id}", "approval.decided", data)
+
+    async def _event(self, event_id: str, kind: str, data: dict[str, Any]) -> None:
+        taken = False
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(self.deadline_s):
+                taken = await self._sim.webhook(self.run_id, event_id, kind, self.world.now.isoformat(), data)
+        self.events.append({"event_id": event_id, "kind": kind, "taken": taken})
+        if not taken:
+            self.problems.append(f"the event {event_id} ({kind}) was not taken")
 
     async def _deliver(self, kind: str, payload: dict[str, Any], virtual_now, again: bool = False) -> None:
         request_id = f"{self.run_id}-r{next(self._numbers):04}"
-        entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id") or payload.get("approval_id"),
+        entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id"),
                  "sent_again": again, "virtual_now": virtual_now.isoformat(), "attempts": 0, "answer": None, "seconds": None}
         self.log.append(entry)
         for _ in range(ATTEMPTS_BEFORE_MISSED):
@@ -180,7 +192,9 @@ class Run:
         return await self._timed("submit_order", 10, order_id=order_id, run_id=self.run_id, kind=kind,
                                  client_name=self.scenario.client_name, request_text=text, virtual_now=virtual_now.isoformat(),
                                  world={"mcp_url": self._world_url, "factory_token": self.factory_token,
-                                        "app_token": self.app_token, "expires_at": expires.isoformat()}, **more)
+                                        "app_token": self.app_token, "webhook_secret": f"whsec_{secrets.token_hex(16)}",
+                                        "inbound_url": f"{self._world_url}/hooks", "inbound_secret": f"whsec_{secrets.token_hex(16)}",
+                                        "expires_at": expires.isoformat()}, **more)
 
     async def _timed(self, tool: str, limit_s: float, **args: Any) -> dict[str, Any] | None:
         try:
@@ -220,11 +234,9 @@ class Run:
         start, end = self.scenario.outage
         return start <= self._minute() < end
 
-    @staticmethod
-    def _ticket_payload(case: Case) -> dict[str, Any]:
-        t = case.ticket
-        return {"ticket_id": t.ticket_id, "customer_email": t.email, "customer_name": t.name, "subject": t.subject, "body": t.body,
-                "opened_at": t.opened_at.isoformat()}
+    def _ticket_payload(self, case: Case) -> dict[str, Any]:
+        named = next((o.order_id for o in self.scenario.orders if re.search(rf"\b{re.escape(o.order_id)}\b", case.ticket.body)), "")
+        return {"ticket_id": case.ticket.ticket_id, "order_id": named}
 
     def _report(self, took_s: float, resent_changed: list[str]) -> dict[str, Any]:
         wrong = score.judge_tickets(self.scenario, self.live, self.approved_at)
@@ -264,6 +276,6 @@ class Run:
                           for a in self.world.asked],
             "facts_heard": {k: v for k, v in score.facts_found(self.scenario, self.world.asked, []).items() if k in ("facts", "heard", "not_heard")},
             "live_calls_before_release": self.world.live_calls_before_release,
-            "order_states": self.states, "problems": self.problems, "log": self.log}
+            "order_states": self.states, "events": self.events, "problems": self.problems, "log": self.log}
         report["passed"] = score.passed(report)
         return report

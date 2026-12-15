@@ -1,4 +1,4 @@
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,11 +41,24 @@ class Release(TypedDict):
     notes: str
 
 
+WHAT_ARRIVES = """- `ticket.created`, and other kinds that end in `.created`: `payload` holds only ids, for example `{"ticket_id": "...", "order_id": "..."}`. \
+An id is "" when it is not known. Read everything else with the services.
+- Events from the client's services, with the event's own data as `payload`. `approval.decided` has `approval_id`, `subject`, `amount`, \
+`decision` ("approved" or "rejected") and `by`. Its `approval_id` is the one that the request for approval returned.
+- Scheduled jobs: kinds that start with `schedule.`, with at least `job` in `payload`.
+- The same request can come again later under another `request_id`, and the same event can come twice."""
+
+
+def for_the_world(release: Release) -> dict[str, Any]:
+    """The world refuses an address that is not https, and a product that has only a folder has none to give."""
+    return {k: v for k, v in release.items() if k != "repo_url" or str(v).startswith("https://")}
+
+
 class OrderStatus(TypedDict):
     state: OrderState
     stage: str
     note: str
-    release: Release | None
+    release: NotRequired[str]
 
 
 class ProductRequest(TypedDict):

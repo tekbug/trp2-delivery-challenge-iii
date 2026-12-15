@@ -11,9 +11,12 @@ from harness.contract import Release
 from harness.door import FrontDoor
 from harness.store import Caps, Store
 from twin.caller import calling
+from twin.relay import RelayServer
+from harness.relay import Relay
 from harness.serve import serving
 
 SECRET = "registration-secret-for-tests"
+RELAY_KEY = "swrelay.v1.agent.key-value"
 NOW = "2026-12-14T09:00:00-07:00"
 WORLD = {"mcp_url": "http://world.test/mcp", "factory_token": "factory-token-value", "app_token": "app-token-value",
          "expires_at": "2026-12-16T00:00:00Z"}
@@ -63,6 +66,19 @@ async def open_door(tmp_path, pipeline, caps=Caps(), **channel_options):
         door.url = f"{url}/mcp"
         yield door
     store.close()
+
+
+@asynccontextmanager
+async def relayed(door, sim=None, **options):
+    sim = sim or RelayServer(RELAY_KEY)
+    async with serving(sim.app) as url:
+        relay = Relay(door, f"{url}/mcp", options.pop("key", RELAY_KEY), **{"wait_s": 1, "pause_s": 0.05, "longest_pause_s": 0.2} | options)
+        running = asyncio.create_task(relay.run())
+        try:
+            yield sim
+        finally:
+            running.cancel()
+            await asyncio.gather(running, return_exceptions=True)
 
 
 def order(order_id="order-1", run_id="run-1", **changes):

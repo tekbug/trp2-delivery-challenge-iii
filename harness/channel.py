@@ -14,10 +14,11 @@ class ProductError(Exception):
 
 
 class Channel:
-    def __init__(self, store: Store, *, answer_within_s: float = 45.0, give_up_after_s: float = 900.0,
+    def __init__(self, store: Store, *, answer_within_s: float = 45.0, answer_without_version_s: float = 5.0, give_up_after_s: float = 900.0,
                  first_pause_s: float = 0.25, longest_pause_s: float = 10.0):
         self.store = store
         self.answer_within_s = answer_within_s
+        self.answer_without_version_s = answer_without_version_s
         self.give_up_after_s = give_up_after_s
         self.first_pause_s = first_pause_s
         self.longest_pause_s = longest_pause_s
@@ -34,8 +35,15 @@ class Channel:
         if row["first_answer"]:
             return json.loads(row["first_answer"])
         if not row["final_outcome"]:
-            await asyncio.wait({self._work(product_id, request_id)}, timeout=self.answer_within_s)
+            is_live = self.store.live_release(product_id) is not None
+            await asyncio.wait({self._work(product_id, request_id)},
+                               timeout=self.answer_within_s if is_live else min(self.answer_within_s, self.answer_without_version_s))
         return self.store.answer_once(product_id, request_id, self._answer(product_id, request_id))
+
+    def accept(self, product_id: str, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> None:
+        self.store.add_delivery(product_id, request_id, kind, virtual_now, payload)
+        if not self.store.delivery(product_id, request_id)["final_outcome"]:
+            self._work(product_id, request_id)
 
     def resume(self) -> None:
         for product_id, request_id in self.store.unfinished_deliveries():

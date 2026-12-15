@@ -33,6 +33,7 @@ class FrontDoor:
         self.channel = channel or Channel(store)
         self.orders = OrderRunner(store, pipeline, caps)
         mcp = MCPServer("factory", version=__version__)
+        self._mcp = mcp
         for tool in (self.describe, self.submit_order, self.order_status, self.deliver):
             mcp.tool()(tool)
         mcp.custom_route("/health", methods=["GET"])(self._health)
@@ -79,13 +80,25 @@ class FrontDoor:
         """Where an order is now."""
         order = self.store.latest_order(order_id)
         if order is None:
-            return OrderStatus(state="failed", stage="", note=f"No order {order_id!r} was received.", release=None)
-        return OrderStatus(state=order.state, stage=order.stage, note=order.note, release=order.release)
+            return OrderStatus(state="failed", stage="", note=f"No order {order_id!r} was received.")
+        status = OrderStatus(state=order.state, stage=order.stage, note=order.note)
+        return status | {"release": order.release["version"]} if order.release else status
 
     async def deliver(self, product_id: str, request_id: str, kind: str, virtual_now: str,
                       payload: dict[str, Any]) -> Delivered:
         """Pass one request or event to the product's live version."""
         return await self.channel.deliver(product_id, request_id, kind, virtual_now, payload)
+
+    async def call(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        return (await self._mcp.call_tool(tool, args)).structured_content
+
+    async def webhook(self, *, run_id: str | None, kind: str, webhook_id: str, virtual_now: str, data: dict[str, Any]) -> dict[str, Any]:
+        """An event from the client's services. It is kept before it is answered, and the product works on it after that."""
+        product_id = self.store.product_of_run(run_id)
+        if product_id is None:
+            return {"received": False, "reason": "no product was ordered here"}
+        self.channel.accept(product_id, f"webhook-{webhook_id}", kind, virtual_now, data)
+        return {"received": True}
 
     async def _health(self, _: Request) -> JSONResponse:
         return JSONResponse({"ok": True})

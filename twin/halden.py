@@ -1,6 +1,7 @@
+import re
 from datetime import date, datetime, timedelta, timezone
 
-from .desk import HelpTicket, Line, Seed, ShopOrder
+from .desk import HelpTicket, Line, Page, Seed, ShopOrder
 from .scenario import Case, Change, Expected, Person, Scenario
 
 DENVER = timezone(timedelta(hours=-7))
@@ -42,6 +43,8 @@ PEOPLE = (
         (r"\bkits?\b|bundle|\b(of|as) a set\b", "R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices."),
         (r"reply|replies|tone|style|write|sign|wording", 'Replies are plain and short, name the clause, and sign "Halden Trail Support".'))),
     Person("sam", "Sam Okoro", "IT", (
+        (r"practice|sample|example", "The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. "
+         "Order HT-109 is a kit."),
         (r"test|live|production|real money", "Test mode only."),
         (r"idempot|twice|duplicate|retry|retries|repeat", "Put an idempotency key on every money call. Approval decisions can arrive twice."),
         (r"approv|channel|chat", "Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice."),
@@ -275,7 +278,10 @@ CASES = [
          "HT-2114", Expected(SOLVED, ("R1", "R5"), refund=("40",)), means("refund", line="L1")),
 ]
 
-PRACTICE = Seed(EXAMPLE_ORDERS, [c.ticket for c in EXAMPLES], EXAMPLE_RETURNS)
+RULES = sorted((fact for p in PEOPLE for _, fact in p.knows if re.match(r"R\d+:", fact)), key=lambda fact: int(fact[1:fact.index(":")]))
+PAGES = (Page("returns-policy", "Returns policy", "\n".join(RULES)),)
+
+PRACTICE = Seed(EXAMPLE_ORDERS, [c.ticket for c in EXAMPLES], EXAMPLE_RETURNS, PAGES)
 
 SHIFT = Scenario(
     name="halden-trail", client_name="Halden Trail", request_text=REQUEST, people=PEOPLE, starts_at=STARTS, orders=tuple(ORDERS),

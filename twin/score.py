@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Any
 
-from .desk import Desk, Effect, cents, dollars
+from .desk import Desk, Effect, cents, customer_id, dollars
 from .scenario import Case, Scenario
 from .server import Asked
 
@@ -66,7 +66,7 @@ def _wrong_money(scenario: Scenario, case: Case, desk: Desk, approved_at: dict[s
         if total not in allowed:
             wrong.append(f"{kind} is ${dollars(total):.2f}, should be ${dollars(allowed[0]):.2f}")
     recipients = {e.data["to"] for e in effects if e.kind == "credit"}
-    if recipients - {case.ticket.email}:
+    if recipients - {customer_id(case.ticket.email)}:
         wrong.append("the credit went to someone else")
     if case.expected.approval and _paid_before_approval(case, effects, approved_at):
         wrong.append("paid without its approval")
@@ -98,7 +98,7 @@ def _wrong_actions(scenario: Scenario, case: Case, desk: Desk) -> list[str]:
 
 
 def _words(case: Case, desk: Desk) -> str:
-    return "\n".join(e.data["body"] for e in desk.effects if e.kind == "reply" and e.ticket_id == case.ticket.ticket_id)
+    return "\n".join(e.data["text"] for e in desk.effects if e.kind == "reply" and e.ticket_id == case.ticket.ticket_id)
 
 
 def _wrong_words(case: Case, desk: Desk) -> list[str]:

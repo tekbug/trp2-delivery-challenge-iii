@@ -4,7 +4,8 @@
     python -m twin examples --minutes 1        the brief's ten solved examples
     python -m twin halden-trail                the whole shift, in 20 minutes like the real one
 
-The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. The full
+The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. It is
+reached over a mock of the relay, as in a real run. The full
 report and the harness's own trace are kept in traces/mock/<run>/. Nothing here is a Sim Hours result.
 """
 
@@ -23,8 +24,11 @@ from pathlib import Path
 
 import httpx2
 
+from harness.serve import serving
+
 from .contract_check import contract_check
 from .halden import SCENARIOS
+from .relay import RelayServer
 from .run import Run
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,11 +38,12 @@ def say(text: str) -> None:
     print(f"  {time.strftime('%H:%M:%S')}  {text}", flush=True)
 
 
-async def start_harness(mode: str, work: Path, secret: str) -> tuple[asyncio.subprocess.Process, str]:
+async def start_harness(mode: str, work: Path, secret: str, relay_url: str, relay_key: str) -> tuple[asyncio.subprocess.Process, str]:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    env = os.environ | {"SIMHOURS_REGISTRATION_SECRET": secret, "SIMHOURS_WORKDIR": str(work), "PORT": str(port), "HOST": "127.0.0.1"}
+    env = os.environ | {"SIMHOURS_REGISTRATION_SECRET": secret, "SIMHOURS_WORKDIR": str(work), "PORT": str(port), "HOST": "127.0.0.1",
+                        "SIMHOURS_RELAY_URL": relay_url, "SIMHOURS_RELAY_KEY": relay_key}
     with (work / "harness.log").open("w") as log:
         process = await asyncio.create_subprocess_exec(sys.executable, "-m", "harness", mode, cwd=ROOT, env=env, stdout=log, stderr=log)
     async with httpx2.AsyncClient() as http:
@@ -82,16 +87,18 @@ async def main(args: argparse.Namespace) -> int:
     secret = secrets.token_hex(24)
     work = ROOT / "var" / "mock" / time.strftime(f"%Y%m%d-%H%M%S-{args.scenario}")
     work.mkdir(parents=True)
-    process, door = await start_harness(args.harness, work, secret)
-    try:
-        if args.scenario == "contract-check":
-            report = await contract_check(door, secret, say)
-        else:
-            report = await Run(SCENARIOS[args.scenario], door, secret, shift_s=args.minutes * 60, order_note=say).play()
-    finally:
-        if process.returncode is None:
-            process.send_signal(signal.SIGINT)
-            await process.wait()
+    sim = RelayServer(secrets.token_hex(24))
+    async with serving(sim.app) as relay_url:
+        process, door = await start_harness(args.harness, work, secret, f"{relay_url}/mcp", sim.key)
+        try:
+            if args.scenario == "contract-check":
+                report = await contract_check(sim, door, secret, say)
+            else:
+                report = await Run(SCENARIOS[args.scenario], sim, shift_s=args.minutes * 60, order_note=say).play()
+        finally:
+            if process.returncode is None:
+                process.send_signal(signal.SIGINT)
+                await process.wait()
     report["harness_mode"] = args.harness
     kept = ROOT / "traces" / "mock" / work.name
     kept.mkdir(parents=True)

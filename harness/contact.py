@@ -9,7 +9,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .contract import Release
+from .contract import Release, for_the_world
 from .orders import OrderRun, RestartablePipeline, without_secrets
 from .world import WorldError, entering
 
@@ -69,7 +69,7 @@ def contract_check(folder: Path, stand_in_url: str) -> RestartablePipeline:
                 await world.call("report_change_live", order_id=order.order_id, version=release["version"],
                                  commit_sha=release["commit_sha"])
             else:
-                await world.call("mark_build_complete", order_id=order.order_id, release=dict(release))
+                await world.call("mark_build_complete", order_id=order.order_id, release=for_the_world(release))
 
     return pipeline
 

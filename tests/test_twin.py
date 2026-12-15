@@ -3,10 +3,10 @@ from dataclasses import replace
 
 import pytest
 
-from harness.contract import Delivered
+from harness.contract import Delivered, for_the_world
 from harness.serve import serving
 from harness.world import WorldError, entering
-from tests.conftest import SECRET, Product, open_door, release
+from tests.conftest import SECRET, Product, open_door, relayed, release
 from tests.reference_desk import reference_pipeline
 from twin.contract_check import SCENARIO as CONTRACT
 from twin.contract_check import contract_check
@@ -18,10 +18,9 @@ pytestmark = pytest.mark.anyio
 
 async def play(tmp_path, scenario, bug=None, shift_s=5.0, change_takes_s=0.0, **options):
     async with reference_pipeline(scenario, bug, change_takes_s) as pipeline:
-        async with open_door(tmp_path, pipeline, answer_within_s=4) as door:
+        async with open_door(tmp_path, pipeline, answer_within_s=4) as door, relayed(door) as sim:
             settings = {"shift_s": shift_s, "deadline_s": 10, "quiet_s": 0.4, "settle_s": 15, "poll_s": 0.05} | options
-            run = Run(scenario, door.url, SECRET, **settings)
-            return await run.play()
+            return await Run(scenario, sim, **settings).play()
 
 
 async def test_a_right_desk_solves_the_ten_examples(tmp_path):
@@ -96,10 +95,10 @@ async def test_a_delivery_nobody_answers_is_sent_twice_then_missed(tmp_path):
         async def pipeline(run):
             run.go_live(release(run.order.product_id, "1"), url)
             async with entering(run.order.world.mcp_url, run.order.world.factory_token) as world:
-                await world.call("mark_build_complete", order_id=run.order.order_id, release=dict(release(run.order.product_id, "1")))
+                await world.call("mark_build_complete", order_id=run.order.order_id, release=for_the_world(release(run.order.product_id, "1")))
 
-        async with open_door(tmp_path, pipeline, answer_within_s=30) as door:
-            report = await Run(one, door.url, SECRET, shift_s=0.1, deadline_s=0.3, quiet_s=0.2, settle_s=3, poll_s=0.05).play()
+        async with open_door(tmp_path, pipeline, answer_within_s=30) as door, relayed(door) as sim:
+            report = await Run(one, sim, shift_s=0.1, deadline_s=0.3, quiet_s=0.2, settle_s=3, poll_s=0.05).play()
     assert report["deliveries"]["missed"] == 1 and report["log"][0]["attempts"] == 2
     assert len(asked) == 1, "the front door must not start the work again for the retry"
     assert not report["passed"]
@@ -109,8 +108,8 @@ async def test_a_build_that_never_finishes_ends_the_run(tmp_path):
     async def pipeline(run):
         raise RuntimeError("no builder exists yet")
 
-    async with open_door(tmp_path, pipeline) as door:
-        report = await Run(SHIFT, door.url, SECRET, poll_s=0.05).play()
+    async with open_door(tmp_path, pipeline) as door, relayed(door) as sim:
+        report = await Run(SHIFT, sim, poll_s=0.05).play()
     assert not report["passed"] and report["deliveries"]["sent"] == 0
     assert "no builder exists yet" in report["problems"][0]
 
@@ -124,8 +123,8 @@ async def in_the_world(tmp_path, check):
             result["value"] = await check(factory, app)
         raise RuntimeError("checked")
 
-    async with open_door(tmp_path, pipeline) as door:
-        await Run(SHIFT, door.url, SECRET, poll_s=0.02).play()
+    async with open_door(tmp_path, pipeline) as door, relayed(door) as sim:
+        await Run(SHIFT, sim, poll_s=0.02).play()
     return result["value"]
 
 
@@ -163,25 +162,27 @@ async def test_people_answer_what_they_are_asked(tmp_path):
 async def test_the_practice_copy_keeps_its_rules_and_resets(tmp_path):
     async def check(factory, app):
         pay = lambda key, amount, where=factory: where.call(  # noqa: E731
-            "payments_refund", order_id="HT-109", line_id="L1", amount=amount, idempotency_key=key)
+            "payments_refund", order_id="HT-109", line_id="L1", amount=amount, reason="returned", idempotency_key=key)
         left = lambda: factory.call("payments_get_order", order_id="HT-109")  # noqa: E731
-        first = await pay("a", 43.43)
-        assert await pay("a", 43.43) == first
-        assert (await left())["lines"][0]["already_refunded"] == 43.43, "the same key is one refund"
-        for key, amount, why in (("a", 10, "409"), ("b", 76.58, "422"), ("c", 0, "400"), ("d", 1.005, "400")):
+        first = await pay("a", 4343)
+        assert await pay("a", 4343) == first
+        assert (await left())["lines"][0]["remaining"] == 7657, "the same key is one refund"
+        for key, amount, why in (("a", 10, "idempotency_conflict"), ("b", 7658, "exceeds_remaining"), ("c", 0, "invalid_amount"),
+                                 ("d", 43.43, "integer")):
             with pytest.raises(WorldError, match=why):
                 await pay(key, amount)
-        with pytest.raises(WorldError, match="404"):
+        with pytest.raises(WorldError, match="order_unknown"):
             await pay("e", 1, app)
         await factory.call("practice_reset")
-        return (await left())["lines"][0]["already_refunded"]
+        return (await left())["lines"][0]["refunded"]
 
     assert await in_the_world(tmp_path, check) == 0
 
 
 async def test_the_contract_check_passes_our_door_and_catches_one_that_forgets(tmp_path):
     async with reference_pipeline(CONTRACT) as pipeline, open_door(tmp_path / "a", pipeline) as door:
-        report = await contract_check(door.url, SECRET)
+        async with relayed(door) as sim:
+            report = await contract_check(sim, door.url, SECRET)
         assert report["passed"], report
 
     count = 0
@@ -193,6 +194,7 @@ async def test_the_contract_check_passes_our_door_and_catches_one_that_forgets(t
 
     async with reference_pipeline(CONTRACT) as pipeline, open_door(tmp_path / "b", pipeline) as door:
         door.channel.deliver = forgetful
-        report = await contract_check(door.url, SECRET)
+        async with relayed(door) as sim:
+            report = await contract_check(sim, door.url, SECRET)
     assert [name for name, ok in report["checks"].items() if not ok] == ["the same request twice returns the first result"]
     assert not report["passed"]
