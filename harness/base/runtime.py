@@ -166,7 +166,8 @@ class DeliveryContext:
     async def act(self, key: str, tool: str, **args: Any) -> Any:
         if not isinstance(key, str) or not key.strip():
             raise UnsafeActionKeyError("an action key must be a non-empty string")
-        if _uses_request_id(key, self.request_id):
+        names_a_record = any(name.endswith("_id") and value == self.request_id for name, value in self.payload.items())
+        if _uses_request_id(key, self.request_id) and not names_a_record:
             raise UnsafeActionKeyError(
                 f"action key {key!r} uses request_id; derive keys from business entity, item and action instead"
             )

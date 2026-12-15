@@ -91,6 +91,8 @@ async def test_act_rejects_keys_built_from_request_id_or_empty(tmp_path):
         with pytest.raises(UnsafeActionKeyError):
             await runtime.deliver("req-99", "case.created", NOW, {"key": bad_key})
     assert world.calls == []
+    reply = await runtime.deliver("C-7", "case.created", NOW, {"key": action_key("case", "C-7", "pay"), "case_id": "C-7"})
+    assert reply.status == "handled" and len(world.calls) == 1, "Sim Hours uses the ticket's own id as the request id"
     store.close()
 
 
