@@ -9,18 +9,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py", "tests/test_pipeline.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py", "tests/test_gate.py"],
-             "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py", "tests/test_pipeline.py"],
+             "harness/mold.py": ["tests/test_discovery.py", "tests/test_change.py"], "harness/discovery.py": ["tests/test_discovery.py", "tests/test_pipeline.py"],
              "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"],
-             "harness/base/": ["tests/test_base.py"],
-             "harness/products.py": ["tests/test_pipeline.py"],
-             "harness/deploy.py": ["tests/test_pipeline.py"],
-             "harness/pipeline.py": ["tests/test_pipeline.py", "tests/test_gate.py"],
+             "harness/base/": ["tests/test_base.py", "tests/test_change.py"],
+             "harness/change.py": ["tests/test_change.py"], "harness/carry.py": ["tests/test_change.py"],
+             "harness/products.py": ["tests/test_pipeline.py", "tests/test_change.py"],
+             "harness/deploy.py": ["tests/test_pipeline.py", "tests/test_change.py"],
+             "harness/pipeline.py": ["tests/test_pipeline.py", "tests/test_gate.py", "tests/test_change.py"],
              "harness/judge.py": ["tests/test_gate.py"],
              "harness/gate.py": ["tests/test_gate.py"],
              "harness/relay.py": ["tests/test_relay.py"],
              "harness/serve.py": ["tests/test_serve.py"],
              "harness/practice.py": ["tests/test_practice.py", "tests/test_gate.py"]}
-TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
+TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py", "tests/test_change.py"]
 
 BUGS = [
     ("bearer secret not checked", "harness/signature.py",
@@ -45,9 +46,9 @@ BUGS = [
     ("a failing product is not tried again", "harness/channel.py", "if time.monotonic() + pause > give_up_at:", "if True:"),
     ("unfinished deliveries forgotten on restart", "harness/door.py", "        self.channel.resume()\n", ""),
     ("the live version is read once", "harness/channel.py",
-     "        while True:\n", "        fixed = self.store.live_release(product_id)\n        while True:\n"),
-    ("an earlier version cannot go live again", "harness/store.py",
-     'on conflict (product_id, version) do update set live = 1', 'on conflict do nothing --'),
+     "live = await self._release_for(product_id, row) or live", "pass"),
+    ("an order that goes live again is switched off", "harness/store.py",
+     'on conflict (product_id, run_id, order_id) do update set live = 1', 'on conflict do nothing --'),
     ("the old version stays live after a switch", "harness/store.py",
      'self.db.execute("update releases set live = 0 where product_id = ?", (release["product_id"],))', "pass"),
 ]
@@ -96,7 +97,8 @@ BUGS += [
     ("a call with no answer costs nothing", "harness/models.py", '"usd": round(prompt_usd + body["max_tokens"] * self._usd["output"], 6)}', '"usd": 0.0}'),
     ("the half-price offer is planned at full price", "harness/models.py", "price * offer.share_of_list_price / 1_000_000", "price / 1_000_000"),
     ("a cut-off reply is taken as whole", "harness/models.py", 'if choice.get("finish_reason") == "length":', "if False:"),
-    ("a reply the money cut off is paid for again", "harness/models.py", 'if body["max_tokens"] < most:\n                raise OutOfMoney(f"{purpose} was {call[\'problem\']}, all that the money allowed")\n            return "", f"the reply was {call[\'problem\']}"', 'if False:\n                raise OutOfMoney(f"{purpose} was {call[\'problem\']}, all that the money allowed")\n            return "", f"the reply was {call[\'problem\']}"'),
+    ("a reply the money cut off is paid for again", "harness/models.py",
+     "                raise CutOff(f\"{purpose} was {call['problem']}, all that the money allowed\", call[\"cut_off\"])\n            return \"\",", "                pass\n            return \"\","),
     ("an unreadable reply is not tried again", "harness/models.py", 'return shape.model_validate_json(text)\n                except ValidationError as e:', 'return shape.model_validate_json(text)\n                except ZeroDivisionError as e:'),
     ("our default passes as the client's word", "harness/mold.py", "return not self.said", "return False"),
     ("a source nobody said is hidden", "harness/mold.py", "return [ref for ref in draft.said_in if ref not in said]", "return []"),
@@ -119,7 +121,7 @@ BUGS += [
     ("the kill switch does not reach discovery", "harness/discovery.py", "if self.stage.stop_file.exists():", "if False:"),
     ("a restart asks everything again", "harness/discovery.py", "{}, run.answers())", "{}, [])"),
     ("a finished mold is written again", "harness/discovery.py", "if mold := run.mold():", "if mold := None:"),
-    ("a change order gets a fresh mold", "harness/discovery.py", 'if run.order.kind != "new_product":', "if False:"),
+    ("a change order gets a fresh mold", "harness/discovery.py", 'if run.order.kind != "new_product" and interview is None:', "if False:"),
     ("a mold of guesses when nobody answered", "harness/discovery.py", "if not any(not a.refused and not a.is_page for a in self.talk.answered):", "if False:"),
     ("a token is kept with the conversation", "harness/discovery.py", "write_text(without_secrets(text, run.order))", "write_text(text)"),
     ("the real error is lost in the client's group", "harness/world.py", "                except Exception as e:\n                    raised_inside = e\n", "                except ZeroDivisionError as e:\n                    raised_inside = e\n"),
@@ -149,7 +151,7 @@ BUGS += [
 ]
 BUGS += [
     ("3.4: zero product tests counts as pass", "harness/products.py", 'if ran < 1 or not TEST_OK.search(combined) or "skipped=" in combined:', "if False:"),
-    ("3.4: host secrets leak into product tests", "harness/products.py", 'env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(repo_path)},', "env=None,"),
+    ("3.4: host secrets leak into product tests", "harness/products.py", 'env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(repo_path), "PYTHONDONTWRITEBYTECODE": "1"},', "env=None,"),
     ("3.4: health check skipped on deploy", "harness/deploy.py", "await self._check_health(url, version)", "pass"),
     ("3.4: builder tampering with base/ allowed", "harness/pipeline.py", "if base_digest(repo_path) != expected_base:", "if False:"),
     ("3.4: build retry ignores spent budget", "harness/pipeline.py", "left_usd = round(min(self.config.build_usd, run.left_usd()), 6)", "left_usd = self.config.build_usd"),
@@ -182,7 +184,7 @@ BUGS += [
     ("3.6: the examiner's own sums are believed", 'harness/judge.py', 'if unexplained := numbers_out_of_nowhere(checks):', 'if unexplained := {}:'),
     ('3.6: halves round to even', 'harness/judge.py', 'return value(of).quantize(Decimal(1), ROUND_HALF_UP)', 'return value(of).quantize(Decimal(1))'),
     ('3.6: work is lost when the money runs out', 'harness/stages.py', 'if work.outcome == "passed" or (diff and work.note.startswith(RAN_OUT)):', 'if work.outcome == "passed":'),
-    ('3.6: work kept without money is not checked', 'harness/pipeline.py', '                if not last_problem.startswith(RAN_OUT):\n                    continue\n', '                continue\n'),
+    ('3.6: work kept without money is not checked', 'harness/pipeline.py', '            if not work.commit_sha:\n', '            if True:\n'),
     ('3.6: a case nobody settled is not asked about', 'harness/discovery.py', '            if not c.said_in:\n                await self._settle(world, c)', '            pass'),
     ('3.6: a person who does not know is the last one asked', 'harness/discovery.py', ' and not DOES_NOT_KNOW.search(self.talk.answered[-1].answer):\n                return', ':\n                return'),
     ('3.6: a case keeps its old end', 'harness/discovery.py', '[*draft.cases, *corrections.cases]', '[*corrections.cases, *draft.cases]'),
@@ -249,7 +251,49 @@ ROUTER_BUGS = [
     ("R8: the judge may build", "router/src/policy.ts", "if (builder) throw", "if (false) throw"),
     ("R8: the judge hides behind another name", "router/src/policy.ts", "return bare(a) === bare(b);", "return a === b;"),
 ]
-ALSO = {"the live version is read once": ("harness/channel.py", "if live := self.store.live_release(product_id):", "if live := fixed:"),
+BUGS += [
+    ("change: the old version takes new work", "harness/store.py", "return next((made[key] for o in orders[begun[-1]:]", "return next((made[key] for o in reversed(orders)"),
+    ("change: rules hold from when a request arrives", "harness/store.py", "if i == 0 or moment(o.virtual_now) <= moment(virtual_now)]", "]"),
+    ("change: old work moves to the new version", "harness/channel.py", "if live is None or len(self.store.orders_of(product_id)) == 1:", "if True:"),
+    ("change: waiting uses up the tries", "harness/channel.py", "if waited_for != (waited_for := self._waits_for(product_id)):", "self.store.note_attempt(product_id, request_id, 'waits')\n            if False:"),
+    ("change: two tickets about one order are one", "harness/base/runtime.py", "for key in own[:1] or [k for k, v in payload.items() if k.endswith(\"_id\") and v]:", "for key in [k for k, v in payload.items() if k.endswith(\"_id\") and v]:"),
+    ("change: a service's own ids are not known", "harness/base/store.py", '("actions", "coalesce(result_json, \'\')", "updated_at")', '("actions", "args_json", "updated_at")'),
+    ("change: what was saved is not known", "harness/base/store.py", "where item_key = ? and policy_version != ''", "where item_key = ? and 1 = 0"),
+    ("change: an older statement loses its sources", "harness/change.py", "for w in [*before.said, *now.said]}", "for w in now.said}"),
+    ("change: an older statement loses its name", "harness/change.py", '"name": now.name or before.name', '"name": now.name'),
+    ("change: old numbers stay behind", "harness/change.py", "if text_id not in touched and (stale :=", "if False and (stale :="),
+    ("change: part of the change is not used", "harness/change.py", "if left := [w for w in new.unused", "if False and [w for w in new.unused"),
+    ("change: the second answer wipes the first", "harness/change.py", "statements=[*kept, *again.statements]", "statements=again.statements"),
+    ("change: built from nothing", "harness/pipeline.py", "first_prompt = CHANGE_PROMPT if mold.changed else BUILD_PROMPT", "first_prompt = BUILD_PROMPT"),
+    ("change: the checks start from nothing", "harness/pipeline.py", 'earlier = run.kept_before("suite") if mold.changed else None', "earlier = None"),
+    ("change: the build waits for the checks", "harness/pipeline.py", "            if not is_change:\n                await writing", "            await writing"),
+    ("a first build does not wait for its checks", "harness/pipeline.py", "            if not is_change:\n                await writing", "            pass"),
+    ("a gap that moves money goes live", "harness/pipeline.py", "any(r.moves_money or r.is_safety for r in report.results if not r.passed)", "False"),
+    ("no gap may go live", "harness/pipeline.py", "if state.good_enough and self.config.release_with_gaps:", "if False:"),
+    ("versions share one folder", "harness/pipeline.py", 'product_id / f"v{version}"', 'product_id / "app"'),
+    ("a restart writes the checks again", "harness/pipeline.py", 'if kept := run.kept("suite"):', "if False:"),
+    ("a restart builds again", "harness/pipeline.py", 'state = BuildState(**(run.kept("build") or {"prompt": first_prompt}))', "state = BuildState(prompt=first_prompt)"),
+    ("products stay down after a restart", "harness/pipeline.py", "for release in store.releases(product_id):", "for release in []:"),
+    ("an app that stops stays down", "harness/deploy.py", "for n in range(self.restarts):", "for n in range(0):"),
+    ("an app comes back somewhere else", "harness/deploy.py", "                self._running[key] = await launch(port)", "                self._running[key] = await launch(0)"),
+    ("compiled code is committed", "harness/products.py", '(repo_path / ".gitignore").write_text("__pycache__/\\n")', "pass"),
+    ("a quiet model is waited for", "harness/box/gateway.mjs", "timer = setTimeout(() => quiet.abort(), quietMs);", ""),
+    ("a comment counts as an answer", "harness/box/gateway.mjs", 'if (!said.startsWith(":") || said.includes("data:")) {', "if (true) {"),
+    ("a call that was cut off costs nothing", "harness/box/gateway.mjs", "const usd = atMost(body.model, text.length, received);", "const usd = 0;"),
+    ("a stage goes on when its work is of no use", "harness/stages.py", "                if is_off():", "                if False:"),
+    ("a build goes on when its checks failed", "harness/pipeline.py", "return writing.done() and (writing.cancelled() or writing.exception() is not None)", "return False"),
+    ("change: a check nobody looked at runs on", "harness/judge.py", "now = {i: old[i] for i in sent.still_right if i in old}", "now = dict(old)"),
+    ("change: a difference is made to a difference", "harness/judge.py", "varied((now | old)[variant.like], variant)", "varied((old | now)[variant.like], variant)"),
+    ("change: a difference that fits nowhere is forgotten", "harness/judge.py", "                if problems:\n", "                if False:\n"),
+    ("change: items move while they are counted", "harness/judge.py", "                at[int(last)] = None\n", "                del at[int(last)]\n"),
+    ("a reply that was cut off is lost", "harness/judge.py", "                    sent = what_stands_whole(cut, shape)\n                    wrong", "                    raise\n                    wrong"),
+    ("half a check is taken for a whole one", "harness/judge.py", "        sent[[*sent][-1]].pop()\n", ""),
+    ("the examiner pays for the rules twice", "harness/judge.py", "for s in mold.statements if s.id not in changed]", "for s in mold.statements]"),
+    ("what was cut off cannot be read", "harness/models.py", 'call["cut_off"] = choice["message"].get("content") or ""', 'call["cut_off"] = ""'),
+    ("a rehearsal forgets what was wrong", "harness/carry.py", 'if build := store.kept(before, "build"):', "if build := None:"),
+]
+ALSO = {"change: rules hold from when a request arrives": ("harness/channel.py", "if live is None or len(self.store.orders_of(product_id)) == 1:", "if True:"),
+        "change: the old version takes new work": ("harness/store.py", "if (key := (o.run_id, o.order_id)) in made), None) if begun else None", "if (key := (o.run_id, o.order_id)) in made), None)"),
         "both of a box's deadlines are gone": ("harness/box/gateway.mjs", "if (process.env.LIFETIME_S)", "if (false)")}
 
 
@@ -270,7 +314,7 @@ def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | 
             own = []
             command, where = ["sh", "-c", "node --test test/*.test.ts"], copy / "router"
         try:
-            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=400 if own else 90)
+            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=400 if own else 240)
         except subprocess.TimeoutExpired:
             return "(the tests never finished)"
         if run.returncode == 0:
