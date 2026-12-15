@@ -48,6 +48,12 @@ def read_env_file(path: Path) -> None:
             os.environ.setdefault(name.strip(), value.strip().strip("'\""))
 
 
+def raised_orders() -> dict[str, float]:
+    """`ORDER_BUDGET_RAISED=order-1=1.50` raises the limit of that order only."""
+    pairs = [pair.split("=") for pair in os.environ.get("ORDER_BUDGET_RAISED", "").split(",") if pair.strip()]
+    return {order_id.strip(): float(usd) for order_id, usd in pairs}
+
+
 def dollars(name: str, default: float | None) -> float | None:
     text = os.environ.get(name, "").strip()
     if not text:
@@ -72,7 +78,7 @@ async def serve(mode: str) -> None:
     work = Path(os.environ["SIMHOURS_WORKDIR"]) if in_sandbox() else ROOT / "var"
     traces = work / "traces" if in_sandbox() else ROOT / "traces" / "live"
     conversations = work / "conversations" if in_sandbox() else ROOT / "conversations"
-    caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None))
+    caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None), raised=raised_orders())
     store = Store(work / "harness.db", traces)
     deployer = ProcessManager(work / "products")
     await cleanup_leftover_boxes()

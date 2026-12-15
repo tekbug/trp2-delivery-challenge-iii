@@ -1,7 +1,7 @@
 import json
 import sqlite3
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -66,6 +66,11 @@ class Order:
 class Caps:
     order_usd: float = 1.0
     run_usd: float | None = None
+    raised: dict[str, float] = field(default_factory=dict)
+
+    def of(self, order: Order) -> float:
+        """A person may raise the limit of one order. The others keep theirs."""
+        return self.raised.get(order.order_id, self.order_usd)
 
 
 class OverBudget(Exception):
@@ -156,7 +161,7 @@ class Store:
     def begin_stage(self, order: Order, stage: str, harness: str, model: str, most_usd: float, caps: Caps) -> int:
         self.db.execute("begin immediate")
         try:
-            for whose, cap, where in (("order", caps.order_usd, (order.run_id, order.order_id)), ("run", caps.run_usd, (order.run_id,))):
+            for whose, cap, where in (("order", caps.of(order), (order.run_id, order.order_id)), ("run", caps.run_usd, (order.run_id,))):
                 left = None if cap is None else round(cap - self._set_aside(*where), 6)
                 if left is not None and most_usd > left:
                     raise OverBudget(f"{stage} may cost ${most_usd:.2f} and ${left:.2f} of this {whose}'s ${cap:.2f} is left")
@@ -173,7 +178,7 @@ class Store:
         return row
 
     def left_usd(self, order: Order, caps: Caps) -> float:
-        left = [cap - self._set_aside(*where) for cap, where in ((caps.order_usd, (order.run_id, order.order_id)), (caps.run_usd, (order.run_id,)))
+        left = [cap - self._set_aside(*where) for cap, where in ((caps.of(order), (order.run_id, order.order_id)), (caps.run_usd, (order.run_id,)))
                 if cap is not None]
         return max(0.0, min(left, default=float("inf")))
 
