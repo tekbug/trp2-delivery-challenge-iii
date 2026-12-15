@@ -359,7 +359,8 @@ it wanted to think harder, which would have meant reading everything again.
 | E3, credit given at once | The rule leaves a choice, and the app made it | The mold says who chooses. Without an answer the app offers both and waits |
 | E4, money back in place of a new headlamp | One rule names "damaged on arrival", and none says what happens first | The mold follows every case to its end, and code asks about those that nobody settled |
 
-**Do the fixes work?** Only the first half is shown. With the new instructions, discovery on the same mock writes the first two right, and marks the
+**Do the fixes work?** Only partly shown. The gate now catches E2: given what practice found, it fails the same app with 8 of 10, and tells the builder
+which spelling the service knows ([result](E013-full-path-on-the-mock/run-2/gate-with-practice/gate_result.json), $0.013). With the new instructions, discovery on the same mock writes the first two right, and marks the
 third as unsettled ([MOLD.md](E013-full-path-on-the-mock/mold-again/MOLD.md), $0.106). Practice got an answer from 17 of 17 services. It had asked Rosa, who did
 not know. Code now goes on to the next person, which is tested but has not run with real models. **No app has been built from the new mold.**
 

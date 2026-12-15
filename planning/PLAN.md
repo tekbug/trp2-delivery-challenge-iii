@@ -41,7 +41,7 @@ allows this. It costs marks on results, and the record must say that no app was 
 
 **$1 per order, set by the user on 14 December and enforced in code.** A run is two orders, the app and its change, so at most $2.
 
-**What is left.** The OpenRouter key has $0.44 of its $6, and it stops working just after midnight on 22 December. Anthropic does not show a
+**What is left.** The OpenRouter key has $0.43 of its $6, and it stops working just after midnight on 22 December. Anthropic does not show a
 balance to an ordinary key.
 
 **What an order costs.** The two full runs of 15 December cost $0.69 and $0.91: about a quarter at Anthropic for the checks, the rest at

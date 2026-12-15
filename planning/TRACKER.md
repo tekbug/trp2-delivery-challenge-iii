@@ -4,7 +4,7 @@
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** Sim Hours is open and we can reach it without a public address, but **3.6 has not passed**. Two full runs on the mock
-failed for $0.69 and $0.91. Everything they showed is fixed, and the next full run needs money: OpenRouter has **$0.44** left and a run takes about
+failed for $0.69 and $0.91. Everything they showed is fixed, and the next full run needs money: OpenRouter has **$0.43** left and a run takes about
 $0.70 of it. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
 
 ## Next: the first full path (plan step 3)
@@ -45,7 +45,7 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Money on OpenRouter: at least $3** for Wednesday (a run on the mock, a change order, two real runs). $0.44 is left, and this key stops working just after midnight on 22 December | 3.6, and everything after it |
+| **Money on OpenRouter: at least $3** for Wednesday (a run on the mock, a change order, two real runs). $0.43 is left, and this key stops working just after midnight on 22 December | 3.6, and everything after it |
 | **Register the endpoint** in Sim Hours: My agents, Endpoints, New endpoint, contract `factory@1.0.0`, transport **Relay**. Put the key it shows once in `.env` as `SIMHOURS_RELAY_KEY` | The contract check and step 5 |
 | Look up the Anthropic balance in its console. We cannot read it from here. Opus costs $0.23 an order | 3.6 |
 | **Decide:** may an app go live when it fails a check that is not about money or safety, and no money is left to fix it? Today the order fails, and then there is no shift at all | Step 5 |
@@ -111,10 +111,10 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 | Check | Result on 15 December, 20:30 EAT |
 | --- | --- |
-| `.venv/bin/python -m pytest` | PYTEST_COUNT pass |
+| `.venv/bin/python -m pytest` | 178 pass |
 | `(cd router && node --test test/*.test.ts)` | 81 pass |
-| `.venv/bin/python scripts/plant_bugs.py` | 199 planted bugs in the script. Run today for every file that changed: PLANT_COUNT |
+| `.venv/bin/python scripts/plant_bugs.py` | 199 planted bugs in the script. Run today for every file that changed: all 164 are caught |
 | `python -m twin contract-check` | Passes over our mock of the relay |
-| 3.6 on the mock | **Not passed.** Replay of a kept app: gate 9 of 10, examples 7 of 10 |
+| 3.6 on the mock | **Not passed.** Replay of a kept app: examples 7 of 10. The gate says 9 of 10 without practice's answers, and 8 with them |
 
-**Money:** $5.56 of $6 is spent on OpenRouter, $0.44 is left. Anthropic: about $1.10 spent this week (E012 $0.63, E013 $0.47).
+**Money:** $5.57 of $6 is spent on OpenRouter, $0.43 is left. Anthropic: about $1.10 spent this week (E012 $0.63, E013 $0.47).
