@@ -55,7 +55,6 @@ front door. The record must say that no app was built.
 | More money on OpenRouter before Friday, about $3. This key stops working just after midnight on 22 December | Friday and Saturday |
 | **Register the endpoint** in Sim Hours: My agents, Endpoints, New endpoint, contract `factory@1.0.0`, transport **Relay**. Put the key it shows once in `.env` as `SIMHOURS_RELAY_KEY` | The contract check and step 5 |
 | Look up the Anthropic balance in its console. We cannot read it from here. Opus costs about $0.50 a run | Step 5 |
-| Confirm or refuse: an app may go live when it fails only checks that touch neither money nor safety, and no money is left to fix it. Its release says what is wrong. Built that way (`release_with_gaps`) | Step 5 |
 | Create a GitHub App, so that product repositories carry the harness's own name | Before Saturday |
 
 ## Decided by Claude, not yet confirmed by the user

@@ -37,7 +37,7 @@ actions. Code can be checked before release.
 | 8h | After a change the examiner sends only what is different, and says which old checks still hold. **Built** (`harness/judge.py`) | Sending every check again | Whole checks did not fit into its money (E014). An old check that it did not look at does not run on | A change so large that little is alike |
 | 9b | A call that says nothing for 60 seconds is cut off. **Built** (`harness/box/gateway.mjs`) | Only a time limit for the stage | The line stayed open for 13 minutes (E014) | A model that thinks for a minute without a sign |
 | 8f | A change wins over older rules, for exactly what it names. **Built** | Asking each time | It is the client's latest word. Their people only repeat the old rule when asked (E014) | A change that was badly thought through |
-| 8g | An app that fails only checks without money or safety may go live when nothing is left to fix it, and the release says what is wrong. **Built** (`release_with_gaps`) | The order fails | With no app nothing is handled at all | The user has not confirmed this yet |
+| 8g | An app with one failed check never goes live. **Built** (`harness/pipeline.py`) | Going live with a known gap | The user's decision, 15 December | When the money for fixes runs out, the order fails and the run has no app |
 | 10 | Money checks must pass every time. **Built** (`ReleaseGate(money_repeats=2)`) | Passing 90%, as some factories do | One wrong payment is a failure, not a rounding error | |
 
 ## Models and routing

@@ -274,18 +274,13 @@ async def test_a_build_whose_checks_cannot_be_written_is_called_off(tmp_path):
     assert waits == ["build"] and builds[0]["cost_usd"] == pytest.approx(0.02), "one try, and only what it had used"
 
 
-@pytest.mark.parametrize("failure, goes_live", [(("It does not say which rule it used.", False), True), (("A member was charged twice.", True), False)])
-async def test_an_app_may_go_live_with_a_gap_but_never_with_one_that_moves_money(tmp_path, failure, goes_live):
-    gate = FakeGate([failure, ("Another one.", False)], [failure], [failure])
-    async with Workshop(tmp_path, writes(2), writes(2), writes(2), gate=gate) as shop:
+async def test_an_app_with_one_failed_check_never_goes_live(tmp_path):
+    failure = ("It does not say which rule it used.", False)
+    async with Workshop(tmp_path, writes(2), writes(2), writes(2), gate=FakeGate([failure, ("Another one.", False)], [failure], [failure])) as shop:
         async with open_door(tmp_path / "door", shop.pipeline) as door, call_in(door) as sim:
             await sim.call("submit_order", **shop.order())
-            status = await until_state(sim, "live" if goes_live else "failed", "tool-library-build")
-            notes = [dict(r)["notes"] for r in door.store.db.execute("select notes from releases")]
-    if goes_live:
-        assert "Released with known gaps (9/10 checks): It does not say which rule it used." in notes[0]
-    else:
-        assert "gate failed" in status["note"] and not notes
+            status = await until_state(sim, "failed", "tool-library-build")
+            assert "gate failed (9/10 checks passed)" in status["note"] and not door.store.db.execute("select 1 from releases").fetchall()
 
 
 async def test_an_app_that_stops_by_itself_comes_back_where_it_was(tmp_path):

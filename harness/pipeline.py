@@ -84,7 +84,6 @@ class BuildConfig:
     live_models: tuple[str, ...] = DEFAULT_LIVE_MODELS
     report_to_world: bool = True
     max_build_attempts: int = 3
-    release_with_gaps: bool = True
 
 
 @dataclass
@@ -96,8 +95,6 @@ class BuildState:
     commit: str = ""
     problem: str = "build failed"
     best_passed: int = -1
-    good_enough: str = ""
-    its_gaps: str = ""
     passed: str = ""
 
 
@@ -241,9 +238,6 @@ class BuildPipeline:
                 break
             state.problem = f"gate failed ({report.passed_count}/{report.total} checks passed){unchecked}"
             got_better = report.passed_count > state.best_passed
-            if got_better and not any(r.moves_money or r.is_safety for r in report.results if not r.passed):
-                state.good_enough = state.commit
-                state.its_gaps = f"Released with known gaps {passed}: {' '.join(report.symptoms)}{unchecked}"
             is_stuck = state.attempt > 1 and not got_better
             if is_stuck:
                 state.problem = f"stopped early: {state.problem} with no improvement over previous attempt"
@@ -255,8 +249,6 @@ class BuildPipeline:
                 break
         if state.passed:
             return state.commit, state.passed
-        if state.good_enough and self.config.release_with_gaps:
-            return state.good_enough, state.its_gaps
         raise BuildError(state.problem)
 
     async def _build(self, run: OrderRun, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str,

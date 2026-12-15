@@ -61,7 +61,7 @@ every row at 3.
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
 | F3 | **A stage passes its own maximum while running.** Solved for agent stages (gateway + router), discovery (`MeteredModel`), and judge (`MeteredAnthropic`). One call already under way can still pass the share by its own cost | Money past the $1 cap, up to one in-flight call | Handled (monitor in 3.6) |
-| F20 | **A fix round finds no money.** An app may now go live with gaps that touch neither money nor safety, and its release says which. The user has not confirmed this | The order fails with an app that was almost right | 4 |
+| F20 | **A fix round finds no money.** A first app costs about $0.78, so one fix round fits, and no more | The order fails, because nothing goes live with a failed check (the user's decision) | Open |
 | F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |
 | F23 | **The gate passes an app that is wrong where no rule speaks.** 10 of 10 checks, and 5 of 33 tickets wrong, two of them with money (E014). The instructions are corrected, and not yet shown with real models | Wrong payments | 4, next first build |
 | F21 | **GLM answers only 20 calls a minute for a new account.** The gate's readings use that up, and Neon takes over at a higher price | Slower and dearer live answers in a busy shift | 5: watch it in the first real run |
