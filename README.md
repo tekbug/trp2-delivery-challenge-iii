@@ -5,7 +5,7 @@ to know, has agents build the app, releases it only when hidden checks pass, and
 
 **State on 15 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
 switches versions without losing a delivery. It passes our own mock of the contract check. It has not met Sim Hours, where
-Week 2 is not open to our account yet. The model router is ready and has made small real builds on its own (E008). Discovery, the
+Week 2 is not open to our account yet. The model router and the stage runner are ready, and have made small real builds on their own (E008, E009). Discovery, the
 examiner, the release gate and the stages that join them do not exist, so the harness cannot build an app yet.
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
@@ -22,7 +22,8 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
 
-Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that could pass it does not start.
+Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that could pass it does not start, and an agent stage that
+reaches its share is refused at the gateway. To stop every agent stage at once: `touch var/STOP`. Remove the file to allow new ones.
 
 `docs/` holds the course briefs and stays out of git. Keys go in `.env`; see `.env.example`.
 
@@ -30,7 +31,7 @@ Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that co
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest                # about 4 minutes, most of it the mock's shifts
+.venv/bin/python -m pytest                # about 4 minutes; test_stage.py needs Docker and the copperline/pi-dev:1.8.0 image
 (cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each

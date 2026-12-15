@@ -24,7 +24,7 @@ actions. Code can be checked before release.
 | 8 | The judge is Claude Opus 5.5 and never builds. GLM and Neon build. *Planned* | The same model with another prompt | The same model makes the same mistake twice. Week 1 followed the same rule: when Opus joined the router's list, Neon took over as judge | All three can misread a vague rule. Our base and mock were written with Claude too, so the judge may share blind spots with those |
 | 8b | The judge reads the people's own words, not only the mold. *Planned* | Checks written from the mold alone | Neon writes the mold. If it misread a rule, checks made from the mold would repeat the mistake | If the question was never asked, nobody has the answer |
 | 8c | The judge writes the checks and code runs them. *Planned* | Asking the judge "is this good?" | Pass or fail must be the same every time, and an opinion is not | Tone and wording, where an opinion is all there is |
-| 9 | Builders run as a system user with no right to read the checks. *Planned* | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | |
+| 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | Saturday's sandbox may not allow Docker inside our container. Then a separate system user, with a local gateway |
 | 10 | Money checks must pass every time. *Planned* | Passing 90%, as some factories do | One wrong payment is a failure, not a rounding error | |
 
 ## Models and routing
@@ -77,8 +77,9 @@ A stage says the most it could cost **before it starts**. That amount is set asi
 order over $1. A stage that never reports its cost is counted at its maximum. Built: `OrderRun.stage` in
 [orders.py](../harness/orders.py) and `begin_stage` in [store.py](../harness/store.py).
 
-**Inside the build stage** the router keeps the limit itself: no reply may be longer than the money left can pay for, and it stops when
-too little is left. **Still missing:** the same for discovery and the judge, which do not use the router.
+**Inside an agent stage** there are two limits. The router keeps each reply within the money left and stops when too little is left. The
+gateway, outside the box, refuses every call once the share is spent. One call already under way can still pass the share by its own
+cost: in the test, $0.60 was spent of $0.50. **Still missing:** a limit for the judge, which calls Opus directly.
 
 **Is $1 enough?** For a small change, yes: $0.12 to $0.15 (E008). For a first app we do not know yet. The base must do the hard parts,
 so that agents write only the client's rules.

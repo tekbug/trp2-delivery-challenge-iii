@@ -1,0 +1,15 @@
+{
+  "stage": "build",
+  "box": "vdh-58868e42be",
+  "outcome": "passed",
+  "note": "",
+  "ended": "finished",
+  "usd": 0.155764,
+  "most_usd": 0.25,
+  "seconds": 100,
+  "calls": 10,
+  "refused_calls": 1,
+  "memory_lines_kept": 10,
+  "commit": "89ec328badee1e465fbf3f43d2f26b65a574416f",
+  "pi_exit": "0"
+}

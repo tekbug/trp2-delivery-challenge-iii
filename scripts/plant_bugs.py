@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SLOW_TESTS = {"harness/stages.py": ["tests/test_stage.py"], "harness/box/": ["tests/test_stage.py"]}
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -66,6 +67,21 @@ BUGS += [
     ("a build may make a model rest for ever", "harness/memory.py", " <= time.time() * 1000", ""),
     ("the same lesson is learned twice", "harness/memory.py", "lent_at_s * 1000 <= ", "0 < "),
 ]
+BUGS += [
+    ("a failed call is a finished stage", "harness/stages.py", 'if last.get("stopReason") != "stop":', "if False:"),
+    ("a stage that changed nothing passes", "harness/stages.py", "if not evidence.changed:", "if False:"),
+    ("the gateway's money refusal is ignored", "harness/stages.py", 'any(c.get("status") == 402 for c in evidence.calls) or ', ""),
+    ("the router's money stop is ignored", "harness/stages.py", ' or any(r.get("kind") == "stopped" for r in evidence.records)', ""),
+    ("the kill switch stops nothing", "harness/stages.py", 'if self.stop_file.exists():\n                    await _docker("kill"', 'if False:\n                    await _docker("kill"'),
+    ("the kill switch lets a new stage start", "harness/stages.py", "            if self.stop_file.exists():\n                work.outcome", "            if False:\n                work.outcome"),
+    ("a hung stage runs for ever", "harness/stages.py", "if time.monotonic() > give_up_at:", "if False:"),
+    ("both of a box's deadlines are gone", "harness/box/build.sh", 'timeout "$STAGE_SECONDS" pi', "pi"),
+    ("a failed stage leaves its changes", "harness/stages.py", '_git(product, "reset", "-q", "--hard", base)', "pass"),
+    ("the builder can reach the internet", "harness/stages.py", '"--network", name, "-e", "GATEWAY', '"--network", "bridge", "-e", "GATEWAY'),
+    ("the gateway has no limit", "harness/box/gateway.mjs", "if (spent >= Number(limit)) {", "if (false) {"),
+    ("the gateway allows any model", "harness/box/gateway.mjs", "if (!models.includes(body.model))", "if (false)"),
+    ("the stage's cost is not recorded", "harness/stages.py", "work.cost_usd = evidence.usd", "pass"),
+]
 ROUTER_BUGS = [
     ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),
     ("R2: failures are forgotten between tasks", "router/src/memory.ts", "if (!file || !existsSync(file)) return;", "return;"),
@@ -99,7 +115,8 @@ ROUTER_BUGS = [
     ("R8: the judge may build", "router/src/policy.ts", "if (builder) throw", "if (false) throw"),
     ("R8: the judge hides behind another name", "router/src/policy.ts", "return bare(a) === bare(b);", "return a === b;"),
 ]
-ALSO = {"the live version is read once": ("if live := self.store.live_release(product_id):", "if live := fixed:")}
+ALSO = {"the live version is read once": ("harness/channel.py", "if live := self.store.live_release(product_id):", "if live := fixed:"),
+        "both of a box's deadlines are gone": ("harness/box/gateway.mjs", "if (process.env.LIFETIME_S)", "if (false)")}
 
 
 def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | None:
@@ -113,11 +130,13 @@ def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | 
             (copy / file).write_text(source.replace(old, new))
         for file in {file for file, _, _ in edits if file.endswith(".py")}:
             compile((copy / file).read_text(), file, "exec")
-        command, where = [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *TESTS], copy
+        slow = sorted({test for file, _, _ in edits for prefix, tests in SLOW_TESTS.items() if file.startswith(prefix) for test in tests})
+        command, where = [sys.executable, "-m", "pytest", "-x", "-p", "no:cacheprovider", *(slow or TESTS)], copy
         if router or any(file.startswith("router/") for file, _, _ in edits):
+            slow = []
             command, where = ["sh", "-c", "node --test test/*.test.ts"], copy / "router"
         try:
-            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=90)
+            run = subprocess.run(command, cwd=where, capture_output=True, text=True, timeout=400 if slow else 90)
         except subprocess.TimeoutExpired:
             return "(the tests never finished)"
         if run.returncode == 0:
@@ -128,7 +147,7 @@ def run_tests(edits: list[tuple[str, str, str]], router: bool = False) -> str | 
 
 def try_bug(bug: tuple[str, str, str, str]) -> str | None:
     name, file, right, wrong = bug
-    return run_tests([(file, right, wrong)] + ([(file, *ALSO[name])] if name in ALSO else []))
+    return run_tests([(file, right, wrong)] + ([ALSO[name]] if name in ALSO else []))
 
 
 def main() -> int:

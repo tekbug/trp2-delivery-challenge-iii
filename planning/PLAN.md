@@ -25,7 +25,7 @@ Each step ends in something we can run. A step starts only when the one above it
 | 0b | The model router, updated and tried on small real builds (E006 to E008) | Done on 15 Dec. Asked for by the user | Tue |
 | 1 | Front door with storage and background orders | Our tests pass (done 14 Dec), then the Sim Hours contract check passes (our mock of it passes; the real one waits for Sim Hours to open) | Tue midday |
 | 2 | Our mock of Sim Hours: people, services, approvals, repeats, 503s, the change order, the scoring | Done on 14 Dec: a right desk passes, and 16 desks with one fault each fail | Mon |
-| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. Includes F3, F4, F6, F8, F10, F12, F15 and F16 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
+| 3 | Shortest full path: discovery, mold, one builder, gate, release, traffic. The stage runner (3.1) is done. Includes F3, F4, F6, F8, F10, F12, F15 and F16 from [FAILURES.md](FAILURES.md) | E1 to E10 correct on our copy, no repeated payment, under $1 | Wed morning |
 | 4 | Change while live | Tickets opened after the change order wait for the new version, no delivery is lost in the switch, and E1 and E3 follow the new policy | Wed midday |
 | 5 | Real Halden Trail runs, up to 3 | A run is marked, 3 hours before the deadline | Wed 20:00 |
 | 6 | Full stage loop: issues, routing, retries, planted bugs | Each rule has a check, and a record shows which bugs were caught | Thu |

@@ -1,10 +1,10 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Tuesday 15 December 2026, 01:00 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Tuesday 15 December 2026, 09:00 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the front door, the mock of Sim Hours and the model router work. Nothing joins them yet, so **the harness cannot
-build an app**. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
+**In one line:** the front door, the mock of Sim Hours, the model router and the stage runner work. Nothing joins them yet, so **the
+harness cannot build an app**. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
 
 ## Next: the first full path (plan step 3)
 
@@ -12,7 +12,7 @@ In this order. Each one ends in something that runs.
 
 | # | Build | Done when | Start from |
 | --- | --- | --- | --- |
-| 3.1 | **Stage runner.** Starts Pi in a container, sets money aside, stops the stage at its share, saves the trace | A stage that fails, hangs or overspends is recorded as failed, never as done. Someone can stop it halfway (F3, F4, F12) | `experiments/E008-small-real-build/`: `run.py`, `stage.sh` and `gateway.mjs` already do most of this for one build |
+| 3.1 | **Done 15 Dec.** Stage runner: `harness/stages.py` and `harness/box/` | A stage that fails, hangs or overspends is recorded as failed, never as done. Someone can stop it halfway (F3, F4, F12) | `tests/test_stage.py`, and one real build in E009: 11 of 11 hidden checks, $0.156 |
 | 3.2 | **Discovery.** Ask the client's people, then write their rules as the mold | Every rule in the mold points at who said it. On our mock, all twelve rules are found | `harness/world.py`, our mock in `twin/` |
 | 3.3 | **Product base.** Retries, one payment per action, step record, health check | Its own tests pass, with no client's name in it | Choices 4 to 6 in [DESIGN.md](DESIGN.md) |
 | 3.4 | **One build** from the base and the mold, through the router | The app starts, answers a delivery, and its cost is in the store | 3.1 to 3.3 |
@@ -55,11 +55,14 @@ Work goes on with these unless the user says otherwise.
 
 ## Built, but not connected
 
-- `harness/memory.py` passes what the router learned from one build to the next. Nothing calls it yet. 3.1 should: `lend` before a build,
-  `take_back` after it.
-- `ROUTER_CEILING_USD` tells the router what is left for a build. 3.1 should set it.
-- `gateway.mjs` sits in an experiment. 3.1 should move it into the harness, and it should be the only address a builder can reach.
-  In E008 the container could still reach the internet.
+- **No pipeline calls `StageRunner` yet.** 3.4 does: build the product's repository, then `await runner.run(run, AgentStage(...), product)`.
+  The runner already sets the money aside, passes the share to the router (`ROUTER_CEILING_USD`), starts at low effort, and lends and
+  takes back the models' memory.
+- **Clean up boxes left by a crash.** If the harness dies during a stage, its box ends by itself 30 seconds after the stage's time
+  limit, but the stopped containers and the network stay. 3.4 should remove every `vdh-` container and network when the harness starts
+  (F17).
+- **Saturday's sandbox may not allow Docker** inside our own container. Then the box becomes a separate system user with no network
+  but a local gateway, as DESIGN choice 9 first planned. Plan step 9.
 
 ## Traps we already paid for
 
@@ -67,7 +70,10 @@ Work goes on with these unless the user says otherwise.
 - **Pi reads its shortening limit under the router's name,** not the real model's. Leave `router/settings.json` as it is.
 - **Start a build with `--thinking low`.** The router keeps the level Pi was started with.
 - **Run a reference answer against new checks first.** E008's checks had a wrong expected order until we did.
-- **Docker on this Mac reaches the host** at `host.docker.internal`.
+- **Docker on this Mac reaches the host** at `host.docker.internal`, except from an `--internal` network, which reaches only the
+  containers on it. That is how the builder's box works.
+- **Planted bugs run four at a time.** A test that looks at Docker as a whole sees the other runs' containers. Check your own box by
+  name, or a bug looks caught for the wrong reason.
 
 ## Names: fixed, and left on purpose
 
@@ -83,11 +89,11 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 ## State of the checks
 
-| Check | Result on 15 December |
+| Check | Result on 15 December, 09:30 EAT |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 63 pass |
+| `.venv/bin/python -m pytest` | 74 pass, 11 of them the stage runner's (they need Docker) |
 | `(cd router && node --test test/*.test.ts)` | 79 pass |
-| `.venv/bin/python scripts/plant_bugs.py` | 72 of 72 planted bugs caught |
+| `.venv/bin/python scripts/plant_bugs.py` | 85 of 85 planted bugs caught, 13 of them in the stage runner |
 | Our mock's full shift | 50 of 50 answered, **0 of 46 solved**, because there is no app (E003) |
 
-**Money:** $4.66 of $6 left on the OpenRouter key. $1.34 went on E006 and E008.
+**Money:** $4.50 of $6 left on the OpenRouter key. $1.50 went on E006, E008 and E009.

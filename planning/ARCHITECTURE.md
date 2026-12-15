@@ -42,6 +42,8 @@ flowchart LR
 | `trace.py` | Write down every event in order, with secrets hidden |
 | `world.py` | Talk to the client's world with one of the two tokens |
 | `contact.py` | Two practice modes: look at the world, or walk the contract with a stand-in product |
+| `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
+| `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
 | `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |
 

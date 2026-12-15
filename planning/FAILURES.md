@@ -20,6 +20,12 @@ every row at 3.
 | A model is busy, slow or not offered (was F5) | Its backup takes over in the same session, and the next build knows | Router tests R1 to R3, E007 |
 | A routed build runs out of money | It stops before a call it cannot pay for | Router tests R5, E007 |
 | The judge is added to the builders | The router does not start | Router test R8 |
+| An agent fails but Pi reports success (was F4) | The stage is failed: it needs a normal last message and a change | `test_stage.py` |
+| An agent stage spends past its share while running (was F3) | The gateway refuses every call once the share is spent, and the stage is failed | `test_stage.py` |
+| An agent stage hangs | It is stopped at its time limit and its containers are removed | `test_stage.py` |
+| A person wants every agent stage stopped now (part of F12) | `touch var/STOP` stops them, and no new one starts until the file is gone | `test_stage.py` |
+| The builder reaches the internet or the key (part of F8) | Its box reaches only the model gateway, which holds the key and allows only our models | `test_stage.py`, E009 |
+| A failed stage leaves half a change | The product goes back to how it was, and the change is kept in the stage's record | `test_stage.py` |
 | A build writes something false, or a client's data, into the memory of the models | Only well-formed facts come back, and they cannot loosen a rule | `test_memory.py`, router tests R2 |
 
 ## Open
@@ -28,21 +34,22 @@ every row at 3.
 | --- | --- | --- | --- |
 | F1 | **There is no app.** The stand-in answers everything and solves nothing | Every outcome | 3 |
 | F2 | **The old version answers after the rule has changed** | Wrong decisions for every ticket opened before version 2 is live | 4 |
-| F3 | **A stage passes its own maximum while running.** Solved for the routed build (15 Dec), open for discovery and the judge | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
-| F4 | **An agent fails but its program reports success** (E004) | An empty build treated as finished | 3 |
+| F3 | **A stage passes its own maximum while running.** Solved for agent stages (15 Dec). Open for the judge, which calls Opus directly. One call already under way can still pass the share by its own cost | Money past the $1 cap, up to what that stage uses before anyone looks | 3 |
+| F4 | **An agent fails but its program reports success** (E004). Handled for agent stages on 15 Dec, see above | An empty build treated as finished | 3 |
 | F5 | **None of our models is offered in Saturday's sandbox.** The router replaces a missing model only from its own list | The stage does nothing | 9: fill the roles from the service's list |
 | F6 | **The scenario's deadline is shorter than 45 seconds** | Slow deliveries counted as missed | 3 |
 | F7 | **A delivery is still failing after 15 minutes** | It stays stored with its last error, and nobody is told | 4 |
-| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1. In E008 the agent's container could reach the internet, so a real build must reach only the model gateway | 3, then proved in 6 |
+| F8 | **The builder reads the checks or the practice answers** | The gate proves nothing. Checks row scores 1. The builder's box now reaches only the model gateway (15 Dec). Open: the checks must also live outside the box | 3, then proved in 6 |
 | F9 | **Builder and judge misread the same rule the same way** | A wrong app passes the gate | 3: the judge reads the conversation, not only the mold. Proved in 6 |
 | F10 | **A customer's message gives the app orders** | Money moved against the rules | 3, with a check for it |
 | F11 | **The change takes longer to build than the shift lasts** | Change reported late or never | 4, timed on our mock |
-| F12 | **Nobody can stop a run halfway** | No kill switch, which the brief asks for | 3 |
+| F12 | **Nobody can stop a run halfway.** Agent stages stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 3 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
 | F15 | **Neon is down.** It is the only model allowed to write, so it has no backup | The build fails after four retries, and the order must be tried again | 3: the stage runner starts the stage again |
 | F16 | **A first app costs more than $0.50 to build.** One small page cost $0.12 to $0.15 (E008) | The build stops unfinished | 3: the base does the hard parts, then measure |
 
+| F17 | **The harness dies during a stage.** The box ends by itself 30 seconds after the stage's time limit (two deadlines, one in each container), but a restart starts a new stage at once, and the old containers stay until removed | Up to one stage's share spent twice | 3.4: remove left boxes when the harness starts |
 ## How we think agents will fail
 
 Predictions, written before the first build, so that we can say later which were right.

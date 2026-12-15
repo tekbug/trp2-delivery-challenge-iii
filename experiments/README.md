@@ -13,6 +13,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E006](E006-real-models/) | What do the real models do? | Free GLM refused all 31 calls. Neon caches by itself and can take over from GLM |
 | [E007](E007-updated-router-offline/) | Does the updated router hold when models fail or money runs out? | Yes, in all 8 cases |
 | [E008](E008-small-real-build/) | Does routing save money on a real build? | About a third on one small page, two runs each |
+| [E009](E009-stage-runner/) | Does the stage runner work with real models? | Yes: 11 of 11 hidden checks, $0.156, nothing but the gateway reachable |
 
 ## E001: the front door
 
@@ -223,3 +224,21 @@ Free GLM was down for all three routed builds, so paid GLM did the reading. [sum
 
 **Limits:** one easy page, two runs each, one night. A whole first app will cost more, and nobody has measured it. The agent's
 container could also reach the internet, which a real build must not (F8).
+
+## E009: the stage runner, with real models
+
+**Question:** does `harness/stages.py` run a real build: the box, the gateway with real OpenRouter replies, the money, the memory?
+
+Run on 15 December 2026 at 08:40 EAT for $0.156. The same order and hidden checks as E008, a share of $0.25, and the router at low
+effort. `run.py` wrote [result.json](E009-stage-runner/result.json), and the stage kept its own record in `runs/`.
+
+| Asked | Answer |
+| --- | --- |
+| Did the product pass? | 11 of 11 hidden checks. The agent wrote 9 tests of its own |
+| What did it cost? | $0.156: $0.150 Neon, $0.006 paid GLM. Recorded in the store as the gateway counted it |
+| Did the free model answer? | No: its one call was refused with 429, and paid GLM took over |
+| Did the memory learn? | 10 lines came back, the first saying that the free model is busy |
+| Is the key anywhere in what was kept? | No |
+
+E008's routed builds at low effort cost $0.149 and $0.124, so the box adds nothing to the price. One run, so this shows that the runner
+works, not what a build costs.

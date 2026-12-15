@@ -1,0 +1,176 @@
+diff --git a/src/html.mjs b/src/html.mjs
+index 6cd9016..4a7714a 100644
+--- a/src/html.mjs
++++ b/src/html.mjs
+@@ -6,7 +6,7 @@ nav a{margin-right:1rem}table{border-collapse:collapse;width:100%}th,td{text-ali
+ 
+ export const page = (title, body) => `<!doctype html>
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)} · Tool library</title><style>${STYLE}</style></head>
+-<body><nav><a href="/">Home</a><a href="/tools">Tools</a></nav><main><h1>${esc(title)}</h1>
++<body><nav><a href="/">Home</a><a href="/tools">Tools</a><a href="/late">Late</a></nav><main><h1>${esc(title)}</h1>
+ ${body}
+ </main></body></html>`;
+ 
+diff --git a/src/pages/late.mjs b/src/pages/late.mjs
+new file mode 100644
+index 0000000..3c78b65
+--- /dev/null
++++ b/src/pages/late.mjs
+@@ -0,0 +1,32 @@
++import { addDays, daysBetween } from "../dates.mjs";
++import { esc, page, table } from "../html.mjs";
++
++export function late(store, { today }) {
++	const items = [];
++	for (const loan of store.loans()) {
++		if (loan.returned) continue;
++		const member = store.member(loan.member);
++		const due = addDays(loan.from, member?.volunteer ? 28 : 14);
++		const daysLate = daysBetween(due, today);
++		if (daysLate <= 0) continue;
++		items.push({ loan, member, due, daysLate });
++	}
++
++	items.sort((a, b) => b.daysLate - a.daysLate || a.loan.member - b.loan.member);
++
++	const lateCount = new Map();
++	for (const { loan } of items) {
++		lateCount.set(loan.member, (lateCount.get(loan.member) ?? 0) + 1);
++	}
++
++	const rows = items.map(({ loan, member, due, daysLate }) => {
++		const name = esc(member?.name ?? `#${loan.member}`);
++		const flag = lateCount.get(loan.member) >= 3 ? ' <span class="late">No more loans</span>' : "";
++		const tools = loan.tools.map((n) => esc(store.tool(n)?.name ?? `#${n}`)).join(", ");
++		return [esc(loan.member), `${name}${flag}`, tools, esc(due), `<span class="late">${daysLate}</span>`];
++	});
++
++	const count = lateCount.size;
++	const summary = count === 0 ? "" : `<p>${count} ${count === 1 ? "member has" : "members have"} late tools.</p>\n`;
++	return page("Late", summary + table(["Number", "Member", "Tools", "Due", "Days late"], rows, "Nothing is late."));
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index e0e57c7..9bafb93 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -2,10 +2,11 @@ import { createServer } from "node:http";
+ import { isDay, todayIs } from "./dates.mjs";
+ import { esc, page } from "./html.mjs";
+ import { home } from "./pages/home.mjs";
++import { late } from "./pages/late.mjs";
+ import { tools } from "./pages/tools.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const PAGES = { "/": home, "/tools": tools };
++const PAGES = { "/": home, "/tools": tools, "/late": late };
+ 
+ /** An address such as "/tools?today=2026-05-09" in, { status, html } out. */
+ export function handle(url, store = openStore()) {
+diff --git a/test/pages.test.mjs b/test/pages.test.mjs
+index 69d3928..610f6f6 100644
+--- a/test/pages.test.mjs
++++ b/test/pages.test.mjs
+@@ -1,8 +1,103 @@
+ import assert from "node:assert/strict";
+ import { test } from "node:test";
+ import { handle } from "../src/server.mjs";
++import { openStore } from "../src/store.mjs";
+ 
+ test("the home page counts the tools", () => assert.match(handle("/").html, /\d+ tools, \d+ of them out/));
+ test("the tools page says where a tool is", () => assert.match(handle("/tools").html, /In the shed/));
+ test("an unknown page is not found", () => assert.equal(handle("/nothing").status, 404));
+ test("a day that does not exist is refused", () => assert.equal(handle("/?today=2026-02-30").status, 400));
++
++test("the menu links to the late page", () => {
++	assert.match(handle("/").html, /<a href="\/late">Late<\/a>/);
++});
++
++test("when nothing is late, the late page says so", () => {
++	const { status, html } = handle("/late?today=2026-04-01");
++	assert.equal(status, 200);
++	assert.match(html, /Nothing is late\./);
++	assert.doesNotMatch(html, /<table>/);
++});
++
++test("members get 14 days, volunteers get 28 days, and the last day is on time", () => {
++	const store = openStore({
++		members: [
++			{ number: 1, name: "Member One", phone: "555-0001", volunteer: false },
++			{ number: 2, name: "Volunteer Two", phone: "555-0002", volunteer: true },
++		],
++		tools: [
++			{ number: 1, name: "Spade", kind: "Garden" },
++			{ number: 2, name: "Fork", kind: "Garden" },
++		],
++		loans: [
++			{ member: 1, tools: [1], from: "2026-04-01", returned: null },
++			{ member: 2, tools: [2], from: "2026-04-01" },
++		],
++	});
++
++	// Day 14: both on time
++	assert.match(handle("/late?today=2026-04-15", store).html, /Nothing is late\./);
++
++	// Day 15: member is 1 day late, volunteer is still on time
++	const day15 = handle("/late?today=2026-04-16", store).html;
++	assert.match(day15, /Member One/);
++	assert.match(day15, /2026-04-15/);
++	assert.doesNotMatch(day15, /Volunteer Two/);
++
++	// Day 28: volunteer is still on time on the last day
++	const day28 = handle("/late?today=2026-04-29", store).html;
++	assert.doesNotMatch(day28, /Volunteer Two/);
++
++	// Day 29: volunteer is 1 day late
++	const day29 = handle("/late?today=2026-04-30", store).html;
++	assert.match(day29, /Volunteer Two/);
++	assert.match(day29, /2026-04-29/);
++});
++
++test("late loans are sorted by most overdue first, then lower member number", () => {
++	const { html } = handle("/late?today=2026-05-09");
++	const rows = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)][0][1]
++		.match(/<tr>[\s\S]*?<\/tr>/g)
++		.map((r) => [...r.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1]));
++
++	// Expected order of [member number, days late] on 2026-05-09:
++	// 104 (21), 104 (14), 112 (8), 101 (7), 103 (7), 104 (7), 111 (7), 108 (1)
++	assert.deepEqual(
++		rows.map((r) => [Number(r[0]), Number(r[4].replace(/<[^>]+>/g, ""))]),
++		[
++			[104, 21],
++			[104, 14],
++			[112, 8],
++			[101, 7],
++			[103, 7],
++			[104, 7],
++			[111, 7],
++			[108, 1],
++		],
++	);
++
++	// Multi-tool loan shows all tools
++	const row101 = rows.find((r) => r[0] === "101");
++	assert.match(row101[2], /Jigsaw, Clamp set/);
++});
++
++test("counts distinct members, flags three or more late loans, escapes names, and hides phones", () => {
++	const { html } = handle("/late?today=2026-05-09");
++
++	// 6 distinct members: 101, 103, 104, 108, 111, 112 (two Ana Pires count separately; 104 counts once)
++	assert.match(html, /6 members have late tools\./);
++
++	// 104 has 3 late loans -> "No more loans" on every one of her 3 rows, and nowhere else
++	const flagMatches = html.match(/No more loans/g) ?? [];
++	assert.equal(flagMatches.length, 3);
++
++	// Escapes special characters in names
++	assert.match(html, /Lena &lt;3 Holt/);
++
++	// Returned loans are not listed (106 returned on 2026-05-09, 113 returned earlier)
++	assert.doesNotMatch(html, /Fatou Diallo/);
++	assert.doesNotMatch(html, /Milo Grant/);
++
++	// Phone numbers never appear on the page
++	assert.doesNotMatch(html, /555-/);
++});

@@ -6,6 +6,11 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**D17. Three planted bugs were "caught" by the wrong test.** We expected each bug in the stage runner to break the test written for it.
+The planted bugs run four at a time, and one test looked at every container on the machine, so it failed because of another run's
+containers. Once that test looked only at its own box, the right tests caught all three. *So:* when a planted bug is caught, read
+which test caught it. (`tests/test_stage.py`)
+
 **★ D16. Thinking costs more than reading.** We built a router to make reading cheap. In the first real builds, reading was a few
 cents, and Neon's thinking was up to 66% of the bill. One word, `low` in place of `medium`, saved at least a quarter, and the product
 still passed every hidden check. *So:* choose how hard a model thinks before choosing which model thinks. (E008)
