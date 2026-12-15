@@ -6,6 +6,10 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D42. The old app on the new mock: 4 of 33.** We played the app of the 93 run, as our gate had released it, on the mock that now behaves like the real thing. Our own guard
+stopped it, as in the first minutes of the real run. It cost 2 cents, and the gate had let this app pass 7 of 7. With today's base it got 27. *So:* play a shift on the mock
+before going live. The gate checks the rules, and the shift checks everything around them. (E016)
+
 **★ D41. The first stricter mock found a mistake on its first day.** We expected it to show again what the real run had shown. It also showed something new: the real service says
 only "channel unknown" when it refuses `#refund-approvals`, and our retry without the `#` waited for the refusal to name the channel. So it had never worked there, and nobody had
 noticed. And our mock had accepted two amounts for one refund, $62 and $70, so one of the two wrong payments of E015 could not be seen at home. *So:* copy the real answers,

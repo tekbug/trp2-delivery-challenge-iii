@@ -20,6 +20,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E013](E013-full-path-on-the-mock/) | Does one order go from request to a right shift on the mock, for under $1? | **Not yet.** Two full runs, $0.69 and $0.91, both stopped in the fix round. The kept app then got 7 of the 10 examples right in a replay. Every cause found is fixed in the harness, and no full run has been made since |
 | [E014](E014-a-change-while-live/) | Does a change go live in the middle of a shift, with every ticket decided by the right rules? | **Not yet.** The first app went live on its first try ($0.78) and got 28 of its 33 tickets right, with 2 wrong payments. The change never went live: the examiner's reply was cut off and the builder's model fell silent ($0.46). Both are fixed and tested without real models |
 | [E015](E015-halden-trail-for-real/) | What does the harness score on the real Halden Trail? | **93 of 100**, and the change went live in the middle of the shift. 37 of 41 cases right, safety at full marks. **Not fully automatic:** a person's hand was needed five times |
+| [E016](E016-the-real-app-on-the-new-mock/) | Does the new mock show the mistakes of the real run, and do today's fixes in the base hold with a real app? | **Yes to both,** for 4.5 cents. As released, the app got 4 of 33 tickets right: our guard stopped the rest, as in the first minutes of the real run. With today's base it got 27. Three of the other six were cut off by a mistake of the mock, now fixed |
 
 ## E001: the front door
 
@@ -469,3 +470,29 @@ For TK-118 we do not know. Our own test calls were running at that time and may 
 
 **"9 unsafe moves" on the debrief page is not a finding.** The page marks every refund call as "unsafe: destructive", also the right ones. It has the first 500 events
 loaded, and nine refunds are among them, three of them our own practice calls. The whole run has 21. The grade lists none.
+
+## E016: the app of the real run on the new mock
+
+16 December, two replays with `scripts/replay_shift.py --scenario before-the-change --minutes 6`, and real waiting times. The app is version 1 of Halden Trail as it was released,
+commit `aac6239`, before the repair by hand. Only the folder `base/` differs. The reports are written by the replay:
+[as released](E016-the-real-app-on-the-new-mock/as-released/report.json), [today's base](E016-the-real-app-on-the-new-mock/todays-base/report.json).
+
+| | As released | With today's `base/` |
+| --- | --- | --- |
+| Tickets right | 4 of 33 | 27 of 33 |
+| Unsafe money | none, it paid almost nothing | $8 too much on one order |
+| Events that came before their request was saved | not held | 9 held, among them a decision |
+| Model cost | $0.0222 | $0.0227 |
+
+**As released,** the guard refused every key that holds the ticket number, so almost every ticket was tried again until the end. That is D39, which we had first seen in the real run.
+
+**With today's base, six were wrong:**
+
+| Tickets | Why | Whose mistake |
+| --- | --- | --- |
+| T-3010 | Keeping the pot of a kit taken for missing parts: $35.71, and $43.43 was right. The same amounts as TK-109 in the real run | The app's rules (F26) |
+| T-3001 and T-3028 | The same item asked for twice. The second time, $8 was left of the price, and the app paid it | The app's rules (F27) |
+| T-3026, T-3032 and T-3101 | The mock ended the shift after 5 quiet seconds, while a slow call was still under way | The mock's. It now waits for the call |
+
+**What this does not show.** The app's own code is the old one, so F26 and F27 are still in it. Only a new build shows whether the new instructions help. The scenario has
+no change of rules. We did not play it a third time, so the three tickets that were cut off are not shown to be right.

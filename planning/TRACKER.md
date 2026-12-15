@@ -1,14 +1,14 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Wednesday 16 December 2026, 02:40 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 03:10 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** the real Halden Trail run is closed with **93 of 100**. The app and the rule change both went live, for $1.71 of model money, and a person's hand was needed
-five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRouter has **$0.71** left, which does not pay for another run.
+five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRouter lets this key spend **$0.67** more, which does not pay for another run.
 
 ## Before Friday, 09:00 EAT
 
-Fixed on 16 December, and tested on the mock without paying. **None of it has been seen with real models yet,** except where E016 says so.
+Fixed on 16 December, and tested on the mock without paying. E016 shows the first one with a real app. **The others have not been seen with real models yet.**
 
 | What | Now |
 | --- | --- |
@@ -16,7 +16,7 @@ Fixed on 16 December, and tested on the mock without paying. **None of it has be
 | The practice step (F25) | Code calls every service itself: 17 of 17 on the mock |
 | A restart, and money for correcting the rules (F28) | A stage notes its cost while it runs. $0.055 is kept for the correction |
 | Two wrong amounts (F26, F27) | Builder and examiner have a rule for each |
-| The mock | Held to the shapes, refusals and times of the real run |
+| The mock | Held to the shapes, refusals and times of the real run. The old app gets 4 of 33 right on it, and 27 with today's base (E016) |
 
 | # | What is left | Why |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ front door. The record must say that no app was built.
 | What | Needed for |
 | --- | --- |
 | **Ask the tutor how a harness run is handed in for the interim.** A tutor said on 16 Dec: runs from My agents / Endpoints are tracked apart from assignment attempts, do not sync to Tenx, and do not use up the 3 attempts; Tenx counts human runs only. So the 93 run does not reach Tenx by itself. The interim page says the opposite: the harness plays, and the run marked in Sim Hours is the submission. **Seen in Sim Hours on 16 Dec:** the Play page has a "Submit as final" button, hidden for us. The run is stored with this assignment's id, and the assignment still says 0 attempts and `can_submit_final: false`. "Start" on that page opens a new run at once and does not call our harness. Open until the tutor answers that | The interim, Wed 16 Dec 23:00 EAT |
-| **Money.** OpenRouter has $0.71. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
+| **Money.** This key may spend $0.67 more at OpenRouter, and the account holds $1.25: raising the key's limit gives $0.58 without paying. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Let the graders into this repository: it is private | The code submission |
 | Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
@@ -137,4 +137,4 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 | 3.6 and step 4 on the mock | **Not passed.** 28 of 46 tickets right, 2 unsafe payments, change not live (E014) |
 | The real Halden Trail | 93 of 100, 37 of 41 cases right, change live (E015) |
 
-**Money:** $8.29 of $9 is spent on OpenRouter, $0.71 is left. Anthropic: about $2.50 spent this week, $0.62 and $0.27 of it in E015.
+**Money:** $8.33 of this key's $9 is spent on OpenRouter, $0.67 is left. Anthropic: about $2.50 spent this week, $0.62 and $0.27 of it in E015.

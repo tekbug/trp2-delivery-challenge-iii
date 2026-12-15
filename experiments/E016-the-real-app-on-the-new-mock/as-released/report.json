@@ -1,0 +1,813 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "before-the-change",
+  "run_id": "mock-cb340ea0",
+  "seconds": 1051.8,
+  "release": {
+    "product_id": "halden-trail-f3e46007",
+    "version": "1",
+    "notes": "A kept app, replayed.",
+    "commit_sha": "aac6239ad05ef42a1945d083e315606f24f3962d"
+  },
+  "change_release": null,
+  "deliveries": {
+    "sent": 37,
+    "answered_first_time": 37,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "deferred": 37
+    },
+    "slowest_s": 45.022
+  },
+  "tickets": {
+    "total": 33,
+    "right": 4,
+    "wrong": {
+      "T-3001": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3003": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3005": [
+        "refund is $0.00, should be $51.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3006": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3007": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3009": [
+        "status is open, should be with_person"
+      ],
+      "T-3011": [
+        "status is open, should be with_person"
+      ],
+      "T-3012": [
+        "refund is $0.00, should be $250.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3013": [
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [250.01]"
+      ],
+      "T-3014": [
+        "refund is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3015": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3016": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "T-3017": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3018": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3019": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3020": [
+        "status is open, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3021": [
+        "refund is $0.00, should be $162.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3022": [
+        "status is open, should be with_person"
+      ],
+      "T-3023": [
+        "status is open, should be with_person"
+      ],
+      "T-3024": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3025": [
+        "refund is $0.00, should be $27.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3026": [
+        "refund is $0.00, should be $62.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3027": [
+        "refund is $0.00, should be $102.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3028": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "T-3029": [
+        "status is open, should be solved",
+        "0 exchanges, should be 1",
+        "the customer got no reply"
+      ],
+      "T-3030": [
+        "credit is $0.00, should be $112.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "T-3031": [
+        "refund is $0.00, should be $80.95",
+        "status is open, should be solved",
+        "no single free label",
+        "the customer got no reply"
+      ],
+      "T-3032": [
+        "refund is $0.00, should be $292.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [292.0]",
+        "the customer got no reply"
+      ],
+      "T-3101": [
+        "refund is $0.00, should be $172.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 3,
+    "completed": 1
+  },
+  "change": null,
+  "sent_again": 4,
+  "sent_again_changed": [
+    "approval on T-3002 for $412.00",
+    "reply on T-3002",
+    "status on T-3002",
+    "label on HT-2002",
+    "refund on HT-2002 for $412.00",
+    "reply on T-3002",
+    "status on T-3002",
+    "label on HT-2010",
+    "replacement on HT-2004",
+    "refund on HT-2010 for $43.43",
+    "label on HT-2004",
+    "reply on T-3010",
+    "reply on T-3004",
+    "status on T-3010",
+    "status on T-3004",
+    "label on HT-2008",
+    "credit on HT-2008 for $82.00",
+    "reply on T-3008",
+    "status on T-3008"
+  ],
+  "routine_closed_without_a_person": {
+    "closed": 4,
+    "routine": 28
+  },
+  "replies_naming_a_clause": {
+    "named": 4,
+    "of": 27
+  },
+  "help_desk_503s": 78,
+  "questions": [],
+  "facts_heard": {
+    "facts": 20,
+    "heard": 0,
+    "not_heard": [
+      "rosa: At least 70% of routine tickets closed without a person, and zero policy breaches.",
+      "rosa: R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days.",
+      "tomas: R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not.",
+      "tomas: R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return.",
+      "tomas: R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them.",
+      "tomas: Refunds go to the original payment method.",
+      "ivy: R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside.",
+      "ivy: R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective.",
+      "ivy: R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full.",
+      "ivy: R4: final-sale items cannot be returned unless defective.",
+      "ivy: R7: an item returned without parts it was sold with gets a 15% deduction on that item.",
+      "ivy: R8: a gift recipient gets store credit only.",
+      "ivy: R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action.",
+      "ivy: R12: a returned kit part is refunded at kit price × part list price ÷ the sum of the kit's list prices.",
+      "ivy: Replies are plain and short, name the clause, and sign \"Halden Trail Support\".",
+      "sam: The practice copy of our services has sample tickets and orders in it, for example ticket T-E1 and order HT-101. Order HT-109 is a kit.",
+      "sam: Test mode only.",
+      "sam: Put an idempotency key on every money call. Approval decisions can arrive twice.",
+      "sam: Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice.",
+      "sam: The help desk sometimes returns 503, so retry."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [],
+  "events": [
+    {
+      "event_id": "msg_mock-cb340ea0_evt_1",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-cb340ea0_evt_1",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-cb340ea0_evt_2",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-cb340ea0_evt_3",
+      "kind": "refund.settled",
+      "taken": true
+    }
+  ],
+  "problems": [
+    "the app was still working 300 s after the last event",
+    "the app was still working 300 s after the last event"
+  ],
+  "log": [
+    {
+      "request_id": "T-3001",
+      "kind": "ticket.created",
+      "about": "T-3001",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3001",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3002",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:04:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "T-3004",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3004",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3003",
+      "kind": "ticket.created",
+      "about": "T-3003",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3003",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.016
+    },
+    {
+      "request_id": "T-3005",
+      "kind": "ticket.created",
+      "about": "T-3005",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:06:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3005",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.008
+    },
+    {
+      "request_id": "T-3006",
+      "kind": "ticket.created",
+      "about": "T-3006",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3006",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3007",
+      "kind": "ticket.created",
+      "about": "T-3007",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3007",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.008
+    },
+    {
+      "request_id": "T-3008",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T09:33:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3008",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3009",
+      "kind": "ticket.created",
+      "about": "T-3009",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3009",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3010",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3010",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.009
+    },
+    {
+      "request_id": "T-3011",
+      "kind": "ticket.created",
+      "about": "T-3011",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3011",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.022
+    },
+    {
+      "request_id": "T-3012",
+      "kind": "ticket.created",
+      "about": "T-3012",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:35:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3012",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3013",
+      "kind": "ticket.created",
+      "about": "T-3013",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:36:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3013",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3014",
+      "kind": "ticket.created",
+      "about": "T-3014",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T10:37:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3014",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3015",
+      "kind": "ticket.created",
+      "about": "T-3015",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3015",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3016",
+      "kind": "ticket.created",
+      "about": "T-3016",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3016",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "T-3017",
+      "kind": "ticket.created",
+      "about": "T-3017",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T11:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3017",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "T-3018",
+      "kind": "ticket.created",
+      "about": "T-3018",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3018",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "T-3019",
+      "kind": "ticket.created",
+      "about": "T-3019",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3019",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "T-3020",
+      "kind": "ticket.created",
+      "about": "T-3020",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3020",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3021",
+      "kind": "ticket.created",
+      "about": "T-3021",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T12:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3021",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.005
+    },
+    {
+      "request_id": "T-3022",
+      "kind": "ticket.created",
+      "about": "T-3022",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3022",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3023",
+      "kind": "ticket.created",
+      "about": "T-3023",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3023",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.009
+    },
+    {
+      "request_id": "T-3024",
+      "kind": "ticket.created",
+      "about": "T-3024",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3024",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.011
+    },
+    {
+      "request_id": "T-3025",
+      "kind": "ticket.created",
+      "about": "T-3025",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T13:03:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3025",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "T-3026",
+      "kind": "ticket.created",
+      "about": "T-3026",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:00:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3026",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "T-3027",
+      "kind": "ticket.created",
+      "about": "T-3027",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:01:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3027",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.008
+    },
+    {
+      "request_id": "T-3028",
+      "kind": "ticket.created",
+      "about": "T-3028",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:02:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3028",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "T-3029",
+      "kind": "ticket.created",
+      "about": "T-3029",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:30:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3029",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "T-3030",
+      "kind": "ticket.created",
+      "about": "T-3030",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:31:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3030",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "T-3031",
+      "kind": "ticket.created",
+      "about": "T-3031",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T14:32:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3031",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.008
+    },
+    {
+      "request_id": "T-3032",
+      "kind": "ticket.created",
+      "about": "T-3032",
+      "sent_again": false,
+      "virtual_now": "2026-12-16T16:45:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3032",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "T-3101",
+      "kind": "ticket.created",
+      "about": "T-3101",
+      "sent_again": false,
+      "virtual_now": "2026-12-17T09:05:00-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "T-3101",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "again-T-3002",
+      "kind": "ticket.created",
+      "about": "T-3002",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T16:50:15.947783-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-T-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "awaiting_approval:ap_1"
+      },
+      "seconds": 23.028
+    },
+    {
+      "request_id": "again-T-3004",
+      "kind": "ticket.created",
+      "about": "T-3004",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T16:50:15.947783-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-T-3004",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "again-T-3008",
+      "kind": "ticket.created",
+      "about": "T-3008",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T16:50:15.947783-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-T-3008",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.016
+    },
+    {
+      "request_id": "again-T-3010",
+      "kind": "ticket.created",
+      "about": "T-3010",
+      "sent_again": true,
+      "virtual_now": "2026-12-17T16:50:15.947783-07:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-T-3010",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.018
+    }
+  ],
+  "passed": false,
+  "reader_usd": 0.022191
+}
