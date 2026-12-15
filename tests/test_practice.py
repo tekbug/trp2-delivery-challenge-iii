@@ -30,10 +30,8 @@ def tries(*calls, enough=False):
     return {"calls": [{"tool": t, "args_json": json.dumps(a) if isinstance(a, dict) else a} for t, a in calls], "enough": enough}
 
 
-READS = tries(("helpdesk_get_ticket", {"ticket_id": "T-E1"}), ("payments_get_order", {"order_id": "HT-101"}), ("payments_get_order", {"order_id": "HT-109"}))
-WRITES = tries(("payments_refund", {"order_id": "HT-101", "line_id": "L1", "amount": 100, "reason": "r"}),
-               ("payments_refund", {"order_id": "HT-101", "line_id": "L1", "amount": 10**6, "reason": "r"}),
-               ("teamchat_request_approval", {"channel": "refund-approvals", "subject": "E2", "amount": 5, "reason": "r"}),
+READS = tries(("payments_get_order", {"order_id": "PO-7"}), ("payments_get_order", {"order_id": "PO-5"}))
+WRITES = tries(("payments_refund", {"order_id": "PO-2", "line_id": "L1", "amount": 100, "reason": "r"}),
                ("mark_build_complete", {"order_id": "o-1", "release": {"version": "1"}}), ("payments_get_order", "{not json"))
 
 
@@ -50,14 +48,14 @@ class Tried:
 
 
 @asynccontextmanager
-async def trying(tmp_path, replies, **options):
+async def trying(tmp_path, replies, told="Approvals are asked in #refund-approvals, the practice channel. We are friendly.", **options):
     live, desk = Desk(PRACTICE), Desk(PRACTICE, fail_every=3)
     world, mind, store = World(TEN_EXAMPLES, live, desk, FACTORY, APP), FakeMind({"Tries": replies}), Store(tmp_path / "h.db")
     async with serving(world.app) as url, serving(mind.app) as mind_url:
         store.add_order(run_id="r", order_id="o-1", kind="new_product", product_id="p-1", client_name="Halden Trail", request_text="Returns.",
                         virtual_now=NOW, model_gateway=None, world=WorldAccess(mcp_url=f"{url}/mcp", factory_token=FACTORY, app_token=APP))
         run = OrderRun(store.order("r", "o-1"), store, Caps())
-        run.keep_answer(Answered(1, "sam", "Which records?", "w", "Try ticket T-E1 and order HT-101. We are friendly."))
+        run.keep_answer(Answered(1, "sam", "Which records?", "w", told))
         practice = Practice(upstream=Upstream(f"{mind_url}/v1", "k"), prices=PRICES, keep=tmp_path / "c", stop_file=tmp_path / "STOP", models=(GLM,),
                             pause_s=0.01, **options)
         try:
@@ -72,50 +70,56 @@ async def test_lists_and_the_pages_they_name_are_read_without_a_model(tmp_path):
         async with entering(t.run.order.world.mcp_url, FACTORY) as world:
             samples = await read_what_needs_no_id(world, await t.services())
     assert [(s.tool, s.args) for s in samples] == [("policy_list", {}), ("policy_read", {"page_id": "returns-policy"})]
-    assert "R12:" in samples[1].output["text"] and t.mind.bodies == []
+    assert "R12:" in samples[1].output["page"]["text"] and t.mind.bodies == []
 
 
-async def test_the_services_are_tried_and_put_back(tmp_path):
+async def test_every_service_is_tried_without_a_model_and_all_is_put_back(tmp_path):
     async with trying(tmp_path, [READS, WRITES, tries(enough=True)]) as t:
         samples = await t.samples()
         by_tool = {}
         for s in samples:
             by_tool.setdefault(s.tool, []).append(s)
-        assert by_tool["helpdesk_get_ticket"][0].output["text"].startswith("Hi, the rain jacket"), "a 503 is tried again"
-        assert by_tool["payments_get_order"][1].output["lines"][0]["kit_parts"][0] == {"name": "Pot", "list_price": 8000}
-        assert by_tool["payments_refund"][0].output["amount"] == 100 and "exceeds_remaining" in by_tool["payments_refund"][1].error
-        assert by_tool["teamchat_request_approval"][0].output["approval_id"] == "apr_001"
+        assert "17 of 17 services answered." in t.store.stages("r")[0]["note"]
+        assert by_tool["payments_refund"][0].output | {"refund_id": ""} == {"ok": True, "refund_id": "", "remaining": 17999, "status": "pending"}
+        assert [s.error for s in by_tool["payments_refund"][1:]] == ["payments_refund: exceeds_remaining, remaining: 17999", ""]
+        assert by_tool["teamchat_get_approval"][0].output["approval"]["status"] == "pending", "an answer gives what the next call needs"
+        assert "order_unknown" in by_tool["payments_get_order"][-3].error
         assert not t.world.built.is_set() and "mark_build_complete" not in by_tool, "only the client's own services"
-        assert t.desk.effects == [] and t.desk.orders["HT-101"].lines[0].refunded_cents == 0
+        assert t.desk.effects == [] and t.desk.orders["PO-1"].lines[0].refunded_cents == 0
         assert all("idempotency_key" not in s.args for s in samples)
-
-        stage, = t.store.stages("r")
-        assert stage["stage"] == "practice" and stage["outcome"] == "passed" and "Never seen: helpdesk_reply" in stage["note"]
         first, second, _ = t.mind.prompts("Tries")
-        assert "order HT-101" in first and "friendly" not in first, "only what names something is worth its tokens"
-        assert "No successful answer yet from: helpdesk_get_ticket" in first and '"paid": 18000' in second
+        assert "#refund-approvals" in first and "Every tool has answered once." in first and '"paid": 9000' in second
         assert await t.samples() == samples and len(t.mind.bodies) == 3, "a restart uses what was kept"
+
+
+async def test_a_model_is_not_done_while_a_service_has_never_answered(tmp_path):
+    ask = ("teamchat_request_approval", {"channel": "refund-approvals", "subject": "E2", "amount": 5, "reason": "r"})
+    async with trying(tmp_path, [tries(enough=True), tries(ask), tries(enough=True)], told="Nobody said where.") as t:
+        await t.samples()
+        first, second, *_ = t.mind.prompts("Tries")
+        assert "No successful answer yet from: teamchat_request_approval, teamchat_get_approval, teamchat_post." in first
+        assert "You sent no new call although some tools have never answered." in second
+        assert "17 of 17 services answered." in t.store.stages("r")[0]["note"], "what the model found lets the code call the rest"
+        assert len(t.mind.bodies) == 3, "it is told only once"
 
 
 async def test_a_name_refused_with_its_mark_is_tried_without_it(tmp_path):
     ask = ("teamchat_request_approval", {"channel": "#refund-approvals", "subject": "E2", "amount": 5, "reason": "r"})
     nowhere = ("teamchat_post", {"channel": "#nowhere", "text": "hi"})
-    async with trying(tmp_path, [tries(ask, nowhere)]) as t:
+    async with trying(tmp_path, [tries(ask, nowhere)], told="Nobody said where.") as t:
         samples = [s for s in await t.samples() if s.tool.startswith("teamchat")]
-    assert [(s.args["channel"], bool(s.error)) for s in samples] == [("#refund-approvals", True), ("refund-approvals", False), ("#nowhere", True), ("nowhere", True)]
+    assert [(c, bool(s.error)) for s in samples if (c := s.args.get("channel")) not in (None, "email", "practice")][:4] == [("#refund-approvals", True), ("refund-approvals", False), ("#nowhere", True), ("nowhere", True)]
     assert other_spellings(samples) == {("teamchat_request_approval", "channel", "#refund-approvals"): "refund-approvals"}
 
 
 async def test_a_service_that_is_down_for_a_moment_is_no_refusal(tmp_path):
-    async with trying(tmp_path, [tries(*(("helpdesk_get_ticket", {"ticket_id": f"T-E{n}"}) for n in range(1, 8)))]) as t:
-        samples = await t.samples()
-        assert [s.error for s in samples if s.tool == "helpdesk_get_ticket"] == [""] * 7
+    async with trying(tmp_path, [tries(*(("helpdesk_get_ticket", {"ticket_id": f"PT-{n}"}) for n in range(1, 8)))]) as t:
+        assert {s.error for s in await t.samples() if s.tool == "helpdesk_get_ticket"} == {"", "helpdesk_get_ticket: ticket_unknown"}
 
 
 async def test_a_model_that_fails_leaves_what_was_found(tmp_path):
     async with trying(tmp_path, ["not json"]) as t:
-        samples = await t.samples()
-        assert [s.tool for s in samples] == ["policy_list", "policy_read"]
+        assert "payments_refund" in [s.tool for s in await t.samples()]
         stage, = t.store.stages("r")
         assert stage["outcome"] == "passed" and "It ended early" in stage["note"]
 
@@ -142,10 +146,10 @@ def test_the_builder_finds_the_answers_in_its_repository(tmp_path):
 
 
 async def test_a_field_that_is_empty_in_every_answer_is_looked_for_in_the_records_beside(tmp_path):
-    async with trying(tmp_path, [READS, tries(enough=True)]) as t:
-        orders = [s for s in chosen(await t.samples()) if s.tool == "payments_get_order"]
-        assert [s.args["order_id"] for s in orders] == ["HT-101", "HT-109", "HT-104"], "the first two have no shipping"
-        assert orders[2].output["shipping"] == {"line_id": "shipping", "paid": 695, "refunded": 0, "remaining": 695}
+    async with trying(tmp_path, [tries(enough=True)]) as t:
+        orders = {s.args["order_id"]: s.output for s in chosen(await t.samples()) if s.tool == "payments_get_order" and not s.error}
+        assert orders["PO-1"]["order"]["lines"]["L1"]["parts"] == []
+        assert orders["PO-9"]["order"]["lines"]["L1"]["parts"][0] == {"part_id": "pot", "name": "Pot", "list_price": 8000}
 
 
 def test_the_builder_gets_each_shape_and_each_refusal_once():

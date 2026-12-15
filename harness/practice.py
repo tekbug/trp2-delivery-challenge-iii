@@ -4,6 +4,7 @@ in and never what comes out, and an app built on a guess fails on its first real
 import asyncio
 import json
 import re
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,11 @@ PAGE_CHARACTERS = 200
 SHOWN_CHARACTERS = 1500
 SAMPLES_OF_EACH = 3
 NEIGHBOURS = 12
+TRIES_FOR_EACH = 6
+FAR_TOO_MUCH = 10**8
+WORDS = "practice"
+LONGEST_NAME = 60
+NO_SUCH_ID = "none-such-0"
 FIRST_RECORDS = ("PT-1", "PO-1")
 UNAVAILABLE = re.compile(r"\b50[234]\b|unavailable|timed? ?out", re.IGNORECASE)
 MENTIONS_A_NAME = re.compile(r"\b(practice|sample|example)\b|#\w|\b(?=\w*[A-Za-z])(?=\w*\d)[\w-]{2,}\b|\b[A-Z]{2,}-\d+", re.IGNORECASE)
@@ -26,7 +32,8 @@ MENTIONS_A_NAME = re.compile(r"\b(practice|sample|example)\b|#\w|\b(?=\w*[A-Za-z
 TRIER = f"""You try out a client's services on their practice copy. Nothing there is real, and all of it is put back afterwards. An app will \
 be built from what you find: its builder knows what each service takes, and only your calls show what it answers.
 
-- Get one successful answer from every tool in the list. Read first: the answers give you the ids, names and amounts that other calls need.
+- Get one successful answer from every tool in the list. Some have answered already. The answers give you the ids, names and amounts that other \
+calls need.
 - Use only ids and names that you can see in what the client said or in an earlier answer. Never make one up, except to see a refusal.
 - Read a few different records, so that the fields that are only sometimes filled show up.
 - Then get the refusals the app will meet: an unknown id, an amount above what is left, something that cannot be done.
@@ -78,6 +85,7 @@ class Practice:
         run.at("discovering", "practice", "Trying the client's services on their practice copy.")
         purse, samples, ended = Purse(self.most_usd), [], ""
         with run.stage("practice", harness="direct", model=self.models[-1].model, most_usd=self.most_usd) as work:
+            purse.reports_to(partial(run.spent, work))
             try:
                 async with asyncio.timeout(self.seconds), entering(run.order.world.mcp_url, run.order.world.factory_token) as world:
                     await world.call("practice_reset")
@@ -85,7 +93,10 @@ class Practice:
                         samples += await read_what_needs_no_id(world, services)
                         samples += await read_the_first_records(world, services)
                         samples += await read_the_neighbours(world, services, samples)
+                        await do_everything_once(world, services, samples, names_with_marks(run))
+                        samples += await see_the_refusals(world, services, samples)
                         await self._try_the_rest(world, run, mold, services, samples, purse)
+                        await do_everything_once(world, services, samples, names_with_marks(run))
                         samples += await read_the_neighbours(world, services, samples)
                     finally:
                         await world.call("practice_reset")
@@ -108,6 +119,7 @@ class Practice:
         known = {s["name"]: s for s in services}
         setting = "\n".join(["The services:", *(json.dumps(s) for s in what_goes_in(services)), "",
                              "What the app is for:", mold.purpose, "", "What the client said that names something:", *dict.fromkeys(said)])
+        was_told = False
         for _ in range(self.rounds):
             if self.stop_file.exists():
                 raise ModelFailed("stopped by a person")
@@ -118,7 +130,11 @@ class Practice:
                                       purpose="trying the services", least_tokens=800, most_tokens=4000)
             new = [c for c in map(_readable, wanted.calls) if c and c[0] in known and not any((s.tool, s.args) == c for s in samples)]
             if not new:
-                return
+                if was_told or not missing:
+                    return
+                was_told = True
+                setting += "\n\nYou sent no new call although some tools have never answered. Send one for each of them."
+                continue
             for tool, args in new[:12]:
                 samples.append(await _call(world, known[tool], args, number=len(samples)))
                 if (other := without_marks(samples[-1])) and not any((s.tool, s.args) == (tool, other) for s in samples):
@@ -145,6 +161,72 @@ async def read_the_first_records(world: WorldClient, services: list[dict[str, An
     return [sample for s, name, value in asked if name.endswith("_id") and not (sample := await _call(world, s, {name: value})).error]
 
 
+async def do_everything_once(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample], marked: list[str]) -> None:
+    """Every service that has not answered yet is called with what the answers so far hold, until no more of them answer. No model is asked."""
+    while missing := never_answered(services, samples):
+        for service in (s for s in services if s["name"] in missing):
+            for args in _ways_to_call(service, samples, marked):
+                if any((s.tool, s.args) == (service["name"], args) for s in samples):
+                    continue
+                samples.append(await _call(world, service, args, number=len(samples)))
+                if not samples[-1].error:
+                    break
+        if never_answered(services, samples) == missing:
+            break
+
+
+async def see_the_refusals(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
+    """An amount far above what is left, and an id that nobody has. No model is asked."""
+    refused = []
+    for service in services:
+        done = next((s for s in samples if s.tool == service["name"] and not s.error), None)
+        for name, about in _inputs(service).items():
+            if done and KEY in _inputs(service) and about.get("type") == "integer" and "maximum" not in about and name in done.args:
+                refused.append(await _call(world, service, done.args | {name: FAR_TOO_MUCH}, number=len(samples) + len(refused)))
+        if done and KEY not in _inputs(service) and len(_needed(service)) == 1 and (name := _needed(service)[0]).endswith("_id"):
+            refused.append(await _call(world, service, {name: NO_SUCH_ID}))
+    return refused
+
+
+def _ways_to_call(service: dict[str, Any], samples: list[Sample], marked: list[str]) -> list[dict[str, Any]]:
+    """The inputs of one call must come from one record, so each record that was read gives its own way. The fullest records come first."""
+    needed = [n for n in _needed(service) if n != KEY]
+    records = [s for s in samples if not s.error]
+    ways = []
+    for record in sorted(records, key=lambda s: -sum(bool(_values(s, n)) for n in needed)):
+        choices = [_choices(name, _inputs(service)[name], record, records, marked, is_read=KEY not in _inputs(service)) for name in needed]
+        ways += [{n: c[min(i, len(c) - 1)] for n, c in zip(needed, choices)} for i in range(max(map(len, choices), default=1))]
+    return [w for i, w in enumerate(ways) if w not in ways[:i]][:TRIES_FOR_EACH]
+
+
+def _choices(name: str, about: dict[str, Any], record: Sample, records: list[Sample], marked: list[str], *, is_read: bool) -> list[Any]:
+    if about.get("enum"):
+        return about["enum"]
+    if about.get("type") == "boolean":
+        return [False, True]
+    if about.get("type") in ("integer", "number"):
+        return [min(about.get("maximum", 100), 10_000)] if is_read else [max(about.get("minimum", 1), 1)]
+    if about.get("type") == "array":
+        return [[]]
+    seen = _values(record, name) or [v for r in records for v in _values(r, name)][:TRIES_FOR_EACH]
+    if seen or name.endswith("_id"):
+        return [*seen, *marked[:2]] or [WORDS]
+    ids = [v for _, v in _fields(record.output) if isinstance(v, str) and re.fullmatch(r"(?=.*\d)[\w-]{2,40}", v)] if is_read else []
+    return [*ids[:2], WORDS, *marked[:2]]
+
+
+def _values(record: Sample, name: str) -> list[Any]:
+    named = [v for k, v in [*record.args.items(), *((path.rpartition(".")[2], v) for path, v in _fields(record.output))] if k == name]
+    return list(dict.fromkeys(v for v in named if isinstance(v, str) and 0 < len(v) <= LONGEST_NAME))
+
+
+def names_with_marks(run: OrderRun) -> list[str]:
+    """People write #sales, and the services mostly know it as sales."""
+    said = Conversation(run.order.client_name, run.order.request_text, {}, run.answers()).said()
+    found = [m for s in said.values() for m in re.findall(r"(?<!\w)#([A-Za-z][\w-]+)", s.words)]
+    return list(dict.fromkeys(found))
+
+
 async def read_the_neighbours(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
     """A field that is empty in every answer hides what it looks like when filled. Ids often count up, so the records beside the known
     ones are read until one shows it. No model is asked."""
@@ -166,7 +248,7 @@ async def read_the_neighbours(world: WorldClient, services: list[dict[str, Any]]
 
 def without_marks(refused: Sample) -> dict[str, Any] | None:
     """People write #sales and @ana. Many services know them as sales and ana, and refuse the mark without saying so."""
-    marked = [k for k, v in refused.args.items() if isinstance(v, str) and re.match(r"[#@]\w", v) and v in refused.error]
+    marked = refused.error and [k for k, v in refused.args.items() if isinstance(v, str) and re.match(r"[#@]\w", v)]
     return refused.args | {k: refused.args[k][1:] for k in marked} if marked else None
 
 
