@@ -1,0 +1,10 @@
+{"model": "z-ai/glm-5.3:free", "effort": "low", "status": 429, "usd": null, "seconds": 1.626}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 1556, "cached": 1024, "output": 58, "usd": 0.00126624, "seconds": 2.34}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 14235, "cached": 1536, "output": 23, "usd": 0.01827916, "seconds": 2.106}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 17582, "cached": 14080, "output": 65, "usd": 0.0088496, "seconds": 2.72}
+{"model": "z-ai/glm-5.3", "effort": "low", "status": 200, "provider": "Z.AI", "prompt": 18222, "cached": 17408, "output": 18370, "usd": 0.08649368, "seconds": 216.323}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 19292, "cached": 0, "output": 905, "usd": 0.0357255, "seconds": 16.829}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 20221, "cached": 0, "output": 4933, "usd": 0.067329, "seconds": 28.676}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 25178, "cached": 19290, "output": 5570, "usd": 0.05205375, "seconds": 32.724}
+{"model": "google/gemini-4-neon", "effort": "low", "status": "TypeError", "seconds": 151.366}
+{"model": "google/gemini-4-neon", "effort": "low", "status": 200, "provider": "Google AI Studio", "prompt": 30776, "cached": 28727, "output": 20, "usd": 0.005378025, "seconds": 7.646}

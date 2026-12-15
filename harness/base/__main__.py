@@ -8,7 +8,7 @@ from pathlib import Path
 
 import uvicorn
 
-from .reader import ModelFactReader, ModelSpec
+from .reader import ModelFactReader, parse_model_spec
 from .runtime import DeliveryHandler, ProductRuntime
 from .server import create_app
 from .store import ProductStore
@@ -32,7 +32,7 @@ def reader_from_env() -> ModelFactReader | None:
     raw_models = os.environ.get("PRODUCT_MODELS", "").strip()
     if not url or not raw_models:
         return None
-    specs = tuple(ModelSpec(m.strip()) for m in raw_models.split(",") if m.strip())
+    specs = tuple(parse_model_spec(m) for m in raw_models.split(",") if m.strip())
     if not specs:
         return None
     return ModelFactReader(base_url=url, api_key=key, models=specs)

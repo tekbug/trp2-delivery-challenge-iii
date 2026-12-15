@@ -15,9 +15,27 @@ from .orders import OrderRun, without_secrets
 from .store import StageWork
 
 IMAGE = "copperline/pi-dev:1.8.0"
+PYTHON_IMAGE = "vdh/pi-builder:1.8.0"
 BOX = Path(__file__).resolve().with_name("box")
 STOPPED_BY_A_PERSON = "stopped by a person"
 LEEWAY_S = 30
+BOX_PREFIX = "vdh-"
+
+
+async def cleanup_leftover_boxes(prefix: str = BOX_PREFIX) -> list[str]:
+    removed: list[str] = []
+    try:
+        containers = (await _docker("ps", "-aq", "--filter", f"name=^/{prefix}", check=False)).split()
+        if containers:
+            await _docker("rm", "-f", *containers, check=False)
+            removed.extend(containers)
+        networks = (await _docker("network", "ls", "-q", "--filter", f"name=^{prefix}", check=False)).split()
+        if networks:
+            await _docker("network", "rm", *networks, check=False)
+            removed.extend(networks)
+    except FileNotFoundError:
+        return []
+    return removed
 
 
 @dataclass(frozen=True)

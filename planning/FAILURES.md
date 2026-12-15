@@ -35,6 +35,9 @@ every row at 3.
 | A client service returns 503 or times out, or returns a permanent 4xx | Transient errors retry with exponential backoff and are logged in `steps`; permanent 4xx errors fail on the first attempt without retrying | `test_base.py` |
 | Version 2 goes live while an approval requested by version 1 is still pending, or a duplicate callback arrives | Versions share one WAL SQLite database (`state`, `actions`, `deliveries`, `steps`), preserving `policy_version`, and `claim_once` deduplicates repeated events | `test_base.py` |
 | Untrusted message text tries to break out of its delimiter or add extra fields in fact extraction | `ModelFactReader` frames text inside `<untrusted_message>` (escaping closing tags) and validates replies strictly against the JSON schema | `test_base.py` |
+| The harness dies during a stage leaving stopped `vdh-` containers or networks behind (was F17) | `cleanup_leftover_boxes()` removes leftover `vdh-*` containers and networks on harness startup | `test_pipeline.py` |
+| Discovery asks only one person about a subject who does not know (was F18) | `_what_is_open` flags subjects asked of only one person in multi-person clients; E011 caught Ivy's signature rule on the first run | `test_pipeline.py`, E011 |
+| A builder modifies harness-owned `base/` or leaves zero/skipped tests passing | `BuildPipeline` checks SHA-256 of `base/` after every stage and requires positive evidence of passing `unittest` runs (no skipped-only passes) | `test_pipeline.py` |
 
 ## Open
 
@@ -55,9 +58,8 @@ every row at 3.
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
 | F14 | **Our mock is wrong about Sim Hours** | We pass at home and fail there | 5: run 1 tests the mock |
 | F15 | **Neon is down.** It is the only model allowed to write, so it has no backup | The build fails after four retries, and the order must be tried again | 3: the stage runner starts the stage again |
-| F16 | **A first app costs more than $0.50 to build.** One small page cost $0.12 to $0.15 (E008) | The build stops unfinished | 3: the base does the hard parts, then measure |
-| F17 | **The harness dies during a stage.** The box ends by itself 30 seconds after the stage's time limit (two deadlines, one in each container), but a restart starts a new stage at once, and the old containers stay until removed | Up to one stage's share spent twice | 3.4: remove left boxes when the harness starts |
-| F18 | **Discovery asks the wrong person and moves on.** The right person is never asked about that subject (E010, run halden-8) | One rule missing from the app. In that run, how replies are signed | 3.4 |
+| F16 | **A first app costs more than $0.50 to build.** Standard Neon hit $0.466 one call early; half-price flex Neon finished a full first app for **$0.275** ($0.365 with discovery, E011). Watch GLM writing huge refused first edits ($0.086) and multi-round fix costs | The build stops unfinished | 3.5: measure with judge + fix loop |
+| F19 | **Builder guesses wrong output field names from MCP `inputSchema` (D21).** MCP `list_tools()` describes inputs, not response keys; in E011 the builder guessed `delivered_at` instead of `delivered_on`, passing its own `FakeWorld` tests while 7/10 live deliveries returned HTTP 500 | Live crashes despite green unit tests | 3.5: gate runs against the real practice services (with `practice_reset`) |
 
 ## How we think agents will fail
 

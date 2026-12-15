@@ -225,9 +225,18 @@ class _Interview:
 
     def _what_is_open(self, left: int) -> str:
         parts = []
-        asked = {a.subject for a in self.talk.answered if not a.refused}
-        if never := [f"- {name}: {about}" for name, about in SUBJECTS.items() if name not in asked]:
+        by_subject: dict[str, set[str]] = {}
+        for a in self.talk.answered:
+            if not a.refused and a.subject in SUBJECTS:
+                by_subject.setdefault(a.subject, set()).add(a.persona_id)
+        if never := [f"- {name}: {about}" for name, about in SUBJECTS.items() if name not in by_subject]:
             parts.append("Nobody has been asked about these subjects. Ask about them first:\n" + "\n".join(never))
+        if len(self.talk.people) > 1 and (only_one := [
+            f"- {name} (only asked {', '.join(sorted(who))})"
+            for name, who in by_subject.items() if len(who) == 1
+        ]):
+            parts.append("Only one person was asked about these subjects. If they did not know, ask whoever else deals with it:\n"
+                         + "\n".join(only_one))
         if missing := names_never_explained(self.talk.rules_told()):
             parts.append(f"Going by their own numbering, nobody has told us what these say: {', '.join(missing)}. Ask for them by name.")
         return "\n\n".join([*parts, f"You may ask {left} more questions. What do you ask next?"])

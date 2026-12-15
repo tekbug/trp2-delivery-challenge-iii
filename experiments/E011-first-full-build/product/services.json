@@ -1,0 +1,450 @@
+[
+  {
+    "name": "helpdesk_get_ticket",
+    "description": "One ticket, as the customer wrote it, with its status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "title": "Ticket Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id"
+      ],
+      "title": "helpdesk_get_ticketArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "helpdesk_get_ticketDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "helpdesk_reply",
+    "description": "Send the customer a reply.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "body",
+        "idempotency_key"
+      ],
+      "title": "helpdesk_replyArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "helpdesk_replyDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "helpdesk_note",
+    "description": "Add an internal note. The customer does not see it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "body",
+        "idempotency_key"
+      ],
+      "title": "helpdesk_noteArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "helpdesk_noteDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "helpdesk_set_status",
+    "description": "Set a ticket to waiting_on_customer, with_person or solved.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "status",
+        "idempotency_key"
+      ],
+      "title": "helpdesk_set_statusArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "helpdesk_set_statusDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "helpdesk_customer_returns",
+    "description": "How many returns a customer made in the last N days.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_email": {
+          "title": "Customer Email",
+          "type": "string"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "customer_email",
+        "days"
+      ],
+      "title": "helpdesk_customer_returnsArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "helpdesk_customer_returnsDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_get_order",
+    "description": "One order: customer, gift flag, delivery date, shipping fee, open dispute and lines.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "title": "payments_get_orderArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_get_orderDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_find_orders",
+    "description": "The orders that belong to an email address.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string"
+        }
+      },
+      "required": [
+        "email"
+      ],
+      "title": "payments_find_ordersArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_find_ordersDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_refund",
+    "description": "Refund part or all of a line to the original payment method, and optionally its shipping fee.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        },
+        "line_id": {
+          "title": "Line Id",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "shipping": {
+          "default": 0,
+          "title": "Shipping",
+          "type": "number"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "amount",
+        "idempotency_key"
+      ],
+      "title": "payments_refundArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_refundDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_credit",
+    "description": "Give store credit for a line to a customer. The amount is not checked against what was paid.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        },
+        "line_id": {
+          "title": "Line Id",
+          "type": "string"
+        },
+        "customer_email": {
+          "title": "Customer Email",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "customer_email",
+        "amount",
+        "idempotency_key"
+      ],
+      "title": "payments_creditArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_creditDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_exchange",
+    "description": "Exchange a line for another size, colour or item.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        },
+        "line_id": {
+          "title": "Line Id",
+          "type": "string"
+        },
+        "exchange_for": {
+          "title": "Exchange For",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "exchange_for",
+        "idempotency_key"
+      ],
+      "title": "payments_exchangeArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_exchangeDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_replacement",
+    "description": "Send the same item again. Says so when it is out of stock, and then nothing is sent.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        },
+        "line_id": {
+          "title": "Line Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "idempotency_key"
+      ],
+      "title": "payments_replacementArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_replacementDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "payments_label",
+    "description": "Make a return label, free or at the customer's cost.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "title": "Order Id",
+          "type": "string"
+        },
+        "free": {
+          "title": "Free",
+          "type": "boolean"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "free",
+        "idempotency_key"
+      ],
+      "title": "payments_labelArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "payments_labelDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "teamchat_request_approval",
+    "description": "Ask a person to approve an amount. The decision arrives later as an approval.decided delivery.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "ticket_id": {
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "amount": {
+          "title": "Amount",
+          "type": "number"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "ticket_id",
+        "amount",
+        "summary",
+        "idempotency_key"
+      ],
+      "title": "teamchat_request_approvalArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "teamchat_request_approvalDictOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "teamchat_post",
+    "description": "Post a message to a channel.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "text",
+        "idempotency_key"
+      ],
+      "title": "teamchat_postArguments"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "teamchat_postDictOutput",
+      "type": "object"
+    }
+  }
+]

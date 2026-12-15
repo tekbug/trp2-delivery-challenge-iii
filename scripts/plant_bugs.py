@@ -8,10 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py"],
-             "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py"],
+OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py", "tests/test_pipeline.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py"],
+             "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py", "tests/test_pipeline.py"],
              "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"],
-             "harness/base/": ["tests/test_base.py"]}
+             "harness/base/": ["tests/test_base.py"],
+             "harness/products.py": ["tests/test_pipeline.py"],
+             "harness/deploy.py": ["tests/test_pipeline.py"],
+             "harness/pipeline.py": ["tests/test_pipeline.py"]}
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -101,7 +104,8 @@ BUGS += [
     ("enough is believed at once", "harness/discovery.py", "            if closed:\n", "            if True:\n"),
     ("nobody is asked what success is", "harness/discovery.py", 'await self._ask_everyone(world, OPENING_QUESTION, "what success means")', "pass"),
     ("a default is never asked about", "harness/discovery.py", "if s.is_default and s.confirm_question and s.confirm_with:", "if False:"),
-    ("a subject nobody could answer is closed", "harness/discovery.py", "{a.subject for a in self.talk.answered if not a.refused}", "{a.subject for a in self.talk.answered}"),
+    ("a subject nobody could answer is closed", "harness/discovery.py", "if not a.refused and a.subject in SUBJECTS:", "if a.subject in SUBJECTS:"),
+    ("F18: a subject asked of one person is not flagged", "harness/discovery.py", "if len(self.talk.people) > 1 and (only_one := [", "if False and (only_one := ["),
     ("the interview spends the mold's money", "harness/discovery.py", "keep_usd=self.stage.mold_usd, models=self.askers)", "keep_usd=0.0, models=self.askers)"),
     ("a round of questions has no limit", "harness/discovery.py", "most_tokens=MOST_TOKENS_A_ROUND,", "most_tokens=16_000,"),
     ("a model that is down is not replaced", "harness/discovery.py", "if len(models) == 1:", "if True:"),
@@ -137,6 +141,15 @@ BUGS += [
     ("base: policy_version dropped on save_state", "harness/base/runtime.py", "chosen = self.version if policy_version is None else policy_version", 'chosen = ""'),
     ("base: idempotency_key omitted from world act", "harness/base/runtime.py", '{**call_args, "idempotency_key": key}', "call_args"),
     ("base: in-process action lock bypassed", "harness/base/runtime.py", "        async with lock:\n", "        if True:\n"),
+]
+BUGS += [
+    ("3.4: zero product tests counts as pass", "harness/products.py", 'if ran < 1 or not TEST_OK.search(combined) or "skipped=" in combined:', "if False:"),
+    ("3.4: host secrets leak into product tests", "harness/products.py", 'env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONPATH": str(repo_path)},', "env=None,"),
+    ("3.4: health check skipped on deploy", "harness/deploy.py", "await self._check_health(url, version)", "pass"),
+    ("3.4: builder tampering with base/ allowed", "harness/pipeline.py", "if base_digest(repo_path) != expected_base:", "if False:"),
+    ("3.4: build retry ignores spent budget", "harness/pipeline.py", "left_usd = round(self.config.build_usd - spent_usd, 6)", "left_usd = self.config.build_usd"),
+    ("3.4: factory tools leaked into services.json", "harness/pipeline.py", 'return [t for t in tools if t["name"] not in FACTORY_ONLY]', "return tools"),
+    ("F17: leftover containers not removed on startup", "harness/stages.py", 'await _docker("rm", "-f", *containers, check=False)', "pass"),
 ]
 ROUTER_BUGS = [
     ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),

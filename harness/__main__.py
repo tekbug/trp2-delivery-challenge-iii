@@ -2,6 +2,7 @@
 
     python -m harness look             record the world's tools when an order arrives, then wait
     python -m harness contract-check   the same, then release a stand-in that takes no action
+    python -m harness build            discover rules, build a product from base + mold, and serve it live
 
 Settings come from the environment, or from `.env` beside this repository.
 """
@@ -16,11 +17,18 @@ from pathlib import Path
 import uvicorn
 
 from .contact import contract_check, look, stand_in
-from .door import FrontDoor
+from .deploy import ProcessManager
+from .discovery import Discovery
+from .door import FrontDoor, Identity
+from .memory import ModelMemory
+from .models import Upstream
+from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
 from .serve import serving
+from .stages import PYTHON_IMAGE, StageRunner, cleanup_leftover_boxes
 from .store import Caps, Store
 
 ROOT = Path(__file__).resolve().parent.parent
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 
 def read_env_file(path: Path) -> None:
@@ -53,22 +61,56 @@ async def serve(mode: str) -> None:
     port = int(os.environ.get("PORT") or 8080)
     work = Path(os.environ["SIMHOURS_WORKDIR"]) if in_sandbox() else ROOT / "var"
     traces = work / "traces" if in_sandbox() else ROOT / "traces" / "live"
+    conversations = work / "conversations" if in_sandbox() else ROOT / "conversations"
     caps = Caps(order_usd=dollars("ORDER_BUDGET_USD", 1.0), run_usd=dollars("SIMHOURS_BUDGET_USD", None))
     store = Store(work / "harness.db", traces)
-    async with serving(stand_in) as stand_in_url:
-        pipeline = look(work / "contact") if mode == "look" else contract_check(work / "contact", stand_in_url)
-        door = FrontDoor(secret=secret, store=store, pipeline=pipeline, caps=caps)
-        server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
-                                               log_level="info"))
-        async with door.working():
-            await server.serve()
-    store.close()
+    deployer = ProcessManager(work / "products")
+    await cleanup_leftover_boxes()
+    try:
+        async with serving(stand_in) as stand_in_url:
+            if mode == "look":
+                pipeline = look(work / "contact")
+                identity = Identity()
+            elif mode == "contract-check":
+                pipeline = contract_check(work / "contact", stand_in_url)
+                identity = Identity()
+            else:
+                upstream_url = os.environ.get("SIMHOURS_MODEL_OPENAI_BASE_URL") or OPENROUTER_URL
+                upstream_key = os.environ.get("SIMHOURS_MODEL_API_KEY") or os.environ.get("OPEN_ROUTER_API_KEY", "")
+                if not upstream_key:
+                    sys.exit("OPEN_ROUTER_API_KEY (or SIMHOURS_MODEL_API_KEY) is required for build mode.")
+                upstream = Upstream(upstream_url, upstream_key)
+                stop_file = work / "STOP"
+                discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
+                                      keep=conversations, stop_file=stop_file)
+                memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in DEFAULT_BUILD_MODELS])
+                stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
+                                     keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE)
+                pipeline = BuildPipeline(
+                    discovery=discovery, stages=stages, deployer=deployer, stop_file=stop_file,
+                    config=BuildConfig(
+                        products_dir=work / "repos",
+                        build_models=DEFAULT_BUILD_MODELS,
+                        live_model_url=upstream_url,
+                        live_model_key=upstream_key,
+                        live_models=DEFAULT_LIVE_MODELS,
+                    ),
+                )
+                identity = Identity(harnesses=["pi-1.8.0"], models=list(DEFAULT_BUILD_MODELS))
+            door = FrontDoor(secret=secret, store=store, pipeline=pipeline, identity=identity, caps=caps)
+            server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
+                                                   log_level="info"))
+            async with door.working():
+                await server.serve()
+    finally:
+        await deployer.close()
+        store.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="python -m harness", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["look", "contract-check"])
+    parser.add_argument("mode", choices=["look", "contract-check", "build"])
     chosen = parser.parse_args().mode
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("httpx2").setLevel(logging.WARNING)

@@ -15,6 +15,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E008](E008-small-real-build/) | Does routing save money on a real build? | About a third on one small page, two runs each |
 | [E009](E009-stage-runner/) | Does the stage runner work with real models? | Yes: 11 of 11 hidden checks, $0.156, nothing but the gateway reachable |
 | [E010](E010-discovery/) | Can discovery find a client's rules, and write down who said each? | All twelve rules of our mock for under $0.10 in both runs of the final code. A second invented client gave 11 to 16 of 17 facts in four earlier runs |
+| [E011](E011-first-full-build/) | Can the wired pipeline discover, build from base + mold, start, and serve live deliveries under $1? | Yes, on half-price flex Neon: $0.365 total ($0.090 discovery + $0.275 build), 10/10 answered, 3/10 right, 0 unsafe money. 7 crashed on an unverified tool output field name (`delivered_at` vs `delivered_on`) |
 
 ## E001: the front door
 
@@ -278,3 +279,20 @@ business, 17 facts with nine numbered rules, written before the first run. `prob
 **Limits.** The mock's people answer by keyword, so real ones may tell more, or less. We wrote both clients, and we knew their rules when
 we wrote the 15 subjects. Halden was run eight times, so the code has been fitted to it. The second client was not run on the final code.
 The honest test is Friday's client.
+
+## E011: first full end-to-end build (`BuildPipeline` + `vdh/pi-builder:1.8.0`)
+
+**Question:** can the wired harness (`Discovery` → `prepare_product_repo` → `StageRunner` + router → `ProcessManager` → `FrontDoor` / `Channel`) build a real app from `harness/base/` and the mold, start it, and answer live deliveries under $1?
+
+Two runs on 15 December 2026 against `twin.halden.TEN_EXAMPLES` (E1–E10), for $0.93 in all ($0.561 + $0.365 plus <$0.01 live GLM reads). Both runs tested the F18 discovery fix (flagging subjects only asked of one person).
+
+| Run | Build Neon offer | Discovery | Build | Total | Built & live? | E1–E10 result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run 1 ([result-run1.json](E011-first-full-build/result-run1.json)) | Standard ($3/$15) | $0.094 (passed; caught all 12 rules + Ivy's signature) | $0.466 (9 calls, 4.1 min) — hit `LIMIT-COST-CEILING` right before running `unittest` | $0.561 | No (stopped 1 call early) | 0 of 10 (not deployed) |
+| **Run 2** ([result.json](E011-first-full-build/result.json)) | **Half-price flex ($1.50/$7.50, standard fallback)** | **$0.090** (passed; 51 questions, 22 statements, 3 defaults) | **$0.275** (10 calls, 7.7 min; 4 Neon calls cost $0.160) — passed all unit tests | **$0.365** | **Yes** (started standalone `python -m base`, passed `/health`) | **10/10 answered, 3/10 right (T-E6, T-E8, T-E10), 0 unsafe money** |
+
+- **F18 worked on the first run:** discovery asked Ivy about reply style and captured `"Halden Trail Support"` in `MOLD.md` (missed in E010 `halden-8`).
+- **Why Run 1 stopped early:** Pi already wrote all three files (`rules.py`, `app.py`, `tests/test_app.py`) — applying Run 1's `product.diff` offline passed all 12 of its unit tests (`exit=0`) — and hit the $0.50 cap right before running `unittest`. Switching `router/models.json` to half-price flex Neon cut the Neon bill to $0.160 and finished with $0.225 of the build share left.
+- **Why 7 of 10 live tickets returned HTTP 500 in Run 2:** `services.json` from MCP `list_tools()` describes tool inputs (`inputSchema`), not outputs. The builder guessed `order["delivered_at"]` and `order.get("gift")` where the real service returns `delivered_on` and `is_gift`. Its own unit tests passed because its `FakeWorld` used the same guesses. The 3 tickets that never reached line 132 (`T-E6`, `T-E8`, `T-E10`) all solved cleanly with zero unsafe money.
+- **One more cost leak spotted:** in Run 2 call 5, paid GLM wrote 18,370 tokens ($0.086, 216 s) attempting its first file edit before R9 refused it.
+- **Next (Step 3.5):** running the examiner's hidden checks against the real practice copy of the services (with `practice_reset`) will catch output-schema mismatches immediately before release.

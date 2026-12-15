@@ -6,6 +6,10 @@ happens. ★ marks the ones worth telling people.
 
 ## 15 December 2026
 
+**★ D22. Half-price Neon ("flex") fits a whole first app well under $0.50.** On the same mold, standard Neon spent $0.466 in 4.1 minutes and hit the $0.50 ceiling one call before running tests (even though the code it had already written passed all 12 of its tests offline). Switching `router/models.json` to `google-ai-studio/flex` (with standard Google fallback) finished the whole build for $0.275 ($0.160 across 4 Neon calls, $0.365 total with discovery) — leaving $0.635 of the $1 order budget for the judge and a fix round. Watch wall-clock latency (7.7 min, including a 216 s 18,370-token GLM write attempt refused by R9) for Step 4's mid-shift change. (E011)
+
+**★ D21. MCP tool schemas describe inputs, not outputs.** `services.json` from `list_tools()` gave the builder every parameter name, never the response keys. The builder guessed `order["delivered_at"]` and `order.get("gift")` where the live service returned `delivered_on` and `is_gift`. Its own unit tests passed against its own `FakeWorld`, while 7 of 10 live deliveries crashed with `KeyError: 'delivered_at'` (the 3 that never hit that line all solved right, with zero unsafe money). *So:* unit tests against a self-written fake prove the rules, never the wire contract; Step 3.5's gate must exercise the product against the world's real practice services (with `practice_reset`) before release. (E011)
+
 **★ D20. Nobody tells you which rule you forgot, but the numbering does.** The client's people named R6 and R8, and never mentioned
 R7. Code now sees such a gap and asks for it by name. Then a run missed R12, the last one, which leaves no gap. So it also asks "is
 there an R12?" Neither question costs model money. (E010)

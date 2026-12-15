@@ -48,6 +48,9 @@ flowchart LR
 | `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
 | `base/` | Standalone product base copied into every product repo: HTTP server (`GET /health`, `POST /deliver`), retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, and untrusted-text fact reader |
+| `products.py` | Scaffold a product git repo from `base/`, `mold.json`, `MOLD.md`, `services.json`, and `BUILD_GUIDE.md`; verify `base/` integrity and positive passing `unittest` runs |
+| `deploy.py` | Launch each product version as a standalone `python -m base` process sharing one SQLite DB, verify `GET /health`, and retire old versions |
+| `pipeline.py` | Join discovery, repo scaffolding, budgeted build stages (with retry), health-checked deployment, live switch, and `mark_build_complete` |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
 | `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |
 

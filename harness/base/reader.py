@@ -31,6 +31,12 @@ class ModelSpec:
     effort: str = "low"
 
 
+def parse_model_spec(raw: str) -> ModelSpec:
+    model, sep, provs = raw.strip().partition("@")
+    providers = tuple(p.strip() for p in provs.split("+") if p.strip()) if sep else ()
+    return ModelSpec(model=model.strip(), providers=providers)
+
+
 def frame_untrusted(instructions: str, untrusted_text: str) -> str:
     safe_text = untrusted_text.replace("</untrusted_message>", "[/untrusted_message]")
     return f"{instructions.strip()}\n\n<untrusted_message>\n{safe_text}\n</untrusted_message>"

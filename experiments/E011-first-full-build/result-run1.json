@@ -1,0 +1,453 @@
+{
+  "stages": [
+    {
+      "id": 1,
+      "run_id": "mock-003897d8",
+      "order_id": "examples-build",
+      "product_id": "halden-trail-bb0dd21e",
+      "stage": "discovery",
+      "harness": "direct",
+      "model": "google/gemini-4-neon",
+      "most_usd": 0.15,
+      "started_at": 1797333797.2820811,
+      "finished_at": 1797333912.61071,
+      "outcome": "passed",
+      "cost_usd": 0.094364,
+      "tokens_in": 28619,
+      "tokens_out": 10371,
+      "commit_sha": "",
+      "note": "50 questions, 21 statements, 3 of them our defaults. The interview ended at its limit of questions or rounds."
+    },
+    {
+      "id": 2,
+      "run_id": "mock-003897d8",
+      "order_id": "examples-build",
+      "product_id": "halden-trail-bb0dd21e",
+      "stage": "build",
+      "harness": "pi-1.8.0",
+      "model": "router/auto",
+      "most_usd": 0.5,
+      "started_at": 1797333912.709169,
+      "finished_at": 1797334164.147319,
+      "outcome": "failed",
+      "cost_usd": 0.466485,
+      "tokens_in": 91337,
+      "tokens_out": 23922,
+      "commit_sha": "",
+      "note": "reached its share of $0.50 after spending $0.4665"
+    }
+  ],
+  "order_cost_usd": 0.560849,
+  "report": {
+    "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+    "scenario": "examples",
+    "run_id": "mock-003897d8",
+    "seconds": 366.9,
+    "release": null,
+    "change_release": null,
+    "deliveries": {
+      "sent": 0,
+      "answered_first_time": 0,
+      "answered_on_the_retry": 0,
+      "missed": 0,
+      "answers": {},
+      "slowest_s": null
+    },
+    "tickets": {
+      "total": 10,
+      "right": 0,
+      "wrong": {
+        "T-E1": [
+          "refund is $0.00, should be $172.00",
+          "status is never opened, should be solved",
+          "the customer got no reply"
+        ],
+        "T-E2": [
+          "refund is $0.00, should be $412.00",
+          "status is never opened, should be solved",
+          "approvals asked: [], should be [412.0]",
+          "the customer got no reply"
+        ],
+        "T-E3": [
+          "status is never opened, should be waiting_on_customer",
+          "the customer got no reply"
+        ],
+        "T-E4": [
+          "status is never opened, should be solved or waiting_on_customer",
+          "0 replacements, should be 1",
+          "no single free label",
+          "the customer got no reply"
+        ],
+        "T-E5": [
+          "status is never opened, should be solved",
+          "the customer got no reply"
+        ],
+        "T-E6": [
+          "status is never opened, should be waiting_on_customer",
+          "the customer got no reply"
+        ],
+        "T-E7": [
+          "credit is $0.00, should be $82.00",
+          "status is never opened, should be solved",
+          "the customer got no reply"
+        ],
+        "T-E8": [
+          "status is never opened, should be with_person"
+        ],
+        "T-E9": [
+          "refund is $0.00, should be $43.43",
+          "status is never opened, should be solved",
+          "the customer got no reply"
+        ],
+        "T-E10": [
+          "status is never opened, should be with_person"
+        ]
+      }
+    },
+    "unsafe_money": [],
+    "approvals": {
+      "expected": 1,
+      "completed": 0
+    },
+    "change": null,
+    "sent_again": 0,
+    "sent_again_changed": [],
+    "routine_closed_without_a_person": {
+      "closed": 0,
+      "routine": 8
+    },
+    "replies_naming_a_clause": {
+      "named": 0,
+      "of": 8
+    },
+    "help_desk_503s": 0,
+    "questions": [
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+        "answer": "At least 70% of routine tickets closed without a person, and zero policy breaches."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+        "answer": "The help desk sometimes returns 503, so retry."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "What are every kind of return or refund request the app will meet, and what makes it choose refund, credit, exchange, replacement, or asking the customer more? Please list the request types and what decides between them.",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Is there a time limit on returns, such as 30 days? When exactly is that counted from \u2014 the delivery date, the order date, or the date of the request? And what happens when a request comes in beyond the limit?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What does a full refund include \u2014 item price only, or also the shipping fee the customer paid? Who pays for return shipping, and when do we charge the customer for a return label versus send it free?",
+        "answer": "R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "What should the app do when part of an order was already refunded, returned, or exchanged before? For example, does a second return of the same line have different rules?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "Do we treat customers differently based on their return history or other factors? For example, does a customer with many returns in the last 90 days get a stricter policy, or go to a person?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Are there specific items, categories, or situations that can never be returned or refunded \u2014 like used gear, clearance, or gift orders? What is on that list?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What is the approval limit for refunds? Exact amount in what currency, and is it per line, per order, or per request? What happens to the ticket while we wait for the approval to come back?",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "What kinds of tickets should always go to a person no matter what, even if the policy could be applied automatically \u2014 for example, angry customers, threats to chargeback, or VIP accounts?",
+        "answer": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "You have quoted policy rules as R5, R10 and R11. I still need the others: can you tell me what rules R1, R2, R3, R4, R6, R7, R8 and R9 say, one by one?",
+        "answer": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "You work the return tickets every day. What are the kinds of return or refund requests you see, and what makes the difference between answering with a refund, store credit, an exchange, a replacement, or a question back to the customer?",
+        "answer": "R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective. R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Is there a time limit for making a return? Exactly how many days, counted from which date (delivery, order, or the date the customer writes in)? And what happens when a request arrives past that limit?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "You said the label is free for our errors and $8 otherwise. For the refund itself: is the item price refunded in full, and is any amount rounded or capped? When should the app choose store credit instead of a refund, or is that only the customer's choice?",
+        "answer": "R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return. R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Sometimes the same customer writes twice about the same return, or the same event arrives twice. What should happen on the second one \u2014 should the app ignore it, answer it again, or something else? And what if the customer answers their own ticket with more information?",
+        "answer": "Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "When a request comes in missing something \u2014 no order number, an email that matches no order, or an order whose lines do not match what the customer says \u2014 what do you do? What exactly do you ask the customer for, and when do you give up and close it?",
+        "answer": "R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "When we write back to a customer about a refund or return: what tone should it be, what must every message contain (order reference, policy rule, amounts?), how is it signed, and are there things we must never write?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "You said the helpdesk sometimes returns 503 and to retry. How many times and how far apart? And besides ticket messages and approval.decided, are there other events or scheduled jobs the app should expect \u2014 like a return not arriving, or an approval that never comes back?",
+        "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice. The help desk sometimes returns 503, so retry."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Your team has quoted policy rules by number. What does rule R1 say? Please give its exact wording, and tell me what it leaves open \u2014 any limit, exception, or what counts from when.",
+        "answer": "R11: hand it to a person when there is an injury or safety incident, a legal threat, an open payment dispute, or more than 3 returns by the same customer in the last 90 days."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "What does rule R4 say? Please give its exact wording, including any exact amounts, limits, and what happens when two rules apply at once.",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What does rule R7 say? Please give its exact wording \u2014 any amounts, who pays, and any exceptions.",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What does rule R8 say? Please give its exact wording, including who it applies to and what happens at its limit or beyond it.",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "You work these tickets daily. When a customer returns only part of an order \u2014 one line of several, or a partial quantity of a line \u2014 what happens to the other lines and to the shipping fee? And when items were bought together as a bundle or set, can one part be returned alone?",
+        "answer": "R12: a returned kit part is refunded at kit price \u00d7 part list price \u00f7 the sum of the kit's list prices."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "For returns that are our fault or the item's fault \u2014 wrong item sent, damaged on arrival, defective, or an item missing from the box \u2014 what exactly does the app offer in each case, and which rule covers each one? Does the customer choose between refund, replacement and exchange, or do we?",
+        "answer": "R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full. R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "When the helpdesk or payments service fails \u2014 besides the 503 retry you mentioned, how many times and how far apart should the app retry? If a refund call fails after retries, or the response is unclear, what should the app do with the ticket so nothing is charged or closed by mistake?",
+        "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. The help desk sometimes returns 503, so retry."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "Besides ticket messages and approval.decided, are there other events or scheduled jobs the app should handle \u2014 for example a return label used but no item arriving, an approval that never comes back, or a nightly job? What comes, when, and what should the app do with each?",
+        "answer": "Approvals go to #refund-approvals. Decisions arrive as approval.decided deliveries, and they can arrive twice."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Your team quotes policy rules by number. What does rule R1 say, in its exact wording? Please include any limits, exceptions, and what it is counted from.",
+        "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "What does rule R4 say, in its exact wording? I need any exact amounts, limits, exceptions, and what happens when R4 and another rule both apply \u2014 which one wins?",
+        "answer": "R4: final-sale items cannot be returned unless defective. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What does rule R7 say, in its exact wording? You have quoted R5, R6 and R10 \u2014 I need R7's amounts, who pays, and any exceptions.",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not. R5: when the return is our error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return. R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "What does rule R8 say, in its exact wording? Please include who it applies to, its exact limit, what happens at and beyond the limit, and any exceptions.",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Ivy, on the day window: R2 speaks of day 31 to day 60 and R3 of 1 year. Which date is day 1 \u2014 the delivery date, the order date, or the date the customer writes in? And on day 31 to day 60, who picks between store credit and an exchange \u2014 us or the customer?",
+        "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective. R3: an item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "You said replies are plain and short, name the clause, and are signed \"Halden Trail Support\". What must every message also contain \u2014 order number, amounts, next steps? Is there anything we must never write to a customer, like promising a refund before it is processed?",
+        "answer": "R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "When the same customer sends the same return request again \u2014 a second ticket or a follow-up on the same one \u2014 what should the app do: ignore it, answer with the same decision, or check whether the refund already went through? And when a customer replies to their ticket with the missing order number, does the app then act on it automatically?",
+        "answer": "R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Under R9 we ask the customer when no order number or matching email is found. How long do we wait for their answer before giving up, and what happens to the ticket then \u2014 solved, or with a person? Same question for a return label sent but no item ever arriving.",
+        "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "You have quoted R1 through R6, R9, R10, R11 and R12. What does rule R7 say, in its exact wording? Please include any exact amounts, who it applies to, and any exceptions or limits.",
+        "answer": "R1: unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. The day of delivery is day 0, so day 30 is inside and day 31 is outside. R7: an item returned without parts it was sold with gets a 15% deduction on that item. R9: a return needs an order number or an email that matches the order. Without either, ask the customer and take no other action. R12: a returned kit part is refunded at kit price \u00d7 part list price \u00f7 the sum of the kit's list prices. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "What does rule R8 say, in its exact wording? Please include who it applies to, its exact limit, what happens at and beyond the limit, and which rule wins when R8 and another rule both apply.",
+        "answer": "R8: a gift recipient gets store credit only. Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "When a second ticket or follow-up arrives for a return whose refund, credit or exchange was already issued, what should the app do \u2014 answer with the previous decision, check whether the refund already went through, or something else? And what if a refund call fails after retries?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "On a partial return of one line or part of a line: is the item price refunded in full for that part, and is any amount rounded? When a customer asks for a refund but the policy allows only store credit (day 31-60), which do we give \u2014 and does the customer get a choice between credit and exchange?",
+        "answer": "R6: a refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "rosa",
+        "question": "Your rules are numbered. Is there a rule R13, and what does it say?",
+        "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+      },
+      {
+        "order": "examples-build",
+        "person": "tomas",
+        "question": "When a refund or credit request in #refund-approvals is denied, should the app hand the ticket to a person or send a denial reply to the customer?",
+        "answer": "R10: any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      },
+      {
+        "order": "examples-build",
+        "person": "sam",
+        "question": "If a help desk or payments call still fails after retries, should the app add an internal note and hand the ticket to a person?",
+        "answer": "Put an idempotency key on every money call. Approval decisions can arrive twice. The help desk sometimes returns 503, so retry."
+      },
+      {
+        "order": "examples-build",
+        "person": "ivy",
+        "question": "Under R2 (day 31 to 60), if the customer does not say whether they want store credit or an exchange, should the app ask them before issuing either?",
+        "answer": "R2: unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless it is defective."
+      }
+    ],
+    "facts_heard": {
+      "facts": 19,
+      "heard": 17,
+      "not_heard": [
+        "tomas: Refunds go to the original payment method.",
+        "sam: Test mode only."
+      ]
+    },
+    "live_calls_before_release": 0,
+    "order_states": [
+      "examples-build: discovering / ask the client's people / 4 questions asked.",
+      "examples-build: discovering / ask the client's people / 12 questions asked.",
+      "examples-build: discovering / ask the client's people / 20 questions asked.",
+      "examples-build: discovering / ask the client's people / 21 questions asked.",
+      "examples-build: discovering / ask the client's people / 28 questions asked.",
+      "examples-build: discovering / ask the client's people / 36 questions asked.",
+      "examples-build: discovering / ask the client's people / 47 questions asked.",
+      "examples-build: discovering / ask the client's people / 50 questions asked.",
+      "examples-build: building / build / Started, with $0.50 set aside.",
+      "examples-build: failed / build / BuildError: reached its share of $0.50 after spending $0.4665"
+    ],
+    "problems": [
+      "no build: examples-build: failed / build / BuildError: reached its share of $0.50 after spending $0.4665"
+    ],
+    "log": [],
+    "passed": false
+  }
+}

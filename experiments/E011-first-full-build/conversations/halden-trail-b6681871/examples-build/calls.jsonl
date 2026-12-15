@@ -1,0 +1,8 @@
+{"purpose": "the interview", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 4000, "usd": 0.0, "seconds": 1.4}
+{"purpose": "the interview", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 4000, "usd": 0.0, "seconds": 0.8}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 4000, "usd": 0.004048, "seconds": 9.6, "provider": "Z.AI", "prompt": 1742, "cached": 1024, "output": 631, "thinking": 0, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 4000, "usd": 0.005294, "seconds": 17.1, "provider": "Z.AI", "prompt": 2391, "cached": 1280, "output": 774, "thinking": 46, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 4000, "usd": 0.006328, "seconds": 16.1, "provider": "Z.AI", "prompt": 3133, "cached": 2048, "output": 972, "thinking": 226, "finish": "stop"}
+{"purpose": "the interview", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 4000, "usd": 0.009653, "seconds": 24.7, "provider": "Z.AI", "prompt": 3738, "cached": 2816, "output": 1734, "thinking": 656, "finish": "stop"}
+{"purpose": "the mold", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 12575, "usd": 0.044244, "seconds": 31.4, "provider": "Google AI Studio", "prompt": 5536, "cached": 0, "output": 4792, "thinking": 2240, "finish": "stop"}
+{"purpose": "the corrections", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 8711, "usd": 0.020081, "seconds": 10.2, "provider": "Google AI Studio", "prompt": 7797, "cached": 0, "output": 1118, "thinking": 807, "finish": "stop"}
