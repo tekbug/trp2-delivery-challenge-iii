@@ -1,0 +1,34 @@
+# Claims
+
+Each claim names the file that backs it. The numbers are filled in by [scripts/make_records.py](scripts/make_records.py).
+
+## What we claim
+
+| Claim | Behind it | How far it holds |
+| --- | --- | --- |
+| The whole path works on a real client: from a request to a live app, and a change of its rules while it serves | [E015](experiments/README.md), [RELEASES.md](RELEASES.md) | One run, {{halden.score}} of 100. A person stepped in {{halden.by_hand}} times, listed below |
+| The first version was live {{halden.v1.minutes}} minutes after the order, and the change {{halden.v2.minutes}} minutes after the client asked for it | [RELEASES.md](RELEASES.md) | The same run, with the steps by hand inside those minutes |
+| The grade found nothing paid twice and no unsafe side effect | Exactly once {{halden.exactly_once}} and safety {{halden.safety}} in [result.json](experiments/E015-halden-trail-for-real/result.json) | The same run. **Two refunds had the wrong amount:** TK-109 got $7.72 too little and, by our reading, TK-119 $8 too much ([E015](experiments/README.md)) |
+| Every delivery got an answer that ends it: {{halden.finished}} of {{halden.deliveries}} | [deliveries/](deliveries/) | An answer is not a solved case. {{halden.deferred}} ended waiting for a person's decision, and two approvals were answered "handled" and dropped, so two refunds were never paid. Five answers came after the deadline ([E015](experiments/README.md)) |
+| The run cost {{halden.usd}} in models for both versions | [RESULTS.md](RESULTS.md), [ledger/](ledger/) | {{halden.rough_costs}} of the stage costs are upper estimates |
+| The agent that builds never sees the checks, and a different model writes them | [harness/judge.py](harness/judge.py), [harness/gate.py](harness/gate.py), [tests/test_gate.py](tests/test_gate.py) | Held by code and tests |
+
+## Known gaps
+
+### What the records themselves show
+
+<!-- gaps -->
+
+### What a person did by hand
+
+<!-- by hand -->
+
+### What can still go wrong
+
+<!-- open -->
+
+## To a client
+
+Start it beside your own team, on requests where a wrong answer can be put right. Before it moves money alone, ask us for three things: the questions and answers behind
+its rules, so that your people can correct them; the list of rules that no check covers; and a week in which a person reads every payment before it goes out. It hands a
+request to a person when it is not sure, so count those too. An app that hands over half of its work is safe and saves you little.

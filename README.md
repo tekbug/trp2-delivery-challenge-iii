@@ -13,7 +13,9 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 | Where | What |
 | --- | --- |
 | [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, discovery, stage runner, standalone product base (`base/`), memory of the models |
-| [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
+| [twin/](twin/) | Our mock of Sim Hours. It answers in the shapes and at the speed of the real run |
+| [ledger/](ledger/), [deliveries/](deliveries/), [RELEASES.md](RELEASES.md), [RESULTS.md](RESULTS.md), [CLAIMS.md](CLAIMS.md) | What happened, what it cost and what we claim. Written by `scripts/make_records.py`. A person writes only [records/](records/) |
+| [conversations/](conversations/) | The questions, the answers and the rules of each product |
 | [planning/](planning/) | `TRACKER`, `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `ROUTER`, `FAILURES` and `DISCOVERY` |
 | [router/](router/) | The model router for the build stage: which model answers each call, at what price, and when to stop. Explained in [planning/ROUTER.md](planning/ROUTER.md) |
 | [traces/](traces/) | What happened in each run, one line per event |
@@ -29,11 +31,11 @@ reaches its share is refused at the gateway. To stop every agent stage and disco
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest                # about 4 minutes; test_stage.py needs Docker and the copperline/pi-dev:1.8.0 image
+.venv/bin/python -m pytest                # about 5 minutes; test_stage.py needs Docker and the copperline/pi-dev:1.8.0 image
 (cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
 .venv/bin/python -m harness build         # starts the harness; it needs the keys in .env
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
-.venv/bin/python scripts/plant_bugs.py    # puts one bug at a time in a copy; the tests must catch each
+.venv/bin/python scripts/make_records.py  # writes the ledger, deliveries, releases, results and claims; --check finds one that drifted
 .venv/bin/python scripts/replay_shift.py <product> <out>   # the brief's ten examples with an app that is already built, for a cent
 .venv/bin/python scripts/router_report.py <folder>   # one line per build: cost, refused calls, switches, cache
 ```

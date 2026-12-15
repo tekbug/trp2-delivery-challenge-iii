@@ -1,0 +1,15 @@
+[
+ {
+  "run_id": "01a27b6b-e34e-71b9-b248-ccbcce46fe0f",
+  "name": "halden",
+  "title": "Halden Trail, the interim run",
+  "grade": "experiments/E015-halden-trail-for-real/result.json",
+  "by_hand": [
+   "Ran the correction of the rules twice, after it was cut off for lack of money.",
+   "Tried 24 calls on the practice copy and added the answers to the samples, because the practice step had tried no action.",
+   "Raised the limit of the first order from $1.00 to $1.50, and put the costs of three stages into the ledger.",
+   "Loosened a guard in the live version 1 and restarted it. The patched version ran its own 16 tests and not the hidden checks, so version 1 as it ran is not the commit in its release.",
+   "Stopped the harness while version 2 was at the gate and took out a change of ours in the shared base that was wrong. That made the commit version 2 went live from. All 16 hidden checks ran on it."
+  ]
+ }
+]
