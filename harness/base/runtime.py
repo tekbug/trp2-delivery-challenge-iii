@@ -1,0 +1,286 @@
+import asyncio
+import os
+import re
+import time
+import uuid
+from collections import defaultdict
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Literal, Protocol
+
+from .store import ProductStore, SavedState
+
+DeliveryStatus = Literal["handled", "deferred", "rejected"]
+VALID_STATUSES: frozenset[str] = frozenset({"handled", "deferred", "rejected"})
+CENT = Decimal("0.01")
+
+TRANSIENT_CODES = re.compile(r"\b(?:429|502|503|504)\b")
+PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
+TRANSIENT_PHRASES = (
+    "service unavailable",
+    "temporarily unavailable",
+    "bad gateway",
+    "gateway timeout",
+    "too many requests",
+    "try again",
+    "timed out",
+    "timeout",
+    "connection reset",
+    "connection refused",
+)
+
+
+class UnsafeActionKeyError(ValueError):
+    pass
+
+
+class WorldCallError(Exception):
+    pass
+
+
+class TransientWorldError(WorldCallError):
+    pass
+
+
+class PermanentWorldError(WorldCallError):
+    pass
+
+
+@dataclass(frozen=True)
+class Reply:
+    status: DeliveryStatus
+    summary: str = ""
+
+
+@dataclass(frozen=True)
+class ExtractionResult:
+    facts: dict[str, Any]
+    model: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
+    cost_usd: float = 0.0
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    max_attempts: int = 6
+    first_pause_s: float = 0.25
+    longest_pause_s: float = 4.0
+    give_up_after_s: float = 60.0
+    busy_pause_s: float = 0.05
+    stale_after_s: float = 30.0
+
+
+class WorldTools(Protocol):
+    async def call(self, tool: str, **args: Any) -> Any: ...
+
+
+class FactReader(Protocol):
+    async def extract(self, *, schema_name: str, schema: dict[str, Any], instructions: str,
+                      untrusted_text: str) -> ExtractionResult: ...
+
+
+DeliveryHandler = Callable[["DeliveryContext"], Awaitable[Reply]]
+
+
+def is_transient_error(message: str) -> bool:
+    lower = message.lower()
+    if TRANSIENT_CODES.search(lower):
+        return True
+    if PERMANENT_CODES.search(lower):
+        return False
+    return any(phrase in lower for phrase in TRANSIENT_PHRASES)
+
+
+def action_key(*parts: object) -> str:
+    if not parts:
+        raise UnsafeActionKeyError("an action key needs at least one part")
+    cleaned: list[str] = []
+    for part in parts:
+        text = str(part).strip()
+        if not text:
+            raise UnsafeActionKeyError("action key parts must not be empty")
+        cleaned.append(text.replace("%", "%25").replace("/", "%2F"))
+    return "/".join(cleaned)
+
+
+def parse_virtual_now(virtual_now: str) -> datetime:
+    return datetime.fromisoformat(virtual_now)
+
+
+def _as_date(value: str | date | datetime) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.fromisoformat(value).date()
+
+
+def days_between(earlier: str | date | datetime, later: str | date | datetime) -> int:
+    return (_as_date(later) - _as_date(earlier)).days
+
+
+def round_money(value: Decimal | int | float | str) -> Decimal:
+    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _uses_request_id(key: str, request_id: str) -> bool:
+    if not request_id:
+        return False
+    encoded = request_id.replace("%", "%25").replace("/", "%2F")
+    return key == request_id or key == encoded or request_id in key.split("/") or encoded in key.split("/")
+
+
+class DeliveryContext:
+    def __init__(self, *, runtime: "ProductRuntime", request_id: str, kind: str, virtual_now: str,
+                 payload: dict[str, Any]):
+        self._runtime = runtime
+        self.request_id = request_id
+        self.kind = kind
+        self.virtual_now = virtual_now
+        self.payload = payload
+        self.version = runtime.version
+
+    def virtual_datetime(self) -> datetime:
+        return parse_virtual_now(self.virtual_now)
+
+    def virtual_date(self) -> date:
+        return parse_virtual_now(self.virtual_now).date()
+
+    def record(self, step: str, **detail: Any) -> None:
+        self._runtime.store.record_step(self.request_id, self.version, step, detail)
+
+    async def read(self, tool: str, **args: Any) -> Any:
+        self.record("world.read", tool=tool)
+        return await self._call_with_retry(tool, args)
+
+    async def act(self, key: str, tool: str, **args: Any) -> Any:
+        if not isinstance(key, str) or not key.strip():
+            raise UnsafeActionKeyError("an action key must be a non-empty string")
+        if _uses_request_id(key, self.request_id):
+            raise UnsafeActionKeyError(
+                f"action key {key!r} uses request_id; derive keys from business entity, item and action instead"
+            )
+        if "idempotency_key" in args and args["idempotency_key"] != key:
+            raise UnsafeActionKeyError("do not pass a different idempotency_key than the action key")
+        call_args = {k: v for k, v in args.items() if k != "idempotency_key"}
+        lock = self._runtime.action_lock(key)
+        deadline = time.monotonic() + self._runtime.retry.give_up_after_s
+        async with lock:
+            while True:
+                claim = self._runtime.store.begin_action(
+                    key, tool, call_args, request_id=self.request_id, version=self.version,
+                    owner_id=self._runtime.owner_id, stale_after_s=self._runtime.retry.stale_after_s,
+                )
+                if claim.state == "done":
+                    self.record("action.reused", action_key=key, tool=tool)
+                    return claim.result
+                if claim.state == "busy":
+                    if time.monotonic() >= deadline:
+                        raise TransientWorldError(f"action {key!r} stayed busy in another process")
+                    await asyncio.sleep(self._runtime.retry.busy_pause_s)
+                    continue
+                self.record("action.started", action_key=key, tool=tool)
+                try:
+                    result = await self._call_with_retry(tool, {**call_args, "idempotency_key": key})
+                except BaseException as exc:
+                    self._runtime.store.fail_action(key, str(exc))
+                    self.record("action.failed", action_key=key, tool=tool, error=str(exc))
+                    raise
+                self._runtime.store.finish_action(key, result)
+                self.record("action.done", action_key=key, tool=tool)
+                return result
+
+    def save_state(self, namespace: str, item_key: str, value: Any, *, policy_version: str | None = None) -> None:
+        chosen = self.version if policy_version is None else policy_version
+        self._runtime.store.save_state(namespace, item_key, value, policy_version=chosen)
+        self.record("state.saved", namespace=namespace, item_key=item_key, policy_version=chosen)
+
+    def load_state(self, namespace: str, item_key: str) -> SavedState | None:
+        return self._runtime.store.load_state(namespace, item_key)
+
+    def delete_state(self, namespace: str, item_key: str) -> None:
+        self._runtime.store.delete_state(namespace, item_key)
+        self.record("state.deleted", namespace=namespace, item_key=item_key)
+
+    def claim_once(self, namespace: str, item_key: str, value: Any = True) -> bool:
+        claimed = self._runtime.store.claim_once(namespace, item_key, value, policy_version=self.version)
+        self.record("event.claimed" if claimed else "event.duplicate", namespace=namespace, item_key=item_key)
+        return claimed
+
+    async def extract(self, schema_name: str, schema: dict[str, Any], instructions: str,
+                      untrusted_text: str) -> dict[str, Any]:
+        if self._runtime.reader is None:
+            raise RuntimeError("no fact reader is configured on this product")
+        result = await self._runtime.reader.extract(
+            schema_name=schema_name, schema=schema, instructions=instructions, untrusted_text=untrusted_text,
+        )
+        self.record("reader.extracted", schema=schema_name, model=result.model, tokens_in=result.tokens_in,
+                    tokens_out=result.tokens_out, cost_usd=result.cost_usd)
+        return result.facts
+
+    async def _call_with_retry(self, tool: str, args: dict[str, Any]) -> Any:
+        policy = self._runtime.retry
+        deadline = time.monotonic() + policy.give_up_after_s
+        pause = policy.first_pause_s
+        for attempt in range(1, policy.max_attempts + 1):
+            try:
+                return await self._runtime.world.call(tool, **args)
+            except PermanentWorldError:
+                raise
+            except TransientWorldError as exc:
+                last_error: Exception = exc
+            except WorldCallError as exc:
+                if not is_transient_error(str(exc)):
+                    raise PermanentWorldError(str(exc)) from exc
+                last_error = exc
+            self.record("world.retry", tool=tool, attempt=attempt, error=str(last_error))
+            if attempt >= policy.max_attempts or time.monotonic() + pause > deadline:
+                raise TransientWorldError(f"{tool} failed after {attempt} attempt(s): {last_error}") from last_error
+            await asyncio.sleep(pause)
+            pause = min(pause * 2, policy.longest_pause_s)
+        raise TransientWorldError(f"{tool} failed")
+
+
+class ProductRuntime:
+    def __init__(self, *, handler: DeliveryHandler, store: ProductStore, world: WorldTools, version: str,
+                 product_id: str = "", reader: FactReader | None = None, retry: RetryPolicy = RetryPolicy(),
+                 owner_id: str | None = None):
+        self.handler = handler
+        self.store = store
+        self.world = world
+        self.version = version
+        self.product_id = product_id
+        self.reader = reader
+        self.retry = retry
+        self.owner_id = owner_id or f"{os.getpid()}-{uuid.uuid4().hex[:8]}"
+        self._delivery_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self._action_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    def action_lock(self, key: str) -> asyncio.Lock:
+        return self._action_locks[key]
+
+    def health(self) -> tuple[bool, dict[str, Any]]:
+        ok = self.store.ping()
+        return ok, {"ok": ok, "version": self.version, "product_id": self.product_id}
+
+    async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> Reply:
+        self.store.record_delivery(request_id, kind, virtual_now, payload, self.version)
+        async with self._delivery_locks[request_id]:
+            if done := self.store.finished_delivery(request_id):
+                self.store.record_step(request_id, self.version, "delivery.reused", done)
+                return Reply(done["status"], done["summary"])
+            self.store.record_step(request_id, self.version, "delivery.started", {"kind": kind, "virtual_now": virtual_now})
+            ctx = DeliveryContext(runtime=self, request_id=request_id, kind=kind, virtual_now=virtual_now, payload=payload)
+            try:
+                reply = await self.handler(ctx)
+            except BaseException as exc:
+                self.store.record_step(request_id, self.version, "delivery.failed", {"error": f"{type(exc).__name__}: {exc}"})
+                raise
+            if not isinstance(reply, Reply) or reply.status not in VALID_STATUSES:
+                raise ValueError(f"handler must return a Reply with status in {sorted(VALID_STATUSES)}")
+            saved = self.store.finish_delivery(request_id, reply.status, reply.summary, self.version)
+            self.store.record_step(request_id, self.version, "delivery.finished", saved)
+            return Reply(saved["status"], saved["summary"])

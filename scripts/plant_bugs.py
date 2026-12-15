@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OWN_TESTS = {"harness/stages.py": ["tests/test_stage.py"], "harness/box/": ["tests/test_stage.py"], "harness/models.py": ["tests/test_discovery.py"],
              "harness/mold.py": ["tests/test_discovery.py"], "harness/discovery.py": ["tests/test_discovery.py"],
-             "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"]}
+             "harness/world.py": ["tests/test_discovery.py", "tests/test_contact.py"],
+             "harness/base/": ["tests/test_base.py"]}
 TESTS = ["tests/test_door.py", "tests/test_channel.py", "tests/test_contact.py", "tests/test_records.py", "tests/test_memory.py"]
 
 BUGS = [
@@ -113,6 +114,29 @@ BUGS += [
     ("a mold of guesses when nobody answered", "harness/discovery.py", "if not any(not a.refused for a in self.talk.answered):", "if False:"),
     ("a token is kept with the conversation", "harness/discovery.py", "write_text(without_secrets(text, run.order))", "write_text(text)"),
     ("the real error is lost in the client's group", "harness/world.py", "                except Exception as e:\n                    raised_inside = e\n", "                except ZeroDivisionError as e:\n                    raised_inside = e\n"),
+]
+BUGS += [
+    ("base: action key built from request_id allowed", "harness/base/runtime.py", "if _uses_request_id(key, self.request_id):", "if False:"),
+    ("base: action key parts can be empty", "harness/base/runtime.py", "if not text:", "if False:"),
+    ("base: slash collision in action_key", "harness/base/runtime.py", 'text.replace("%", "%25").replace("/", "%2F")', "text"),
+    ("base: completed action runs again", "harness/base/store.py", 'if row["state"] == "done":', "if False:"),
+    ("base: conflicting action key args allowed", "harness/base/store.py", 'if row["tool"] != tool or row["args_json"] != args_text:', "if False:"),
+    ("base: concurrent busy action runs twice", "harness/base/store.py", 'if row["state"] == "pending" and row["owner_id"] != owner_id and (now - row["updated_at"]) < stale_after_s:', "if False:"),
+    ("base: completed delivery runs again", "harness/base/runtime.py", "if done := self.store.finished_delivery(request_id):", "if done := None:"),
+    ("base: transient world errors not retried", "harness/base/runtime.py", "if attempt >= policy.max_attempts or time.monotonic() + pause > deadline:", "if True:"),
+    ("base: permanent world errors retried", "harness/base/runtime.py", "except PermanentWorldError:\n                raise", "except ZeroDivisionError:\n                raise"),
+    ("base: 422 treated as transient", "harness/base/runtime.py", "if PERMANENT_CODES.search(lower):\n        return False", "if False:\n        return False"),
+    ("base: secrets leak in product store", "harness/base/store.py", 'text = text.replace(secret, "[hidden]")', "pass"),
+    ("base: claim_once succeeds twice", "harness/base/store.py", "insert or ignore into state", "insert or replace into state"),
+    ("base: health check always returns 200", "harness/base/server.py", "status_code=200 if ok else 503", "status_code=200"),
+    ("base: deliver accepts malformed body", "harness/base/server.py", "if not (isinstance(request_id, str) and request_id", "if False and (isinstance(request_id, str) and request_id"),
+    ("base: mcp world treats 401 as transient", "harness/base/world.py", "if status in TRANSIENT_HTTP or (status is None and is_transient_error(message)):", "if True:"),
+    ("base: untrusted tag breakout not escaped", "harness/base/reader.py", 'untrusted_text.replace("</untrusted_message>", "[/untrusted_message]")', "untrusted_text"),
+    ("base: schema validation skipped in reader", "harness/base/reader.py", "jsonschema.validate(instance=data, schema=schema)", "pass"),
+    ("base: non-retryable 404 retried on same model", "harness/base/reader.py", "if not exc.retryable:\n                            break", "if False:\n                            break"),
+    ("base: policy_version dropped on save_state", "harness/base/runtime.py", "chosen = self.version if policy_version is None else policy_version", 'chosen = ""'),
+    ("base: idempotency_key omitted from world act", "harness/base/runtime.py", '{**call_args, "idempotency_key": key}', "call_args"),
+    ("base: in-process action lock bypassed", "harness/base/runtime.py", "        async with lock:\n", "        if True:\n"),
 ]
 ROUTER_BUGS = [
     ("R1: a failure goes past the backup", "router/src/index.ts", "(memory ? m.tier >= tier : m.tier > tier)", "m.tier > tier"),

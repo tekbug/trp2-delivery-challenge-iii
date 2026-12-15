@@ -31,6 +31,10 @@ every row at 3.
 | The harness restarts in the middle of discovery | It goes on with the answers it has, and asks nothing twice | `test_discovery.py` |
 | Discovery's model is down, cut off, or writes without end | The next model takes over. Every round has a limit, and money for the mold is kept back | `test_discovery.py`, E010 |
 | A build writes something false, or a client's data, into the memory of the models | Only well-formed facts come back, and they cannot loosen a rule | `test_memory.py`, router tests R2 |
+| A repeated request arrives under a new `request_id` or crashes halfway between side effect and reply | Actions are keyed on business entity, item and action (keys using `request_id` are refused); completed actions return their stored result, conflicting arguments raise `ActionConflictError`, and delivery completion is written only after the handler succeeds | `test_base.py` |
+| A client service returns 503 or times out, or returns a permanent 4xx | Transient errors retry with exponential backoff and are logged in `steps`; permanent 4xx errors fail on the first attempt without retrying | `test_base.py` |
+| Version 2 goes live while an approval requested by version 1 is still pending, or a duplicate callback arrives | Versions share one WAL SQLite database (`state`, `actions`, `deliveries`, `steps`), preserving `policy_version`, and `claim_once` deduplicates repeated events | `test_base.py` |
+| Untrusted message text tries to break out of its delimiter or add extra fields in fact extraction | `ModelFactReader` frames text inside `<untrusted_message>` (escaping closing tags) and validates replies strictly against the JSON schema | `test_base.py` |
 
 ## Open
 

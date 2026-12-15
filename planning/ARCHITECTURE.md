@@ -47,6 +47,7 @@ flowchart LR
 | `models.py` | Call a model directly, within a fixed amount of money, with a typed reply. For discovery now and the judge next |
 | `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
+| `base/` | Standalone product base copied into every product repo: HTTP server (`GET /health`, `POST /deliver`), retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, and untrusted-text fact reader |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
 | `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |
 

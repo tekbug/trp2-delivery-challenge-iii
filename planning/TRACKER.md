@@ -1,9 +1,9 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Tuesday 15 December 2026, 11:15 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Tuesday 15 December 2026, 13:45 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the front door, the mock of Sim Hours, the model router, the stage runner and discovery work. Nothing joins them yet,
+**In one line:** the front door, the mock of Sim Hours, the model router, the stage runner, discovery and the standalone product base work. Nothing joins them yet,
 so **the harness cannot build an app**. The Halden Trail run is due **Wednesday 16 December, 23:00 EAT**.
 
 ## Next: the first full path (plan step 3)
@@ -14,7 +14,7 @@ In this order. Each one ends in something that runs.
 | --- | --- | --- | --- |
 | 3.1 | **Done 15 Dec.** Stage runner: `harness/stages.py` and `harness/box/` | A stage that fails, hangs or overspends is recorded as failed, never as done. Someone can stop it halfway (F3, F4, F12) | `tests/test_stage.py`, and one real build in E009: 11 of 11 hidden checks, $0.156 |
 | 3.2 | **Done 15 Dec.** Discovery: `harness/discovery.py`, `harness/mold.py` and `harness/models.py` | Every rule in the mold points at who said it. On our mock, all twelve rules are found | `tests/test_discovery.py`, and 12 real runs in E010: all twelve rules in both runs of the final code, for $0.08 and $0.09 |
-| 3.3 | **Product base.** Retries, one payment per action, step record, health check | Its own tests pass, with no client's name in it | Choices 4 to 6 in [DESIGN.md](DESIGN.md) |
+| 3.3 | **Done 15 Dec.** Product base: `harness/base/` (retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, health check, untrusted-text fact reader, standalone `python -m base`) | Its own tests pass, with no client's name in it | `tests/test_base.py` (16 pass, 21 of 21 planted bugs caught), `test_the_harness_knows_no_client` |
 | 3.4 | **One build** from the base and the mold, through the router | The app starts, answers a delivery, and its cost is in the store | 3.1 to 3.3 |
 | 3.5 | **Judge and gate.** Opus writes checks from the people's own words, and code runs them | The reference passes, a broken app fails, and the builder cannot read the checks (F8, F9) | The `holdout-checks` skill |
 | 3.6 | **A full shift on the mock** | E1 to E10 are right, nothing is paid twice, under $1 | `.venv/bin/python -m twin halden-trail` |
@@ -56,6 +56,7 @@ Work goes on with these unless the user says otherwise.
 
 ## Built, but not connected
 
+- **No pipeline copies or launches `harness/base/` yet.** 3.4 does: copy `harness/base/` into the product repository as `base/` (zero dependency on `harness/`), let the builder write the client's handler (`app.py`), and launch each version as a standalone process (`python -m base --app app:handle --db <shared.db> --version <v> --port 0 --ready-file ...`) sharing one SQLite database across versions, then verify `GET /health` before switching live.
 - **No pipeline calls `Discovery` yet.** 3.4 does: `mold = await discovery.run(run)`, with `keep` set to a `conversations/` folder in this
   repository, because we must hand that in. Then write `mold.as_json()` and `mold.as_markdown()` into the product's repository.
 - **Try Neon's half-price service for builds too.** Neon was $0.150 of E009's $0.156. It needs one setting in `router/models.json` and
@@ -101,11 +102,11 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 ## State of the checks
 
-| Check | Result on 15 December, 11:15 EAT |
+| Check | Result on 15 December, 13:45 EAT |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 110 pass. 11 are the stage runner's (they need Docker) and 35 are discovery's |
+| `.venv/bin/python -m pytest` | 115 non-Docker tests pass (16 new in `tests/test_base.py`, plus 3 non-Docker unit tests in `test_stage.py`; 8 Docker tests in `test_stage.py` unchanged from 11:15) |
 | `(cd router && node --test test/*.test.ts)` | 79 pass |
-| `.venv/bin/python scripts/plant_bugs.py` | 115 of 115 planted bugs caught, 30 of them new with discovery. About 9 minutes |
+| `.venv/bin/python scripts/plant_bugs.py` | 21 of 21 new planted bugs in `harness/base/` caught (136 total in script; 115 prior caught at 11:15) |
 | Our mock's full shift | 50 of 50 answered, **0 of 46 solved**, because there is no app (E003) |
 
 **Money:** $3.12 of $6 left on the OpenRouter key. E010 took $1.39, and E006, E008 and E009 took $1.50.

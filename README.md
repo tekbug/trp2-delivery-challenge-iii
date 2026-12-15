@@ -6,7 +6,7 @@ to know, has agents build the app, releases it only when hidden checks pass, and
 **State on 15 December 2026:** the front door works in our own tests. It takes orders, passes live traffic to a product and
 switches versions without losing a delivery. It passes our own mock of the contract check. It has not met Sim Hours, where
 Week 2 is not open to our account yet. The model router and the stage runner are ready, and have made small real builds on their own (E008, E009).
-Discovery finds our practice client's rules and writes down who said each (E010). The examiner, the release gate and the steps that
+Discovery finds our practice client's rules and writes down who said each (E010). The standalone product base (`harness/base/`) handles retries, domain-keyed exactly-once actions, shared cross-version SQLite state, step records, health checks and untrusted-text fact extraction. The examiner, the release gate and the steps that
 join them do not exist, so the harness cannot build an app yet.
 
 It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
@@ -15,7 +15,7 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 
 | Where | What |
 | --- | --- |
-| [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, discovery, stage runner, memory of the models |
+| [harness/](harness/) | The harness: front door, stored orders and deliveries, traffic channel, discovery, stage runner, standalone product base (`base/`), memory of the models |
 | [twin/](twin/) | Our mock of Sim Hours, with what is from the brief and what is a guess |
 | [planning/](planning/) | `TRACKER`, `UNDERSTANDING`, `PLAN`, `DESIGN`, `ARCHITECTURE`, `ROUTER`, `FAILURES` and `DISCOVERY` |
 | [router/](router/) | The model router for the build stage: which model answers each call, at what price, and when to stop. Explained in [planning/ROUTER.md](planning/ROUTER.md) |
