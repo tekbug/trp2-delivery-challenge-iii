@@ -12,9 +12,10 @@ from .contract import Release, for_the_world
 from .deploy import DeployError, ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
 from .gate import GateReport, ReleaseGate
+from .home import Home, OrderHome
 from .judge import CheckSuite, Examiner, assert_disjoint_models
 from .mold import Conversation, Mold
-from .orders import OrderRun
+from .orders import OrderRun, causes, without_secrets
 from .practice import Practice, Sample
 from .products import base_digest, export_version, prepare_product_repo, verify_product_tests
 from .stages import RAN_OUT, STOPPED_BY_A_PERSON, AgentStage, StageRunner
@@ -59,6 +60,8 @@ the new rules replace the old ones: do not keep both.
 4. Run `python3 -m unittest discover -s tests -v` once at the end and make sure all tests pass.
 """
 
+TITLES = ((BUILD_PROMPT, "write the app from its rules"), (FIX_PROMPT, "correct what the hidden checks found"), (CHANGE_PROMPT, "change the rules that the client changed"))
+
 
 class BuildError(Exception):
     pass
@@ -101,7 +104,7 @@ class BuildState:
 class BuildPipeline:
     def __init__(self, *, discovery: Discovery, stages: StageRunner, deployer: ProcessManager,
                  stop_file: Path, config: BuildConfig, practice: Practice | None = None,
-                 examiner: Examiner | None = None, gate: ReleaseGate | None = None):
+                 examiner: Examiner | None = None, gate: ReleaseGate | None = None, home: Home | None = None):
         if examiner is not None:
             assert_disjoint_models(examiner.model, config.build_models)
             if _path_inside(examiner.checks_dir, config.products_dir):
@@ -114,14 +117,24 @@ class BuildPipeline:
         self.practice = practice
         self.examiner = examiner
         self.gate = gate
+        self.home = home or Home()
 
     async def __call__(self, run: OrderRun) -> None:
+        home = OrderHome(self.home, run, self.config.products_dir / run.order.product_id)
+        try:
+            await self._deliver(run, home)
+        except Exception as e:
+            await home.finished(without_secrets(f"This order ended without a release: {'; '.join(causes(e))}"[:1000], run.order))
+            raise
+
+    async def _deliver(self, run: OrderRun, home: OrderHome) -> None:
         order, is_change = run.order, run.order.kind == "change"
         if self.stop_file.exists():
             raise BuildError(f"{STOPPED_BY_A_PERSON} before build started")
         old = run.mold_before() if is_change else None
         if is_change and old is None:
             raise BuildError("there is no app to change: its rules were never written down")
+        await home.begin()
 
         run.at("discovering", "discovery", "Working out what the change alters." if is_change else "Asking the client's people and writing the mold.")
         mold = await self.discovery.run(run, partial(Amendment, old=old) if old else None)
@@ -129,7 +142,7 @@ class BuildPipeline:
         services = await self._app_services(order.world.mcp_url, order.world.app_token)
         samples = await self._samples(run, mold, services)
         repo_path = self.config.products_dir / order.product_id
-        prepare_product_repo(repo_path, mold=mold, services=services, samples=samples, version=mold.version)
+        prepare_product_repo(repo_path, mold=mold, services=services, samples=samples, version=mold.version, byline=home.byline())
         model = self._live_model_access(order.model_gateway)
 
         writing = asyncio.create_task(self._suite(run, mold, services, samples))
@@ -137,7 +150,7 @@ class BuildPipeline:
             if not is_change:
                 await writing
             await asyncio.sleep(0)
-            commit_sha, gate_note = await self._build_and_gate(run, repo_path, base_digest(repo_path), mold=mold, services=services, samples=samples,
+            commit_sha, gate_note = await self._build_and_gate(run, home, repo_path, base_digest(repo_path), mold=mold, services=services, samples=samples,
                                                                writing=writing, version=version, model=model)
         finally:
             writing.cancel()
@@ -145,9 +158,9 @@ class BuildPipeline:
 
         run.at("deploying", "start product", f"Starting version {version} and checking health.")
         export_version(repo_path, commit_sha, self._folder_of(order.product_id, version))
-        url = await self._start(run.order, version)
+        url, repo_url = await asyncio.gather(self._start(run.order, version), home.push())
         notes = f"Built from mold v{mold.version} ({len(mold.statements)} statements{f', {len(mold.changed)} changed' if is_change else ''}). {gate_note}".strip()[:MOST_IN_NOTES]
-        release = Release(product_id=order.product_id, version=version, repo_url=f"file://{repo_path}", commit_sha=commit_sha, notes=notes)
+        release = Release(product_id=order.product_id, version=version, repo_url=repo_url, commit_sha=commit_sha, notes=notes)
         run.go_live(release, url)
         if self.config.report_to_world:
             async with entering(order.world.mcp_url, order.world.factory_token) as world:
@@ -155,6 +168,7 @@ class BuildPipeline:
                     await world.call("report_change_live", order_id=order.order_id, version=version, commit_sha=commit_sha)
                 else:
                     await world.call("mark_build_complete", order_id=order.order_id, release=for_the_world(release))
+        await home.finished(f"Version {version} is live from {commit_sha}.\n\n{notes}")
 
     async def bring_back(self, store: Store) -> None:
         """After the harness itself was restarted: the newest product's versions run again, at the addresses they had."""
@@ -206,7 +220,7 @@ class BuildPipeline:
         run.keep("suite", suite.model_dump())
         return suite
 
-    async def _build_and_gate(self, run: OrderRun, repo_path: Path, expected_base: dict[str, str], *, mold: Mold, services: list[dict[str, Any]],
+    async def _build_and_gate(self, run: OrderRun, home: OrderHome, repo_path: Path, expected_base: dict[str, str], *, mold: Mold, services: list[dict[str, Any]],
                               samples: list[Sample], writing: asyncio.Task[CheckSuite | None], version: str, model: tuple[str, str]) -> tuple[str, str]:
         first_prompt = CHANGE_PROMPT if mold.changed else BUILD_PROMPT
         state = BuildState(**(run.kept("build") or {"prompt": first_prompt}))
@@ -215,7 +229,7 @@ class BuildPipeline:
             return writing.done() and (writing.cancelled() or writing.exception() is not None)
 
         while not state.passed and state.attempt <= self.config.max_build_attempts:
-            if not state.commit and not await self._build(run, state, repo_path, expected_base, first_prompt, no_checks) and not no_checks():
+            if not state.commit and not await self._build(run, home, state, repo_path, expected_base, first_prompt, no_checks) and not no_checks():
                 break
             if no_checks():
                 await writing
@@ -235,6 +249,7 @@ class BuildPipeline:
             if report.passed_count == report.total:
                 state.passed = f"Gate passed {passed}.{unchecked}"
                 run.keep("build", asdict(state))
+                await home.fixed(f"Every hidden check passes with {state.commit}.")
                 break
             state.problem = f"gate failed ({report.passed_count}/{report.total} checks passed){unchecked}"
             got_better = report.passed_count > state.best_passed
@@ -243,6 +258,7 @@ class BuildPipeline:
                 state.problem = f"stopped early: {state.problem} with no improvement over previous attempt"
             state.best_passed = max(state.best_passed, report.passed_count)
             state.prompt = FIX_PROMPT + ("\n".join(f"- {s}" for s in report.symptoms) or "- One or more acceptance checks failed.")
+            await home.found(f"Version {version}, try {state.attempt}: {report.total - report.passed_count} of {report.total} hidden checks failed", report.symptoms)
             state.attempt, state.commit = state.attempt + 1, ""
             run.keep("build", asdict(state))
             if is_stuck:
@@ -251,7 +267,7 @@ class BuildPipeline:
             return state.commit, state.passed
         raise BuildError(state.problem)
 
-    async def _build(self, run: OrderRun, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str,
+    async def _build(self, run: OrderRun, home: OrderHome, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str,
                      is_off: Callable[[], bool]) -> bool:
         """One try. Leaves the commit in `state` when the app's own tests pass. False when there is no sense in trying again."""
         if self.stop_file.exists():
@@ -262,7 +278,8 @@ class BuildPipeline:
             return False
         work = await self.stages.run(run, AgentStage(
             name="build" if state.attempt == 1 else f"build-{state.attempt}", prompt=state.prompt, most_usd=left_usd, models=self.config.build_models,
-            seconds=self.config.build_seconds, thinking=self.config.build_thinking, is_off=is_off), repo_path)
+            seconds=self.config.build_seconds, thinking=self.config.build_thinking, is_off=is_off, byline=home.byline(),
+            title=next(title for prompt, title in TITLES if state.prompt.startswith(prompt))), repo_path)
         if work.outcome != "passed":
             state.problem = work.note or "build stage failed"
             if STOPPED_BY_A_PERSON in state.problem:

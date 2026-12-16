@@ -3,3 +3,5 @@ uvicorn==0.57.0
 httpx2==2.18.1
 starlette==1.10.0
 pydantic==2.14.4
+pyjwt==2.15.1
+cryptography==51.0.1

@@ -23,6 +23,7 @@ from .deploy import ProcessManager
 from .discovery import Discovery
 from .door import FrontDoor, Identity
 from .gate import ReleaseGate
+from .home import home_from_env
 from .judge import Examiner
 from .memory import ModelMemory
 from .models import OPUS_MODEL, Upstream
@@ -113,7 +114,7 @@ async def serve(mode: str) -> None:
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None
                 pipeline = BuildPipeline(
                     discovery=discovery, stages=stages, deployer=deployer, stop_file=stop_file,
-                    practice=practice, examiner=examiner, gate=gate,
+                    practice=practice, examiner=examiner, gate=gate, home=home_from_env(dict(os.environ)),
                     config=BuildConfig(
                         products_dir=work / "repos",
                         build_models=DEFAULT_BUILD_MODELS,

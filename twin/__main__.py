@@ -38,12 +38,13 @@ def say(text: str) -> None:
     print(f"  {time.strftime('%H:%M:%S')}  {text}", flush=True)
 
 
-async def start_harness(mode: str, work: Path, secret: str, relay_url: str, relay_key: str, earlier: Path | None = None) -> tuple[asyncio.subprocess.Process, str]:
+async def start_harness(mode: str, work: Path, secret: str, relay_url: str, relay_key: str, earlier: Path | None = None,
+                        on_github: bool = False) -> tuple[asyncio.subprocess.Process, str]:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = os.environ | {"SIMHOURS_REGISTRATION_SECRET": secret, "SIMHOURS_WORKDIR": str(work), "PORT": str(port), "HOST": "127.0.0.1",
-                        "SIMHOURS_RELAY_URL": relay_url, "SIMHOURS_RELAY_KEY": relay_key} | ({"HARNESS_START_FROM": str(earlier)} if earlier else {})
+                        "SIMHOURS_RELAY_URL": relay_url, "SIMHOURS_RELAY_KEY": relay_key} | ({"HARNESS_START_FROM": str(earlier)} if earlier else {}) | ({} if on_github else {"GITHUB_APP_ID": ""})
     with (work / "harness.log").open("w") as log:
         process = await asyncio.create_subprocess_exec(sys.executable, "-m", "harness", mode, cwd=ROOT, env=env, stdout=log, stderr=log)
     async with httpx2.AsyncClient() as http:
@@ -89,7 +90,7 @@ async def main(args: argparse.Namespace) -> int:
     work.mkdir(parents=True)
     sim = RelayServer(secrets.token_hex(24))
     async with serving(sim.app) as relay_url:
-        process, door = await start_harness(args.harness, work, secret, f"{relay_url}/mcp", sim.key, args.earlier)
+        process, door = await start_harness(args.harness, work, secret, f"{relay_url}/mcp", sim.key, args.earlier, args.github)
         try:
             if args.scenario == "contract-check":
                 report = await contract_check(sim, door, secret, say)
@@ -115,6 +116,7 @@ if __name__ == "__main__":
     parser.add_argument("--minutes", type=float, default=20, help="how long the shift lasts in real minutes")
     parser.add_argument("--slow", type=float, default=1, help="how many times as long as in the real run the services take to answer; 0 is at once")
     parser.add_argument("--harness", default="contract-check", help="the mode to start our harness in")
+    parser.add_argument("--github", action="store_true", help="let the harness make the product's repository and issues on GitHub, as in a real run")
     parser.add_argument("--from", dest="earlier", type=lambda p: Path(p).resolve(), help="go on from what an earlier run (var/mock/<run>) already paid for")
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     sys.exit(asyncio.run(main(parser.parse_args())))

@@ -18,7 +18,7 @@ says it wants something "that the refund desk does not cover".
 | --- | --- | --- |
 | A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, tested on our mock |
 | Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built |
-| A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | A local repository per product is built. Nothing is on GitHub yet |
+| A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | `harness/home.py` does this with a GitHub App. Tested against a fake GitHub, and not yet with a real App |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
 | Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let one app through, with 10 of 10, and that app then got 5 of 33 tickets wrong (E014) |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |

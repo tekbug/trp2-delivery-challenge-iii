@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .contract import WHAT_ARRIVES
+from .home import Byline
 from .mold import Mold
 from .practice import Sample, as_json, chosen
 
@@ -111,7 +112,8 @@ def base_digest(repo_path: Path) -> dict[str, str]:
     return digests
 
 
-def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str, Any]], samples: list[Sample] = (), version: int = 1) -> str:
+def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str, Any]], samples: list[Sample] = (), version: int = 1,
+                         byline: Byline = Byline()) -> str:
     repo_path.mkdir(parents=True, exist_ok=True)
     is_new = not (repo_path / ".git").exists()
     if is_new:
@@ -133,8 +135,7 @@ def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str
         (tests_dir / "test_app.py").write_text(STARTER_TEST, encoding="utf-8")
     _git(repo_path, "add", "-A")
     if _git(repo_path, "status", "--porcelain"):
-        _git(repo_path, "-c", "user.name=Verified Delivery Harness", "-c", "user.email=harness@invalid",
-             "commit", "-qm", f"scaffold: base, mold v{version}, and live service schemas")
+        byline.commit(repo_path, f"scaffold: base, mold v{version}, and live service schemas")
     return _git(repo_path, "rev-parse", "HEAD")
 
 

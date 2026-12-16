@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
+from .home import Byline
 from .memory import NAME as MEMORY_FILE
 from .memory import ModelMemory
 from .models import Upstream
@@ -55,6 +56,8 @@ class AgentStage:
     provider: str = "router"
     model: str = "auto"
     is_off: Callable[[], bool] = lambda: False
+    title: str = ""
+    byline: Byline = Byline()
 
 
 @dataclass(frozen=True)
@@ -122,9 +125,7 @@ class StageRunner:
                 _git(product, "add", "-A")
                 diff = _git(product, "diff", "--cached")
                 if work.outcome == "passed" or (diff and work.note.startswith(RAN_OUT)):
-                    _git(product, "-c", "user.name=Verified Delivery Harness", "-c", "user.email=harness@invalid", "commit", "-qm",
-                         f"{stage.name}: {stage.prompt.strip().splitlines()[0][:72]}")
-                    work.commit_sha = _git(product, "rev-parse", "HEAD")
+                    work.commit_sha = stage.byline.commit(product, f"{stage.name}: {stage.title or stage.prompt.strip().splitlines()[0][:72]}", work.stage_id)
                 else:
                     _git(product, "reset", "-q", "--hard", base)
                     _git(product, "clean", "-qfd")
