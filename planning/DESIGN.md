@@ -20,6 +20,7 @@ actions. Code can be checked before release.
 | 5 | The key for a payment comes from ticket, line and action. **Built** (`harness/base/runtime.py`, rejects keys using `request_id`) | From the request id | The same request comes back later under a new id and must not pay twice | If a re-sent request also has a new ticket id |
 | 6 | Versions are processes that share one product database. **Built** (`harness/base/store.py`, `harness/base/__main__.py`) | A container and a database each | The sandbox runs one container, and version 2 must finish approvals version 1 asked for | A change that alters stored data needs care |
 | 7 | What is opened after a change order waits for the new version. **Built** (`harness/channel.py`, `harness/store.py`) | The old version answers | The client's rule has already changed, and money paid by the old one cannot be asked back | If the change is not built before the shift ends |
+| 7h | When a change fails, what waited for it goes to a person. **Decided, not built yet** (F33) | The old version decides it by the old rules | The user's decision, 16 December. The reasons are below | A client where nobody is there to take it. Then the waiting itself must raise an alarm |
 | 7a | A version finishes what it began, also after the switch. **Built** (`begun_by` in `harness/base/`) | The new version takes over | It made the promise. And nobody has to write code that knows both sets of rules | Work that stays open for months, through many versions |
 | 7e | The mold follows every case that a rule names to its end, and names the sentence that says so. Code asks about the rest. **Built** (`harness/mold.py`) | One statement per rule | Rules name cases that no rule settles, and a list of rules hides that (E013) | A case that nobody names at all |
 | 7f | Where the rules leave a choice and the customer made none, the app offers and waits. **Built** | Choosing for them | Money that moved cannot be asked back | A client who wants the fewest messages. Then a person says so, and the mold follows |
@@ -38,6 +39,19 @@ actions. Code can be checked before release.
 | 8f | A change wins over older rules, for exactly what it names. **Built** | Asking each time | It is the client's latest word. Their people only repeat the old rule when asked (E014) | A change that was badly thought through |
 | 8g | An app with one failed check never goes live. **Built** (`harness/pipeline.py`) | Going live with a known gap | The user's decision, 15 December | When the money for fixes runs out, the order fails and the run has no app |
 | 10 | Money checks must pass every time. **Built** (`ReleaseGate(money_repeats=2)`) | Passing 90%, as some factories do | One wrong payment is a failure, not a rounding error | |
+
+### Why a person, and not the old version (7h)
+
+In E019 the change failed and 16 tickets waited until the run closed. They need an end, and there were two to choose from.
+
+1. **A wrong payment cannot be taken back. A late answer can be put right.**
+2. **The old version is healthy and knowingly wrong.** The client said "starts now". In E015 it would have paid TK-120 ($172) and TK-124 ($240) without asking anyone. The new limit is $150.
+3. **We cannot say which tickets the change does not touch.** Working that out is the very job that had just failed.
+4. **The client already works this way.** Halden Trail gives its hard cases to a person (R11), so the team has a place for them. For every new client, discovery has to find that place.
+
+**What it costs:** some of those tickets are routine, and the old version would have got them right. Now a person has to do them, and the grade may count them as missed. We take slow over wrong.
+
+**What would change our mind:** checks that prove, ticket by ticket, that the change does not touch it. Then the old version could decide those.
 
 ## Models and routing
 

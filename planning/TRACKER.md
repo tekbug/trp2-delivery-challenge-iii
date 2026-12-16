@@ -19,7 +19,7 @@ Seen in the run that nobody touched (E019). **None is built yet.** In this order
 | # | What went wrong | The fix | Done when |
 | --- | --- | --- | --- |
 | 1 | **A wrong check blocks the release** (F32). Check `n7` asked for something no right app could do, and the repairs used up the order's money | A check that is still red after a repair gets a second look from the examiner: the check, the rules it stands for and what the app did. It confirms the check or corrects it, with its reason on record. No check is removed, and nothing goes live with a red one | The version of E019 that was stopped, which we kept, goes through the gate again and `n7` is corrected. A few cents |
-| 2 | **Tickets wait for a change that has failed** (F33). 16 of 40 got no work at all | Every app gets a way to hand an item to a person without deciding it, with its own check. When a change fails, the harness uses it for the waiting items | On the mock, a change that fails leaves no item waiting, and no money moves by the old rules |
+| 2 | **Tickets wait for a change that has failed** (F33). 16 of 40 got no work at all | Every app gets a way to hand an item to a person without deciding it, with its own check. When a change fails, the harness uses it for the waiting items. **Agreed by the user, 16 December.** Why a person and not the old app: [DESIGN.md](DESIGN.md), choice 7h | On the mock, a change that fails leaves no item waiting, and no money moves by the old rules |
 | 3 | **No app of ours has met a scheduled job** (F31). Friday's client will probably have some ([what the guide says](../research/factory-contract-guide.md)) | The ferry company gets a weekly report that comes as `schedule.<name>` | An app built for it files the right report once, also when the job comes twice |
 | 4 | **The mock forgets the run before.** `python -m twin.real` keeps only the last run it read | It adds to what it knows | The refusals of both real runs are in `twin/real.json` |
 
@@ -77,7 +77,6 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Agree to fix 2:** when a change fails, the waiting items go to a person. The other choice is that the old app decides them by the old rules. That answers more of them, and can pay what the new rules forbid | Thursday's work |
 | **Money.** $3.19 is left at OpenRouter (read from the service, 16 Dec 19:11, limit of the key $15). The last run took $1.19 there and $0.62 at Anthropic, so it pays for Friday's run and one more. How to spend less, and Ember in place of GLM, are for after the deliveries. This key stops working just after midnight on 22 December | Friday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Let the graders into this repository: it is private | The code submission |
