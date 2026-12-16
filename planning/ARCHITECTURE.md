@@ -57,8 +57,10 @@ flowchart LR
 | `products.py` | Scaffold a product git repo from `base/`, `mold.json`, `MOLD.md`, `services.json`, and `BUILD_GUIDE.md`; verify `base/` integrity and positive passing `unittest` runs |
 | `home.py` | Where others can see a product. On GitHub a GitHub App makes the repository, one issue for each order and one for each failed gate, and each commit names its run, order, stage and issue. In the sandbox the commits go to `SIMHOURS_GIT_REMOTE`. If it is down, the release goes on and the problem is kept |
 | `deploy.py` | Launch each product version as a standalone `python -m base` process sharing one SQLite DB, verify `GET /health`, and start an app that stopped by itself again at the same address |
-| `judge.py` | Independent Claude Opus 5.5 examiner reading the raw conversation + mold + `services.json` to write hidden holdout checks outside `products_dir` with full rule coverage |
+| `judge.py` | Independent Claude Opus 5.5 examiner reading the raw conversation + mold + `services.json` to write hidden holdout checks outside `products_dir` with full rule coverage. Similar checks come as their difference from another one, and the examiner is asked again, at most twice, until every rule has a check |
 | `gate.py` | Deterministic holdout runner (`GateWorld` MCP server + `ReleaseGate`): runs money-moving checks multiple times, enforces safety/idempotency assertions, returns symptoms only |
+| `planted.py` | After a run: puts one bug at a time into a copy of the released app's `rules.py` and writes which hidden checks catch it. The model's earlier answers are used again, so it costs about a cent |
+| `publish.py` | After a run: sends each product's repository to GitHub, and the hidden checks to a repository of their own |
 | `pipeline.py` | Join discovery, repo scaffolding, Opus examiner, budgeted build stages with symptoms-only gate fix loop, health-checked deployment, live switch, and `mark_build_complete` |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
 | `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |

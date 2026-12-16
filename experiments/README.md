@@ -496,3 +496,18 @@ commit `aac6239`, before the repair by hand. Only the folder `base/` differs. Th
 
 **What this does not show.** The app's own code is the old one, so F26 and F27 are still in it. Only a new build shows whether the new instructions help. The scenario has
 no change of rules. We did not play it a third time, so the three tickets that were cut off are not shown to be right.
+
+## E017: bugs planted in Halden Trail's rules
+
+16 December, `python -m harness.planted halden-trail-386e2164`, on both released versions. One bug at a time goes into a copy of `rules.py`, and all the hidden checks run. The app's model
+answers come from the run without a bug, so 20 bugs cost $0.0138 in all and 2 minutes for each version. Each bug and what caught it: [RESULTS.md](../RESULTS.md).
+
+| | Version 1 | Version 2 |
+| --- | --- | --- |
+| Hidden checks | 7, for 16 of 21 rules | 16, for 21 of 21 rules |
+| Planted bugs caught | 4 of 10 | 6 of 10 |
+
+**What version 2's checks miss:** a final-sale item that is not defective, the number of returns that sends a customer to a person, an item that was paid back in full before, and an order with
+several items where the customer names one that is not the first.
+
+**What this does not show.** Ten bugs are few, and the program chose them, not a person. One of the missed bugs in version 1 changes nothing that a customer could see: an order without items.

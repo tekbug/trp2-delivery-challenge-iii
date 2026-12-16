@@ -8,10 +8,11 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from harness.contract import World
+from harness.contract import Release, World
 from harness.home import GitHubHome, Home, OrderHome, RemoteHome, home_from_env
 from harness.orders import OrderRun
 from harness.products import prepare_product_repo
+from harness.publish import publish
 from harness.serve import serving
 from harness.store import Caps, Store
 from tests.conftest import WORLD
@@ -96,6 +97,22 @@ async def test_a_product_gets_its_repository_issues_and_commits_that_name_them(t
     assert set(_log(there, "%an <%ae>").splitlines()) == {"our-harness[bot] <77+our-harness[bot]@users.noreply.github.com>"}
     assert [(i["state"], len(i["said"])) for i in github.issues.values()] == [("closed", 1), ("closed", 1)]
     assert "The late fee is wrong." in github.issues[2]["body"] and "We lend tools." in github.issues[1]["body"]
+    store.close()
+
+
+async def test_the_checks_go_to_a_repository_of_their_own_after_the_run(tmp_path):
+    github, store = FakeGitHub(tmp_path / "shelf"), Store(tmp_path / "h.db")
+    run, made = _run(store), prepare_product_repo(tmp_path / "repos" / "p-1", mold=_sample_mold(), services=[])
+    run.go_live(Release(product_id="p-1", version="1", repo_url="file:///here", commit_sha=made, notes=""), "http://127.0.0.1:1")
+    (tmp_path / "checks" / "p-1" / "v1").mkdir(parents=True)
+    (tmp_path / "checks" / "p-1" / "v1" / "suite.json").write_text("{}")
+    async with serving(github.app) as api:
+        ours = GitHubHome(app_id="1", private_key=KEY, owner="acme", api=api, git=f"file://{tmp_path / 'shelf'}")
+        for _ in range(2):
+            await publish(store, ours, tmp_path, ["p-1"])
+    there = tmp_path / "shelf" / "acme"
+    assert _log(there / "p-1.git", "%H").strip() == made and store.released("p-1")[0]["repo_url"].endswith("/acme/p-1")
+    assert _log(there / "hidden-checks.git", "%s|%b").strip().endswith("Run: run-1\nOrder: order-1") and len(_log(there / "hidden-checks.git", "%H").split()) == 1
     store.close()
 
 

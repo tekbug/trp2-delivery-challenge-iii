@@ -6,6 +6,11 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D44. Every rule had a check, and the checks still missed 4 of 10 bugs.** We expected "21 of 21 rules have a check" to mean that version 2 of Halden Trail was well guarded. Then we put ten
+small bugs into its rules, one at a time. An app that takes back final-sale items passed all 16 checks, because the only check of that rule was its exception. "More than 3 returns"
+made into "more than 4" passed too: that rule names four reasons to call a person, and one reason was tested. *So:* a list of covered rules says where somebody looked, not what they would
+have seen. The examiner must now test each reason, each exception and each number on both sides. Whether it does, the next build shows. (E017)
+
 **★ D43. One line break at the end of a text emptied the cache.** In the real run the tester's second call read nothing from the cache, 46 seconds after the first call had stored
 21,917 tokens. The text was the same, but it ended with a line break. Once more text follows, the provider counts that ending differently, so what it stored no longer fits, and it
 stores everything again. We proved it with a small made-up text: with the line break 0 tokens were read, without it 2,004. It cost about $0.10, and took the tester to $0.44 of its $0.34.

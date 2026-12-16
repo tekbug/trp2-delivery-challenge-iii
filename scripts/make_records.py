@@ -37,6 +37,7 @@ def export(root: Path, runs: list[dict[str, Any]]) -> None:
             _write_lines(folder / "routing.jsonl", routing_changes(root, product_id))
             _write_lines(folder / "releases.jsonl", [_release(db, root, dict(r)) for r in db.execute(
                 "select * from releases where run_id = ? and product_id = ? order by released_at", (run["run_id"], product_id))])
+            _write_lines(folder / "checks.jsonl", [_checks(v) for v in sorted((root / "var" / "checks" / product_id).glob("v*"), key=lambda v: int(v.name[1:]))])
             _write_deliveries(root, db, run["run_id"], product_id)
 
 
@@ -56,6 +57,16 @@ def _release(db: sqlite3.Connection, root: Path, r: dict[str, Any]) -> dict[str,
     return {"product": r["product_id"], "version": r["version"], "commit": r["commit_sha"], "live_utc": _utc(r["switched_at"] or r["released_at"]), "run_id": r["run_id"],
             "order": r["order_id"], "seconds_from_order_to_live": round((r["switched_at"] or r["released_at"]) - received), "repo": r["repo_url"] if r["repo_url"].startswith("https") else "",
             "commit_is_in_the_repository": is_there, "notes": r["notes"]}
+
+
+def _checks(folder: Path) -> dict[str, Any]:
+    """What the hidden checks cover and what they caught. What they ask stays in their own repository."""
+    gate, coverage = (json.loads((folder / f"{name}.json").read_text()) for name in ("gate_result", "coverage"))
+    planted = json.loads((folder / "planted.json").read_text()) if (folder / "planted.json").exists() else {"bugs": []}
+    return {"product": coverage["product_id"], "version": str(coverage["version"]), "written_by": coverage["examiner_model"], "checks": gate["total"], "passed": gate["passed_count"],
+            "money_checks": sum(r["moves_money"] for r in gate["results"]), "runs_of_a_money_check": gate["money_repeats"], "safety_checks": sum(r["is_safety"] for r in gate["results"]),
+            "rules": {rule: len(ids) for rule, ids in coverage["rule_coverage"].items()}, "rules_without_a_check": gate["uncovered_rules"],
+            "planted": [{"kind": b["kind"], "line": b["line"], "was": b["was"], "now": b["now"], "caught_by": [*b["caught_by"]]} for b in planted["bugs"] if b["app_started"]]}
 
 
 def routing_changes(root: Path, product_id: str) -> list[dict[str, Any]]:
@@ -112,15 +123,17 @@ def _write_deliveries(root: Path, db: sqlite3.Connection, run_id: str, product_i
 
 def reports(root: Path, runs: list[dict[str, Any]]) -> dict[str, str]:
     """Every report as text, from ledger/, deliveries/ and records/ alone."""
-    stages, routing, releases = ([row for f in sorted((root / "ledger").glob(f"*/{name}.jsonl")) for row in _lines(f)] for name in ("stages", "routing", "releases"))
+    stages, routing, releases, checks = ([row for f in sorted((root / "ledger").glob(f"*/{name}.jsonl")) for row in _lines(f)] for name in ("stages", "routing", "releases", "checks"))
     served = {r["run_id"]: list(csv.DictReader((root / "deliveries" / f"{r['run_id']}.csv").open())) for r in runs}
     numbers = _numbers(root, runs, stages, releases, served)
     made = {s["commit"] for s in stages if s["commit"]}
     gaps = [f"Version {r['version']} of `{r['product']}` went live from `{r['commit'][:7]}`, and no stage in the ledger made that commit." for r in releases if r["commit"] not in made]
     gaps += [f"The commit `{r['commit'][:7]}` of version {r['version']} is not in its product's repository." for r in releases if not r["commit_is_in_the_repository"]]
     gaps += [f"Version {r['version']} of `{r['product']}` went live with rules that no hidden check covers: {left[1]}." for r in releases if (left := re.search(r"Nothing checks: (.+?)\.(?= |$)", r["notes"]))]
+    gaps += [f"The hidden checks of version {c['version']} of `{c['product']}` missed {len(missed)} of {len(c['planted'])} bugs planted in its rules: " + "; ".join(f"`{b['was']}` made `{b['now']}`" for b in missed) + "."
+             for c in checks if (missed := [b for b in c["planted"] if not b["caught_by"]])]
     gaps += [f"{len(rough)} of {len(stages)} stage costs are upper estimates (stages {', '.join(str(s['id']) for s in rough)})." for rough in [[s for s in stages if s["usd_is"] != "measured"]] if rough]
-    return {"RELEASES.md": _releases_page(releases, made), "RESULTS.md": _results_page(runs, stages, routing, releases, served), "CLAIMS.md": _claims_page(root, runs, numbers, gaps)}
+    return {"RELEASES.md": _releases_page(releases, made), "RESULTS.md": _results_page(runs, stages, routing, releases, served, checks), "CLAIMS.md": _claims_page(root, runs, numbers, gaps)}
 
 
 def _numbers(root: Path, runs, stages, releases, served) -> dict[str, str]:
@@ -142,7 +155,7 @@ def _releases_page(releases: list[dict[str, Any]], made: set[str]) -> str:
     return f"{HEAD}# Releases\n\n{_table(['Product', 'Version', 'Commit', 'Live since (UTC)', 'Sim Hours run', 'Order', 'A stage in the ledger made it', 'Repository'], rows)}\n\n## Notes\n\n{notes}\n"
 
 
-def _results_page(runs, stages, routing, releases, served) -> str:
+def _results_page(runs, stages, routing, releases, served, checks) -> str:
     parts = [HEAD + "# Results\n\nEvery figure is worked out from [ledger/](ledger/) and [deliveries/](deliveries/)."]
     for run in runs:
         mine = [s for s in stages if s["run_id"] == run["run_id"]]
@@ -155,10 +168,21 @@ def _results_page(runs, stages, routing, releases, served) -> str:
             rows.append([r["order"], r["version"], f"${sum(s['usd'] for s in its):.4f}", _minutes(r["seconds_from_order_to_live"]), len(its)])
         parts.append(f"### Each accepted change\n\n{_table(['Order', 'Version', 'Cost', 'Minutes from order to live', 'Stages'], rows)}")
         parts.append(f"### Deliveries\n\n{_deliveries_table(served[run['run_id']])}\n\nEach one: [deliveries/{run['run_id']}.csv](deliveries/{run['run_id']}.csv).")
+        products = {s["product"] for s in mine}
+        if its := [c for c in checks if c["product"] in products]:
+            parts.append("### Hidden checks\n\n" + _checks_tables(its))
         orders = {s["order"] for s in mine}
         rows = [[c["order"], c["stage"], c["from"], c["to"], c["reason"], _shown(c["before"]), _shown(c["after"])] for c in routing if c["order"] in orders]
         parts.append(f"### Routing changes inside a stage\n\n{_table(['Order', 'Stage', 'From', 'To', 'Why', 'Before', 'After'], rows)}")
     return "\n\n".join(parts) + "\n"
+
+
+def _checks_tables(checks: list[dict[str, Any]]) -> str:
+    rows = [[c["version"], f"{c['passed']} of {c['checks']}", f"{len(c['rules']) - len(c['rules_without_a_check'])} of {len(c['rules'])}", ", ".join(c["rules_without_a_check"]) or "none",
+             f"{c['money_checks']}, {c['runs_of_a_money_check']} times each", f"{sum(bool(b['caught_by']) for b in c['planted'])} of {len(c['planted'])}" if c["planted"] else "not tried"] for c in checks]
+    text = _table(["Version", "Passed at the last gate", "Rules with a check", "Rules without one", "Checks that move money", "Planted bugs caught"], rows)
+    bugs = [[c["version"], f"`{b['was']}`", f"`{b['now']}`", b["kind"], ", ".join(b["caught_by"]) or "**nothing**"] for c in checks for b in c["planted"]]
+    return text + (f"\n\nAfter the run, [harness/planted.py](harness/planted.py) put one bug at a time into a copy of the client's `rules.py`:\n\n{_table(['Version', 'Was', 'Planted', 'Kind', 'Caught by'], bugs)}" if bugs else "")
 
 
 def _deliveries_table(rows: list[dict[str, str]]) -> str:

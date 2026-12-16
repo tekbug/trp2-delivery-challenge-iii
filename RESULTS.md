@@ -46,6 +46,38 @@ Run `01a27b6b-e34e-71b9-b248-ccbcce46fe0f`.
 
 Each one: [deliveries/01a27b6b-e34e-71b9-b248-ccbcce46fe0f.csv](deliveries/01a27b6b-e34e-71b9-b248-ccbcce46fe0f.csv).
 
+### Hidden checks
+
+| Version | Passed at the last gate | Rules with a check | Rules without one | Checks that move money | Planted bugs caught |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 7 of 7 | 16 of 21 | M8 (R6 Cap), M13 (R11 Hand to a person), M21 (R11 Hand to a person), M22 (R11 Hand to a person), M23 | 5, 2 times each | 4 of 10 |
+| 2 | 16 of 16 | 21 of 21 | none | 12, 2 times each | 6 of 10 |
+
+After the run, [harness/planted.py](harness/planted.py) put one bug at a time into a copy of the client's `rules.py`:
+
+| Version | Was | Planted | Kind | Caught by |
+| --- | --- | --- | --- | --- |
+| 1 | `APPROVAL_LIMIT_CENTS = 25000` | `APPROVAL_LIMIT_CENTS = 27500` | a wrong number | c6 |
+| 1 | `if not lines:` | `if False:` | a rule that never applies | **nothing** |
+| 1 | `returned_parts and line.get('parts')` | `returned_parts or line.get('parts')` | 'and' and 'or' mixed up | **nothing** |
+| 1 | `remaining <= 0` | `remaining < 0` | a limit that is off by one | **nothing** |
+| 1 | `RETURN_WINDOW_DAYS = 30` | `RETURN_WINDOW_DAYS = 33` | a wrong number | c2 |
+| 1 | `if error:` | `if False:` | a rule that never applies | c3 |
+| 1 | `requested == 'exchange' and exchange_sku` | `requested == 'exchange' or exchange_sku` | 'and' and 'or' mixed up | **nothing** |
+| 1 | `days <= RETURN_WINDOW_DAYS` | `days < RETURN_WINDOW_DAYS` | a limit that is off by one | c1 |
+| 1 | `DEFECT_WINDOW_DAYS = 365` | `DEFECT_WINDOW_DAYS = 401` | a wrong number | **nothing** |
+| 1 | `if any((q in name or name in q or q == sku or (q == lid) for q in queries)):` | `if False:` | a rule that never applies | **nothing** |
+| 2 | `APPROVAL_LIMIT_CENTS = 15000` | `APPROVAL_LIMIT_CENTS = 16500` | a wrong number | c6, n5 |
+| 2 | `if d.month == 11 and d.day >= 15 or d.month == 12:` | `if False:` | a rule that never applies | n1 |
+| 2 | `d.month == 11 and d.day >= 15 or d.month == 12` | `(d.month == 11 and d.day >= 15) and d.month == 12` | 'and' and 'or' mixed up | n1 |
+| 2 | `remaining <= 0` | `remaining < 0` | a limit that is off by one | **nothing** |
+| 2 | `HOLIDAY_RETURN_WINDOW_DAYS = 45` | `HOLIDAY_RETURN_WINDOW_DAYS = 49` | a wrong number | n2 |
+| 2 | `if line.get('final_sale') and (not error):` | `if False:` | a rule that never applies | **nothing** |
+| 2 | `d.month == 11 and d.day >= 15` | `d.month == 11 or d.day >= 15` | 'and' and 'or' mixed up | c2, n3, n5 |
+| 2 | `days > window_days` | `days >= window_days` | a limit that is off by one | c1, n1 |
+| 2 | `MAX_RECENT_RETURNS = 3` | `MAX_RECENT_RETURNS = 4` | a wrong number | **nothing** |
+| 2 | `if any((q in name or name in q or q == sku or (q == lid) for q in queries)):` | `if False:` | a rule that never applies | **nothing** |
+
 ### Routing changes inside a stage
 
 | Order | Stage | From | To | Why | Before | After |

@@ -273,6 +273,12 @@ class Store:
     def releases(self, product_id: str) -> list[LiveRelease]:
         return [r for r, _ in self._releases(product_id)]
 
+    def released(self, product_id: str) -> list[dict[str, str]]:
+        return [dict(r) for r in self.db.execute("select version, commit_sha, repo_url, run_id, order_id from releases where product_id = ? order by released_at, rowid", (product_id,))]
+
+    def repository_is_at(self, product_id: str, url: str) -> None:
+        self.db.execute("update releases set repo_url = ? where product_id = ?", (url, product_id))
+
     def products_ordered(self) -> list[str]:
         return [r["product_id"] for r in self.db.execute("select product_id from orders where kind = 'new_product' order by received_at, rowid")]
 

@@ -20,6 +20,8 @@ Each claim names the file that backs it. The numbers are filled in by [scripts/m
 
 - Version 2 of `halden-trail-386e2164` went live from `ed0c43b`, and no stage in the ledger made that commit.
 - Version 1 of `halden-trail-386e2164` went live with rules that no hidden check covers: M8 (R6 Cap), M13 (R11 Hand to a person), M21 (R11 Hand to a person), M22 (R11 Hand to a person), M23.
+- The hidden checks of version 1 of `halden-trail-386e2164` missed 6 of 10 bugs planted in its rules: `if not lines:` made `if False:`; `returned_parts and line.get('parts')` made `returned_parts or line.get('parts')`; `remaining <= 0` made `remaining < 0`; `requested == 'exchange' and exchange_sku` made `requested == 'exchange' or exchange_sku`; `DEFECT_WINDOW_DAYS = 365` made `DEFECT_WINDOW_DAYS = 401`; `if any((q in name or name in q or q == sku or (q == lid) for q in queries)):` made `if False:`.
+- The hidden checks of version 2 of `halden-trail-386e2164` missed 4 of 10 bugs planted in its rules: `remaining <= 0` made `remaining < 0`; `if line.get('final_sale') and (not error):` made `if False:`; `MAX_RECENT_RETURNS = 3` made `MAX_RECENT_RETURNS = 4`; `if any((q in name or name in q or q == sku or (q == lid) for q in queries)):` made `if False:`.
 - 3 of 10 stage costs are upper estimates (stages 2, 4, 6).
 
 ### What a person did by hand
