@@ -92,3 +92,68 @@ After the run, [harness/planted.py](harness/planted.py) put one bug at a time in
 | halden-order-1 | build | z-ai/glm-5.3 | google/gemini-4-neon | Five turns of reading without a change or a test run. (UP-EXPLORED-ENOUGH) | 4 of 4 calls answered, $0.0325, 14 s | 7 of 7 calls answered, $0.2693, 166 s |
 | halden-change-1 | build | z-ai/glm-5.3:free | z-ai/glm-5.3 | the call failed | 0 of 1 calls answered, $0.0000, 1 s | 4 of 4 calls answered, $0.0190, 10 s |
 | halden-change-1 | build | z-ai/glm-5.3 | google/gemini-4-neon | Five turns of reading without a change or a test run. (UP-EXPLORED-ENOUGH) | 4 of 4 calls answered, $0.0190, 10 s | 5 of 5 calls answered, $0.1340, 75 s |
+
+## Halden Trail, the run nobody touched
+
+Run `01a27f6e-e298-73f7-a353-b56aa67fb390`.
+
+### Each stage
+
+| # | Order | Stage | Harness | Model | Outcome | Cost | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 11 | halden-order-1 | discovery | direct | google/gemini-4-neon | passed | $0.1633 | 11.5 |
+| 12 | halden-order-1 | practice | direct | google/gemini-4-neon | passed | $0.0188 | 4.7 |
+| 13 | halden-order-1 | judge | direct | anthropic/claude-opus-5-5 | passed | $0.3388 | 1.2 |
+| 14 | halden-order-1 | build | pi-1.8.0 | router/auto | passed | $0.3394 | 3.2 |
+| 15 | halden-order-1 | gate | direct | z-ai/glm-5.3, google/gemini-4-neon | passed | $0.0312 | 1.7 |
+| 16 | halden-change-1 | discovery | direct | google/gemini-4-neon | passed | $0.0849 | 1.7 |
+| 17 | halden-change-1 | judge | direct | anthropic/claude-opus-5-5 | passed | $0.2850 | 0.8 |
+| 18 | halden-change-1 | build | pi-1.8.0 | router/auto | passed | $0.1553 | 1.4 |
+| 19 | halden-change-1 | gate | direct | z-ai/glm-5.3, google/gemini-4-neon | failed | $0.0412 | 2.1 |
+| 20 | halden-change-1 | build-2 | pi-1.8.0 | router/auto | passed | $0.2454 | 2.4 |
+| 21 | halden-change-1 | gate | direct | z-ai/glm-5.3, google/gemini-4-neon | failed | $0.0758 | 2.3 |
+| 22 | halden-change-1 | build-3 | pi-1.8.0 | router/auto | failed | $0.0191 | 0.2 |
+|  | **All** |  |  |  |  | **$1.7981** | **33.4** |
+
+~ is an upper estimate, ≥ a lower one.
+
+### Each accepted change
+
+| Order | Version | Cost | Minutes from order to live | Stages |
+| --- | --- | --- | --- | --- |
+| halden-order-1 | 1 | $0.8915 | 22.4 | 5 |
+
+### Deliveries
+
+| Kind | Version | Deliveries | Not finished | Seconds to the answer (middle, slowest) | Seconds to the end (middle, slowest) | Cost | Cost of each |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| approval.decided | 1 | 1 | 0 |  | 6.9, 6.9 | $0.0000 | $0.00000 |
+| refund.settled | 1 | 10 | 0 |  | 3.6, 22.2 | $0.0000 | $0.00000 |
+| ticket.created | 1 | 30 | 0 | 15.3, 42.4 | 15.3, 42.4 | $0.0192 | $0.00064 |
+| ticket.created | none | 17 | 17 | 5.0, 5.0 |  | $0.0000 | $0.00000 |
+| **All** |  | 58 | 17 |  |  | **$0.0192** |  |
+
+Each one: [deliveries/01a27f6e-e298-73f7-a353-b56aa67fb390.csv](deliveries/01a27f6e-e298-73f7-a353-b56aa67fb390.csv).
+
+### Hidden checks
+
+| Version | Passed at the last gate | Rules with a check | Rules without one | Checks that move money | Planted bugs caught |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 19 of 19 | 15 of 18 | M13 (R12), M19, M21 | 19, 2 times each | not tried |
+| 2 | 26 of 27 | 18 of 18 | none | 27, 2 times each | not tried |
+
+### Routing changes inside a stage
+
+| Order | Stage | From | To | Why | Before | After |
+| --- | --- | --- | --- | --- | --- | --- |
+| halden-change-1 | discovery | z-ai/glm-5.3:free | z-ai/glm-5.3 | the service answered 429 | 0 of 2 calls answered, $0.0000, 2 s | 1 of 1 calls answered, $0.0086, 10 s |
+| halden-change-1 | discovery | z-ai/glm-5.3 | google/gemini-4-neon | the changed rules | 1 of 1 calls answered, $0.0086, 10 s | 2 of 2 calls answered, $0.0763, 53 s |
+| halden-order-1 | discovery | z-ai/glm-5.3:free | z-ai/glm-5.3 | the service answered 429 | 0 of 2 calls answered, $0.0000, 4 s | 3 of 3 calls answered, $0.0299, 74 s |
+| halden-order-1 | discovery | z-ai/glm-5.3 | google/gemini-4-neon | the mold | 3 of 3 calls answered, $0.0299, 74 s | 2 of 2 calls answered, $0.1335, 92 s |
+| halden-order-1 | build | z-ai/glm-5.3:free | z-ai/glm-5.3 | the call failed | 0 of 1 calls answered, $0.0000, 2 s | 4 of 4 calls answered, $0.0356, 12 s |
+| halden-order-1 | build | z-ai/glm-5.3 | google/gemini-4-neon | Five turns of reading without a change or a test run. (UP-EXPLORED-ENOUGH) | 4 of 4 calls answered, $0.0356, 12 s | 5 of 5 calls answered, $0.3038, 178 s |
+| halden-change-1 | build | z-ai/glm-5.3:free | z-ai/glm-5.3 | the call failed | 1 of 2 calls answered, $0.0000, 5 s | 3 of 3 calls answered, $0.0235, 6 s |
+| halden-change-1 | build | z-ai/glm-5.3 | google/gemini-4-neon | Five turns of reading without a change or a test run. (UP-EXPLORED-ENOUGH) | 3 of 3 calls answered, $0.0235, 6 s | 5 of 5 calls answered, $0.1318, 72 s |
+| halden-change-1 | build-2 | z-ai/glm-5.3:free | z-ai/glm-5.3 | the call failed | 0 of 1 calls answered, $0.0000, 1 s | 4 of 4 calls answered, $0.0319, 12 s |
+| halden-change-1 | build-2 | z-ai/glm-5.3 | google/gemini-4-neon | Five turns of reading without a change or a test run. (UP-EXPLORED-ENOUGH) | 4 of 4 calls answered, $0.0319, 12 s | 11 of 11 calls answered, $0.2135, 130 s |
+| halden-change-1 | build-3 | z-ai/glm-5.3:free | z-ai/glm-5.3 | the call failed | 0 of 1 calls answered, $0.0000, 1 s | 3 of 4 calls answered, $0.0191, 6 s |

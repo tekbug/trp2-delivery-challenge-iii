@@ -16,3 +16,4 @@
 {"at": "2026-12-15T20:48:00.299+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
 {"at": "2026-12-15T20:51:42.277+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
 {"at": "2026-12-15T21:03:45.175+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-16T15:04:59.298+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}

@@ -1,16 +1,16 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Wednesday 16 December 2026, 17:41 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 19:15 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the real Halden Trail run is closed with **93 of 100** ([E015](../experiments/README.md)). Since then everything the final submission asks for is built, and the
-harness has twice taken an invented client from request to a changed app with nobody touching it ([E018](../experiments/README.md)). 2 of 3 attempts on Halden Trail are left.
+**In one line:** two real Halden Trail runs are closed: **93 of 100** with five steps by hand ([E015](../experiments/README.md)) and **80 with nobody touching it** ([E019](../experiments/README.md)).
+The 93 is the one to submit. In the 80 the change failed on a hidden check that was itself wrong. **F32 and F33 have to be fixed before Friday.**
 
 ## What the final submission needs (Saturday 23:00 EAT)
 
 | Part | Ready | Still to do |
 | --- | --- | --- |
-| **Friday's run** | The whole path, rehearsed on a client in another trade | The run itself, see below |
+| **Friday's run** | The whole path, rehearsed on a client in another trade. On the real Halden Trail the first version went live with no help (E019) | F32: a wrong check must not block a release. F33: tickets must not wait for a change that failed. F31: a scheduled job on our mock. `python -m twin.real` keeps only the last run it read, and it should add to what it knows (E019 showed three new refusals). Then the run itself, see below |
 | **Sandbox run** | `vdh/harness:sandbox` builds with no Docker inside, uses the one model service and its budget, and pushes each release to the git remote | Read the limits, the registry and **which models the service offers** (F29) when the assignment opens. Push the image. The user submits |
 | **Code: product repositories** | `python -m harness.publish` makes the repository, its issues and its commits, each naming its issue and run | It needs a GitHub App, which only the user can create |
 | **Code: documents** | README, DESIGN on two pages, and all reports by script | Friday's run as a second entry in `records/runs.json` |
@@ -49,7 +49,7 @@ front door. The record must say that no app was built.
 | Plan step | What | By |
 | --- | --- | --- |
 | 4 | A change while live. **Done on the real Halden Trail**, 16 Dec (E015) | Done |
-| 5 | Real Halden Trail runs, at most 3. **First one: 93** (E015) | Wed 20:00 UTC |
+| 5 | Real Halden Trail runs, at most 3. **93** (E015) and **80** with nobody touching it (E019) | Wed 20:00 UTC |
 | 6 and 7 | A rehearsal with an invented client that nobody touches, with bugs planted in its app. **Done 16 Dec, twice** (E018). It had no scheduled jobs (F31) | Done |
 | 8 | Friday's client. It opens Friday at 09:00. `larkspur-pantry` is already in the catalogue and can be previewed. **We did not open it** | Fri night |
 | 9 and 10 | The sandbox run, then the documents we hand in | Sat 20:00 |
@@ -58,8 +58,8 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Ask the tutor how a harness run is handed in for the interim.** A tutor said on 16 Dec: runs from My agents / Endpoints are tracked apart from assignment attempts, do not sync to Tenx, and do not use up the 3 attempts; Tenx counts human runs only. So the 93 run does not reach Tenx by itself. The interim page says the opposite: the harness plays, and the run marked in Sim Hours is the submission. **Seen in Sim Hours on 16 Dec:** the Play page has a "Submit as final" button, hidden for us. The run is stored with this assignment's id, and the assignment still says 0 attempts and `can_submit_final: false`. "Start" on that page opens a new run at once and does not call our harness. Open until the tutor answers that | The interim, Wed 16 Dec 23:00 EAT |
-| **Money.** $1.38 is left at OpenRouter (read from the service, 16 Dec 17:50). A run takes about $0.85 there and $0.60 at Anthropic, so it pays for Friday's run and not for a second try. Saturday's sandbox run is on Sim Hours' own model service. This key stops working just after midnight on 22 December | Friday |
+| **Press "Submit as final" on the 93 run** (My agents, Endpoints, the run of 15 December 23:36). If no run is marked, the last closed one counts, and that is the 80 | The interim, Wed 16 Dec 23:00 EAT |
+| **Money.** $3.19 is left at OpenRouter (read from the service, 16 Dec 19:11, limit of the key $15). The last run took $1.19 there and $0.62 at Anthropic, so it pays for Friday's run and one more. How to spend less, and Ember in place of GLM, are for after the deliveries. This key stops working just after midnight on 22 December | Friday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Let the graders into this repository: it is private | The code submission |
 | Create a GitHub App in an organisation (`prbyt` or `Learn-Remote`), so that product repositories and issues carry the harness's own name. Then `GITHUB_APP_ID`, `GITHUB_APP_KEY_FILE` and `GITHUB_OWNER` go into `.env`, and `python -m harness.publish` sends what is there | The code submission |

@@ -11,5 +11,12 @@
    "Loosened a guard in the live version 1 and restarted it. The patched version ran its own 16 tests and not the hidden checks, so version 1 as it ran is not the commit in its release.",
    "Stopped the harness while version 2 was at the gate and took out a change of ours in the shared base that was wrong. That made the commit version 2 went live from. All 16 hidden checks ran on it."
   ]
+ },
+ {
+  "run_id": "01a27f6e-e298-73f7-a353-b56aa67fb390",
+  "name": "halden2",
+  "title": "Halden Trail, the run nobody touched",
+  "grade": "experiments/E019-halden-trail-hands-off/result.json",
+  "by_hand": []
  }
 ]

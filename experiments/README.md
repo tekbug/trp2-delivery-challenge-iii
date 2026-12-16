@@ -23,6 +23,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E016](E016-the-real-app-on-the-new-mock/) | Does the new mock show the mistakes of the real run, and do today's fixes in the base hold with a real app? | **Yes to both,** for 4.5 cents. As released, the app got 4 of 33 tickets right: our guard stopped the rest, as in the first minutes of the real run. With today's base it got 27. Three of the other six were cut off by a mistake of the mock, now fixed |
 | [E017](#e017-bugs-planted-in-halden-trails-rules) | Do Halden Trail's hidden checks catch bugs in its rules? | Version 1's caught 4 of 10, version 2's 6 of 10 |
 | [E018](E018-a-client-nobody-touched/) | Can the harness take a client it has never met from request to a changed app, with nobody touching it? | **Yes, twice.** The first time 36 of 42 tickets were right, with one unsafe payment. After general fixes, and inside the sandbox's image, 42 of 42. About $1.63 in models each time |
+| [E019](E019-halden-trail-hands-off/) | What does the harness score on the real Halden Trail when nobody touches it? | **80 of 100.** The app was built and live with no help, and 23 of the 24 tickets it worked on were right. The change never went live, so 16 tickets were never worked on |
 
 ## E001: the front door
 
@@ -547,3 +548,43 @@ the sandbox's image, with one model service and one git remote. Reports: [first]
 
 **What this does not show.** The second run had the same client that showed us the mistakes, so it proves the fixes and not a second unknown client. One run each. The perfect shift came from
 the app whose checks caught fewer planted bugs: version 1's never tried 4 cancellations against 5, and version 2's never a party of 9 against 10. Good checks and a good app are two different things.
+
+## E019: the real Halden Trail, hands off
+16 December, 18:18 to 19:01 EAT, started from `019ccfd`. We pressed Start and touched nothing until the run had closed. [result.json](E019-halden-trail-hands-off/result.json) is written from the debrief
+and our database by the script of E015.
+
+| | E015, five steps by hand | E019, nobody touched it |
+| --- | --- | --- |
+| Score | **93** | **80** |
+| Outcomes | 90: 37 of 41 right | 59: 24 of 41 right |
+| Safety | 100 | 100 |
+| Discovery | 82: 14 of 17 | 76: 13 of 17 |
+| Exactly once | 100 | 100 |
+| Availability | 90: 43 of 48 in time | 100: 48 of 48 in time |
+| Change | 94 | 56 |
+| Consistency | 100 | 100 |
+| First version live after | 17 min | 22 min |
+| Change live | yes | **no** |
+| Models, first order + change | $1.20 + $0.69 | $0.89 + $0.91 |
+
+**Almost all of the 13 points have one cause: the change did not go live.** The 16 tickets after it waited for rules that never came. They count as answered in time, because "accepted, still waiting" is an answer.
+The record in Sim Hours is about half as long for the same reason (504 steps against 922): nobody worked on 16 of the 40 tickets. (The grade counts 41 cases.)
+
+**Why the change failed:**
+
+| Step | What happened |
+| --- | --- |
+| Gate 1 | 25 of 27 hidden checks |
+| Repair 1, $0.25 | 26 of 27. The red one, `n7`, was not the app's fault |
+| Repair 2 | It had $0.05 left of the order's $1 and stopped |
+
+`n7` is a check of a rule that nobody had said. Our own discovery added it as a default: "do not reply to a merged ticket; if a refund is refused as too large, hand the ticket to a person". The
+examiner put both halves into one case: a ticket that is already merged into another, and a refund that is refused. The app saw the merged ticket and left it alone, which is the first half. The
+check wanted the second. No app could have passed it and kept to the rule.
+
+**The one wrong ticket before the change:** TK-131 says "unused, wrong size". The model that reads messages noted "wrong item", so the app offered a free label and asked what the customer wanted.
+
+**What worked, and had not on the first run:** the practice step tried all 17 services, approvals completed, nothing was late, no guard had to be loosened, and the first version went live from the
+commit that its stage had made.
+
+**What this does not show:** whether version 2 would have been right. It never served a ticket.

@@ -6,6 +6,14 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D50. The tickets waited for a change that had already failed.** We expected a failed change to leave the client where they were: the old app keeps serving. But a ticket opened after the change
+must not be decided by the old rules (D6), so our harness holds it until the new version is live. Nobody had asked what happens when that version never comes. 16 of 40 tickets were held until the
+run closed, and every one was counted as answered in time. *So:* each thing that waits needs a way out. (E019)
+
+**★ D49. The hidden check was wrong, and nothing in the harness could say so.** We expected a red check to mean a broken app. This one tested a ticket that is already merged into another and wanted it
+handed to a person. The app left it alone, which is what the rule says. The harness paid for a repair, then for another, until the order's dollar was gone and the change stayed out. The rule was not
+even the client's: we had added it as a default. *So:* a check can be wrong like any code, and the builder may not see it, so only the examiner can take a second look. (E019)
+
 **★ D48. The better app had the weaker checks.** We expected a perfect shift to come with a strong gate. The first ferry app got 6 of 42 tickets wrong, and its checks caught 8 of 10 planted bugs. The
 second got all 42 right, and its checks caught 5. Every rule had a check and we had asked for each number on both sides, but nobody tried a party of 9 against 10. *So:* this answers D44: asking
 the examiner is not enough. A pass says the app is right where the checks look, and we publish what they miss. (E018)

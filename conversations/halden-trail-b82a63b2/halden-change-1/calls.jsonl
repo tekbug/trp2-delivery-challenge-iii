@@ -1,0 +1,5 @@
+{"purpose": "the questions about the change", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 3000, "usd": 0.0, "seconds": 1.0}
+{"purpose": "the questions about the change", "model": "z-ai/glm-5.3:free", "status": 429, "most_tokens": 3000, "usd": 0.0, "seconds": 0.8}
+{"purpose": "the questions about the change", "model": "z-ai/glm-5.3", "status": 200, "most_tokens": 3000, "usd": 0.008562, "seconds": 10.4, "provider": "Z.AI", "prompt": 3982, "cached": 0, "output": 679, "thinking": 138, "finish": "stop"}
+{"purpose": "the changed rules", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 16000, "usd": 0.058361, "seconds": 43.4, "provider": "Google AI Studio", "prompt": 5597, "cached": 0, "output": 6662, "thinking": 4904, "finish": "stop"}
+{"purpose": "the changed rules, again", "model": "google/gemini-4-neon", "status": 200, "most_tokens": 16000, "usd": 0.017948, "seconds": 9.6, "provider": "Google AI Studio", "prompt": 7135, "cached": 0, "output": 966, "thinking": 470, "finish": "stop"}

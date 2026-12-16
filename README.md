@@ -4,7 +4,8 @@ TRP2 Delivery Challenge III (Week 2). A system that takes a client's request for
 to know, has agents build the app, releases it only when hidden checks pass, and then serves the app's live traffic.
 
 **State on 16 December 2026:** the whole path has worked once on a real run, from a client's request to a live app and a change of its rules in the middle of the shift:
-93 of 100. It was not fully automatic: a person stepped in five times ([E015](experiments/README.md)). Since then the harness has taken an invented client in another trade from request to a
+93 of 100. It was not fully automatic: a person stepped in five times ([E015](experiments/README.md)). A second real run that nobody touched got 80: the app was built and live with no help, and the
+change never went live ([E019](experiments/README.md)). Between the two, the harness has taken an invented client in another trade from request to a
 changed app twice with nobody touching it, the second time inside the sandbox's image: 36 and then 42 of 42 tickets right ([E018](experiments/README.md)).
 
 How it works is in [DESIGN.md](DESIGN.md), on two pages. It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
