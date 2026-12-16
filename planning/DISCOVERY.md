@@ -6,6 +6,12 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D43. One line break at the end of a text emptied the cache.** In the real run the tester's second call read nothing from the cache, 46 seconds after the first call had stored
+21,917 tokens. The text was the same, but it ended with a line break. Once more text follows, the provider counts that ending differently, so what it stored no longer fits, and it
+stores everything again. We proved it with a small made-up text: with the line break 0 tokens were read, without it 2,004. It cost about $0.10, and took the tester to $0.44 of its $0.34.
+Version 2 was spared because its text ends with a full stop. *So:* the end of the text is now cut clean before it is sent. Through our own code, the second call then read 2,095
+of 2,109 tokens. *Still open:* the budget trusts that what was stored will be found.
+
 **★ D42. The old app on the new mock: 4 of 33.** We played the app of the 93 run, as our gate had released it, on the mock that now behaves like the real thing. Our own guard
 stopped it, as in the first minutes of the real run. It cost 2 cents, and the gate had let this app pass 7 of 7. With today's base it got 27. *So:* play a shift on the mock
 before going live. The gate checks the rules, and the shift checks everything around them. (E016)

@@ -187,7 +187,9 @@ class MeteredAnthropic:
     async def ask[Shape: BaseModel](self, system: str, user: str, shape: type[Shape], *, purpose: str,
                                     least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0, then: str = "") -> Shape:
         """`user` is kept in the provider's cache, so asking again with the same `user` and something new in `then` is cheap."""
-        content = [{"type": "text", "text": user, "cache_control": {"type": "ephemeral"}}, *([{"type": "text", "text": then}] if then else [])]
+        # With a line break at its end, the cached text is not found again once `then` follows it.
+        cached = {"type": "text", "text": user.rstrip(), "cache_control": {"type": "ephemeral"}}
+        content = [cached, *([{"type": "text", "text": then}] if then else [])]
         messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
         problem = ""
         async with httpx2.AsyncClient(timeout=self.seconds) as http:

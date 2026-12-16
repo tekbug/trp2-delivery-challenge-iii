@@ -441,7 +441,7 @@ async def test_the_cached_part_of_a_question_is_counted_at_its_own_price(tmp_pat
     first[1]["usage"] |= {"input_tokens": 0, "cache_creation_input_tokens": 10_000}
     again = _anthropic_tool_reply("DraftChecks", {"checks": []}, out=100)
     again[1]["usage"] |= {"input_tokens": 50, "cache_read_input_tokens": 10_000}
-    fake, long = FakeAnthropic([first, again]), "w" * 30_000
+    fake, long = FakeAnthropic([first, again]), "w" * 30_000 + "\n"
     async with serving(fake.app) as url:
         purse = Purse(0.11)
         client = MeteredAnthropic(Upstream(url, "k"), purse, pause_s=0.01)
@@ -452,6 +452,7 @@ async def test_the_cached_part_of_a_question_is_counted_at_its_own_price(tmp_pat
         with pytest.raises(OutOfMoney):
             await client.ask("sys", long + "x", DraftChecks, purpose="another", least_tokens=100)
     assert fake.seen[1]["max_tokens"] > 2000, "what is in the cache must not be set aside at the full price"
+    assert [s["messages"][0]["content"][0]["text"] for s in fake.seen] == ["w" * 30_000] * 2, "a line break at the end makes the cache miss"
 
 
 async def test_a_cache_nobody_wrote_is_not_counted_on(tmp_path):
