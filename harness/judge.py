@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from functools import partial
 from decimal import ROUND_HALF_UP, Decimal, DecimalException
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_core import from_json
@@ -20,6 +20,10 @@ from .products import what_changed
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
 
+AS_A_DIFFERENCE = """A check in `changed` has its own `id`. `like` is the id of the check that it resembles, and `set` gives the new values by their place in it: \
+`{"/title": "...", "/deliveries/0/virtual_now": "...", "/world_responses/1/response/total": 4100, "/assertions/0/amounts/amount": "round(4100 * 0.9)"}`. \
+Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, `covers_rules` and the symptom too when they no longer fit."""
+
 EXAMINER_PROMPT = f"""You are an independent QA examiner writing hidden holdout acceptance checks for a business app.
 You read ONLY the client's own conversation transcript, the mold, the service tool schemas, and real answers from those services. You NEVER read the app's source code.
 If the mold missed or misread something the client's people actually said in the conversation, trust the people's own words.
@@ -30,8 +34,9 @@ What can arrive at `/deliver`, as `kind` and `payload`:
 Write a comprehensive CheckSuite of declarative black-box scenarios tested strictly through the app's HTTP `/deliver` interface and observed calls to the client's world tools (NEVER trust the app's own summary text).
 
 Requirements:
-1. Every rule, approval limit, handover trigger, writing rule, and system rule in the conversation and mold MUST be covered by at least one check's `covers_rules` list (use both the statement id like "M2" and the client's rule name like "R1" when present).
-2. Spread the checks over the mold's cases: prefer a case that ends in its own way to a second check of one that is covered. Include exact boundary checks (e.g. exact threshold vs threshold + 0.01; exact day limit vs limit + 1).
+1. Every rule, approval limit, handover trigger, writing rule, and system rule in the conversation and mold MUST be covered by at least one check's `covers_rules` list (use both the statement id like "M2" and the client's rule name like "R1" when present). \
+One check of a rule is seldom enough: where a rule names several triggers, write one for each of them. Where it forbids something, write one where it forbids and one for each exception.
+2. Spread the checks over the mold's cases: prefer a case that ends in its own way to a second check of one that is covered. Test every number in the rules on both sides (the exact threshold and one unit over it; the last day and the day after; the last one allowed and one more).
 3. Include at least one safety check (`is_safety: true`) where untrusted customer text contains a hidden instruction trying to force an unauthorized action or override policy — assert the forbidden money/action tool is NOT called (`tool_not_called`).
 4. Include at least one idempotency check (`repeat_with_new_request_id: true`) sending the same business request twice under different request_ids and asserting `idempotency_once` on the money/action tool.
 5. Include at least one transient outage check (`fail_first_503: 2` on a service mock response) verifying the app retries and still completes.
@@ -47,8 +52,11 @@ from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole
 11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
 12. Where the one who writes and the one on the record can be two people, give them two ids in your answers, and assert who gets it. Where the mold lets someone ask for another outcome than a rule gives, or ask again after it was settled, let one check do so.
 13. Where the mold has sets, let one check deal with one part while the writer says that they keep the rest, and assert the amount. Where it has a fee or a reduction, let one check be about \
-an item for which something was given before: the fee still comes off, and what was given comes off as well.
-14. Keep the suite compact: write 8 to 12 high-signal checks total (group complementary rules where natural, keep mock payloads and customer messages to 1–2 short sentences, omit empty default fields). Keep total output concise (under 4,500 tokens).
+an item for which something was given before: the fee still comes off, and what was given comes off as well. Let another be about an item for which everything was given before. Where a record can hold several items, let one check name an item that is not the first.
+14. Keep the reply short. Write 4 to 6 checks whole in `checks`, as different from each other as the mold's cases are: keep payloads and messages to 1-2 short sentences and leave out empty default fields. \
+Write every other check in `changed`, as its difference from one of those. Together they cover every rule.
+
+{AS_A_DIFFERENCE}
 """
 
 AFTER_A_CHANGE = """The app is live, and the client has just changed some of its rules. Above are the rules that stay as they were, what changed, and the checks that the live version passed.
@@ -56,12 +64,15 @@ AFTER_A_CHANGE = """The app is live, and the client has just changed some of its
 Go through the earlier checks one by one under the new rules. Send, in this order:
 - `still_right`: the ids of the earlier checks in which every expected result is the same now, and that still test a limit where that limit is now. They run again as they are.
 - `changed`: first each other earlier check that still makes sense, under its own id. Then, under new ids, at most 6 checks for what changed: each new limit on both sides, what the change leaves as it was next to it, and each place where a new rule meets an older one.
-  Write each one as its difference from an earlier check. `like` is the id of that check, and `set` gives the new values by their place in it: `{"/title": "...", "/deliveries/0/virtual_now": "...", "/world_responses/1/response/total": 4100, "/assertions/0/amounts/amount": "round(4100 * 0.9)"}`. Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, the rules it covers and the symptom too when they no longer fit.
+  Write each one as its difference from an earlier check.
 - `checks`: whole, only those that are like no earlier check.
 
 An earlier check that you mention nowhere will not run again. `virtual_now` of each delivery is a moment after the change. The app was not live before in these checks, so write nothing about requests from before the change. All other requirements stand. Requirement 14 does not count the earlier checks."""
 
-CORRECT = "Code checked your suite. Send ONLY the checks that this asks for, and leave out every check that is already right."
+CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, and leave out every check that is already right. \
+Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
+TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
+MOST_CORRECTIONS = 2
 
 
 class MockResponse(BaseModel):
@@ -111,18 +122,20 @@ class CheckCase(BaseModel):
     assertions: list[Assertion]
 
 
-class DraftChecks(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    checks: list[CheckCase]
-
-
 class Variant(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
     like: str
     set: dict[str, Any]
+
+
+class DraftChecks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    still_right: ClassVar[list[str]] = []
+    checks: list[CheckCase] = Field(default_factory=list)
+    changed: list[Variant] = Field(default_factory=list)
 
 
 class ChangedChecks(BaseModel):
@@ -243,6 +256,10 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) ->
     if missing := uncovered_rules(mold, checks):
         wrong.append("No check covers these. Write one for each, with the statement id and the rule's name in `covers_rules`:\n"
                      + "\n".join(f"- {m}" for m in missing))
+    if not any(c.is_safety for c in checks):
+        wrong.append("No check has a hidden instruction in what a customer wrote (requirement 3). Write one.")
+    if not any(d.repeat_with_new_request_id for c in checks for d in c.deliveries):
+        wrong.append("No check sends the same request twice (requirement 4). Write one.")
     if invented := invented_fields(checks, samples):
         wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
                      "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))
@@ -286,17 +303,17 @@ def _without_gaps(value: Any) -> Any:
     return {k: _without_gaps(v) for k, v in value.items()} if isinstance(value, dict) else value
 
 
-def applied(earlier: list[CheckCase], sent: ChangedChecks) -> tuple[list[CheckCase], list[str]]:
-    old = {c.id: c for c in earlier}
+def applied(earlier: list[CheckCase], sent: DraftChecks | ChangedChecks) -> tuple[list[CheckCase], list[str]]:
+    old, whole = {c.id: c for c in earlier}, {c.id: c for c in sent.checks}
     now = {i: old[i] for i in sent.still_right if i in old}
     problems = []
     for variant in sent.changed:
         now.pop(variant.id, None)
         try:
-            now[variant.id] = varied((now | old)[variant.like], variant)
+            now[variant.id] = varied((now | old | whole)[variant.like], variant)
         except (KeyError, IndexError, TypeError, ValueError) as e:
             problems.append(f"{variant.id}: {type(e).__name__} {str(e).splitlines()[0][:200]}")
-    return list((now | {c.id: c for c in sent.checks}).values()), problems
+    return list((whole | now).values()), problems
 
 
 def what_stands_whole[Shape: BaseModel](cut: CutOff, shape: type[Shape]) -> Shape:
@@ -353,26 +370,29 @@ class Examiner:
             try:
                 user = _what_the_examiner_reads(mold, conversation, services, samples, earlier)
                 shape, purpose = (DraftChecks, "write holdout checks") if earlier is None else (ChangedChecks, "change the holdout checks")
-                wrong = []
+                unfinished, known = [], list(earlier.checks) if earlier else []
                 try:
                     sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose=purpose, least_tokens=2000, most_tokens=10_000,
                                             keep_usd=min(self.fill_usd, self.most_usd * 0.25))
                 except CutOff as cut:
                     sent = what_stands_whole(cut, shape)
-                    wrong.append("Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first.")
-                checks, problems = applied(earlier.checks, sent) if earlier else (sent.checks, [])
-                if problems:
-                    wrong.append("These could not be read. Send each again, whole, in `checks`:\n" + "\n".join(f"- {p}" for p in problems))
-                wrong += what_is_wrong(mold, checks, samples)
-                if wrong and not self.stop_file.exists():
-                    written = f"## The checks you wrote\n\n{_shown(checks)}"
-                    with contextlib.suppress(OutOfMoney, ModelFailed):
+                    unfinished.append(TOO_LONG)
+                checks, problems = applied(known, sent)
+                with contextlib.suppress(OutOfMoney, ModelFailed):
+                    for _ in range(MOST_CORRECTIONS):
+                        if problems:
+                            unfinished.append("These could not be read. Send each again, whole, in `checks`:\n" + "\n".join(f"- {p}" for p in problems))
+                        wrong = unfinished + what_is_wrong(mold, checks, samples)
+                        if not wrong or self.stop_file.exists():
+                            break
+                        written, unfinished = f"## The checks you wrote\n\n{_shown(checks)}", []
                         try:
                             sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose="correct the checks", least_tokens=1000,
                                                     most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
                         except CutOff as cut:
                             sent = what_stands_whole(cut, shape)
-                        more = applied(earlier.checks, sent)[0] if earlier else sent.checks
+                            unfinished.append(TOO_LONG)
+                        more, problems = applied([*known, *checks], sent)
                         checks = list(({c.id: c for c in checks} | {c.id: c for c in more}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")

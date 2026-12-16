@@ -288,6 +288,21 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
     store.close()
 
 
+async def test_similar_checks_come_as_differences_and_the_examiner_is_asked_until_every_rule_has_one(tmp_path):
+    pay, safe = _suite().checks
+    twin = {"id": "CHK-TWIN", "like": "CHK-PAY", "set": {"/title": "Another amount", "/covers_rules": ["M1"], "/world_responses/0/response/paid": 70.0}}
+    fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [pay.model_dump()], "changed": [twin]}),
+                          _anthropic_tool_reply("DraftChecks", {"changed": [{"id": "CHK-SAFE", "like": "CHK-NONE", "set": {}}]}),
+                          _anthropic_tool_reply("DraftChecks", {"checks": [safe.model_dump()]})])
+    with closing(Store(tmp_path / "h.db")) as store:
+        async with serving(fake.app) as url:
+            written, _ = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).write_suite(
+                an_order(store), mold=_mold(), conversation="words", services=SERVICES)
+    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-TWIN", "CHK-SAFE"]
+    assert written.checks[1].world_responses[0].response["paid"] == 70.0 and written.checks[1].deliveries == pay.deliveries
+    assert "CHK-SAFE: KeyError" in fake.seen[2]["messages"][0]["content"][1]["text"], "a second correction names what is still wrong"
+
+
 def _changed_mold() -> Mold:
     mold = _mold()
     mold.statements[0].text = "Deduct $20 fee and pay."
