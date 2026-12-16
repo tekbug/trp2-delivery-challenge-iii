@@ -9,12 +9,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .models import EVERY_MODEL, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
 from .mold import NO_REASON, PAGE, Answered, CaseEnd, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
 from .orders import OrderRun, without_secrets
 from .practice import page_text, read_what_needs_no_id
 from .world import WorldClient, WorldError, entering
 
+ASKERS = EVERY_MODEL
+WRITERS = (NEON_NOT_URGENT, NEON)
 QUESTIONS_PER_ORDER = 60
 QUESTION_CHARACTERS = 500
 KEPT_TO_CONFIRM_DEFAULTS = 12
@@ -138,8 +140,8 @@ class Stopped(Exception):
 
 
 class Discovery:
-    def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON),
-                 writers: tuple[Offer, ...] = (NEON_NOT_URGENT, NEON), effort: str = "low", most_usd: float = 0.21, mold_usd: float = 0.145,
+    def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = ASKERS,
+                 writers: tuple[Offer, ...] = WRITERS, effort: str = "low", most_usd: float = 0.21, mold_usd: float = 0.145,
                  review_usd: float = 0.055, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices

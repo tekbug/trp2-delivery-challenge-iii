@@ -73,7 +73,13 @@ class RemoteHome(Home):
         return urlunsplit(at._replace(netloc=at.netloc.rpartition("@")[2]))
 
     async def push(self, product_id: str, repo_path: Path) -> None:
-        await _push(repo_path, self._address(product_id))
+        try:
+            await _push(repo_path, self._address(product_id))
+        except HomeError as e:
+            # Somebody else's commits are on its main branch. Ours must be in the remote all the same.
+            if "rejected" not in str(e):
+                raise
+            await _push(repo_path, self._address(product_id), onto=f"HEAD:refs/heads/{product_id}")
 
     def _address(self, product_id: str) -> str:
         return self.remote.replace("{product}", product_id)
@@ -210,8 +216,8 @@ def home_from_env(env: dict[str, str]) -> Home:
                       private=env.get("GITHUB_PUBLIC", "").strip() != "1")
 
 
-async def _push(repo_path: Path, address: str, env: dict[str, str] | None = None) -> None:
-    process = await asyncio.create_subprocess_exec("git", "push", "-q", address, MAIN, cwd=repo_path, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+async def _push(repo_path: Path, address: str, env: dict[str, str] | None = None, onto: str = MAIN) -> None:
+    process = await asyncio.create_subprocess_exec("git", "push", "-q", address, onto, cwd=repo_path, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
                                                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})
     try:
         said, _ = await process.communicate()

@@ -1,6 +1,6 @@
 """Plants small bugs in a released app's rules, one at a time, and writes down which hidden checks catch each.
 
-    python -m harness.planted <product_id> [<version> ...]
+    python -m harness.planted <product_id> [<version> ...] [--work var/mock/<run>]
 
 It works on a copy, after the run. The answers that the app's model gave without a bug are used again, so a bug costs no model money.
 """
@@ -150,12 +150,12 @@ async def plant(*, repo_path: Path, commit: str, version: str, suite: CheckSuite
             "caught": sum(bool(b["caught_by"]) for b in ran), "model_usd": round(model.usd, 6), "bugs": found}
 
 
-async def main(product_id: str, versions: list[str]) -> None:
+async def main(product_id: str, versions: list[str], work: Path | None = None) -> None:
     from .__main__ import OPENROUTER_URL, ROOT, read_env_file
     from .pipeline import DEFAULT_LIVE_MODELS
 
     read_env_file(ROOT / ".env")
-    work = ROOT / "var"
+    work = work or ROOT / "var"
     store = Store(work / "harness.db")
     upstream = Upstream(OPENROUTER_URL, os.environ["OPEN_ROUTER_API_KEY"])
     try:
@@ -175,5 +175,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="python -m harness.planted", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("product_id")
     parser.add_argument("version", nargs="*")
+    parser.add_argument("--work", type=Path, help="the folder of another run, such as a rehearsal's")
     chosen = parser.parse_args()
-    asyncio.run(main(chosen.product_id, chosen.version))
+    asyncio.run(main(chosen.product_id, chosen.version, chosen.work))

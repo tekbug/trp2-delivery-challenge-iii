@@ -3,7 +3,7 @@ from typing import Any
 
 import httpx2
 
-from .caller import calling
+from .caller import OverHttps, calling
 from .halden import CHANGE, EXAMPLES, TEN_EXAMPLES
 from .relay import RelayServer
 from .run import Run
@@ -13,8 +13,8 @@ SCENARIO = replace(TEN_EXAMPLES, name="contract-check", cases=tuple(EXAMPLES[:2]
                    description="Two tickets and a change, to exercise every tool. Results on the tickets do not count.")
 
 
-async def contract_check(sim: RelayServer, door_url: str, secret: str, say=lambda text: None) -> dict[str, Any]:
-    run = Run(SCENARIO, sim, shift_s=5, build_timeout_s=300, change_timeout_s=300, quiet_s=1, settle_s=30, order_note=say)
+async def contract_check(sim: RelayServer | OverHttps, door_url: str, secret: str, say=lambda text: None, **options: Any) -> dict[str, Any]:
+    run = Run(SCENARIO, sim, shift_s=5, build_timeout_s=300, change_timeout_s=300, quiet_s=1, settle_s=30, order_note=say, **options)
     report = await run.play()
     checks: dict[str, bool] = {
         "no call broke the contract or was late": not report["problems"],

@@ -92,6 +92,6 @@ createServer(async (req, res) => {
 	}
 	res.end();
 	appendFileSync(log, `${JSON.stringify({ ...line, seconds: (Date.now() - started) / 1000 })}\n`);
-}).listen(8080, "0.0.0.0", () => console.log("ready"));
+}).listen(Number(process.env.GATEWAY_PORT ?? 8080), process.env.GATEWAY_HOST ?? "0.0.0.0", () => console.log("ready"));
 
 if (process.env.LIFETIME_S) setTimeout(() => process.exit(0), Number(process.env.LIFETIME_S) * 1000).unref();

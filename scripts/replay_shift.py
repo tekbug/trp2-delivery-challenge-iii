@@ -28,8 +28,7 @@ from harness.relay import Relay  # noqa: E402
 from harness.serve import serving  # noqa: E402
 from harness.store import Caps, Store  # noqa: E402
 from harness.world import entering  # noqa: E402
-from twin.__main__ import say, summary  # noqa: E402
-from twin.halden import SCENARIOS  # noqa: E402
+from twin.__main__ import SCENARIOS, say, summary  # noqa: E402
 from twin.relay import RelayServer  # noqa: E402
 from twin.run import Run  # noqa: E402
 

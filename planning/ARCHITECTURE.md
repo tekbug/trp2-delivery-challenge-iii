@@ -1,6 +1,6 @@
 # Architecture: the parts and how they connect
 
-Updated 15 December 2026. Solid boxes exist and are tested. Dashed boxes are planned. No order has gone
+Updated 16 December 2026. Solid boxes exist and are tested. Dashed boxes are planned. No order has gone
 through all of them to a passed shift yet (E013). Why it is this way is in
 [DESIGN.md](DESIGN.md).
 
@@ -37,7 +37,7 @@ flowchart LR
 | File | Its one job |
 | --- | --- |
 | `relay.py` | Fetch work from Sim Hours' relay, hand it to the front door, send the answer back. Connect again when the relay drops |
-| `signature.py` | For the https way in: refuse any call that is not signed by Sim Hours or is older than 5 minutes |
+| `signature.py` | For the https way in: refuse any call that is not signed by Sim Hours or is older than 5 minutes. A signed event may come to any address: the secret that signed it says which run it belongs to |
 | `door.py` | The four contract tools: `describe`, `submit_order`, `order_status`, `deliver` |
 | `orders.py` | Run each order in the background, one at a time per product. Restart it after a crash. The only way to spend model money |
 | `channel.py` | Pass a delivery to the live version, try again on failure, answer by 45 seconds |
@@ -51,7 +51,7 @@ flowchart LR
 | `carry.py` | Only for our rehearsals: start an order from what an earlier run already paid for |
 | `practice.py` | Try every service on the client's practice copy before anything is built, and keep what it answered or how it refused |
 | `models.py` | Call a model directly, within a fixed amount of money, with a typed reply. For discovery, practice and the judge |
-| `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Judge it by its evidence, never by Pi's exit code |
+| `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Without Docker, Pi runs as another system user on a copy of the product, with the gateway beside it. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |
 | `base/` | Standalone product base copied into every product repo: HTTP server (`GET /health`, `POST /deliver`), retries, domain-keyed exactly-once actions, shared SQLite DB across versions, step record, and untrusted-text fact reader |
 | `products.py` | Scaffold a product git repo from `base/`, `mold.json`, `MOLD.md`, `services.json`, and `BUILD_GUIDE.md`; verify `base/` integrity and positive passing `unittest` runs |
@@ -64,6 +64,19 @@ flowchart LR
 | `pipeline.py` | Join discovery, repo scaffolding, Opus examiner, budgeted build stages with symptoms-only gate fix loop, health-checked deployment, live switch, and `mark_build_complete` |
 | `memory.py` | Hand each build a copy of what is known about the models, and take back only well-formed facts |
 | `router/` | The model router that Pi loads in the build stage, with its rules, prices and settings. See [ROUTER.md](ROUTER.md) |
+
+## The sandbox's image
+
+`sandbox/Dockerfile` makes one image for linux/amd64, and `sandbox/build.sh` builds it. Inside it `SIMHOURS_WORKDIR` is set, and then:
+
+| What | In the sandbox | On our machine |
+| --- | --- | --- |
+| Way in | The front door on `$PORT`, always | The relay, or https with a secret |
+| Models | The addresses and the key we are given. Only those of our models that the service lists | OpenRouter and Anthropic |
+| Builder | Another system user | Docker containers |
+| Product repository | Pushed to `SIMHOURS_GIT_REMOTE`. If main there holds other commits, to a branch with the product's name | GitHub, or only this machine |
+
+`python -m twin <scenario> --sandbox` runs the image as the client would: one model service with one key, one git remote, no relay.
 
 ## One delivery, from Sim Hours and back
 
@@ -116,7 +129,9 @@ builder gets `CHANGE.md`, with each rule before and now. Every check runs, also 
 | Judge (Opus) | no | no | yes, it writes them | no |
 | Product, once live | no | yes | no | no |
 
-The builder's box holds only the product's own folder, so it cannot reach the checks, the tokens, `twin/` or `traces/`. A live product
+The builder's box holds only the product's own folder, so it cannot reach the checks, the tokens, `twin/` or `traces/`. In the sandbox's image the
+builder is the user `builder`, who cannot open our folders, read our settings or see the key. `sandbox/check.sh` shows it there. It is not cut off from the network, which the
+sandbox itself limits. A live product
 gets a short list of settings from us, and none of our keys except the one for reading messages.
 
 ## Where the records go
@@ -128,4 +143,4 @@ gets a short list of settings from us, and none of our keys except the one for r
 | The score of a mock run | `traces/mock/<run>/report.json` | Yes |
 | In Sim Hours' sandbox | The folder it gives in `SIMHOURS_WORKDIR` | Only what we push |
 
-For Saturday, `ledger/`, `deliveries/` and `RELEASES.md` will be written by a script from the store.
+`ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md` and `CLAIMS.md` are written by `scripts/make_records.py` from the store.

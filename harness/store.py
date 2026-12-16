@@ -154,6 +154,12 @@ class Store:
                               " order by received_at desc, rowid desc limit 1", (run_id, run_id)).fetchone()
         return row["product_id"] if row else None
 
+    def webhook_secrets(self) -> list[tuple[str, str]]:
+        """The run and its secret, newest first. Each order brings the secret that signs its own events."""
+        rows = self.db.execute("select run_id, world from orders order by received_at desc, rowid desc limit 20")
+        found = [(r["run_id"], (World.model_validate_json(r["world"]).model_extra or {}).get("webhook_secret")) for r in rows]
+        return [(run_id, secret) for run_id, secret in found if isinstance(secret, str) and secret]
+
     @staticmethod
     def _order(r: sqlite3.Row) -> Order:
         return Order(r["run_id"], r["order_id"], r["kind"], r["product_id"], r["client_name"], r["request_text"],

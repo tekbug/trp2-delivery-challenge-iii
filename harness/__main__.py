@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import logging
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -20,15 +21,15 @@ import uvicorn
 from .carry import starting_from
 from .contact import contract_check, look, stand_in
 from .deploy import ProcessManager
-from .discovery import Discovery
+from .discovery import ASKERS, WRITERS, Discovery
 from .door import FrontDoor, Identity
 from .gate import ReleaseGate
 from .home import home_from_env
 from .judge import Examiner
 from .memory import ModelMemory
-from .models import OPUS_MODEL, Upstream
+from .models import OPUS_MODEL, Upstream, offered_by, still_there
 from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
-from .practice import Practice
+from .practice import EVERY_MODEL, Practice
 from .relay import Relay
 from .serve import serving
 from .stages import PYTHON_IMAGE, StageRunner, cleanup_leftover_boxes
@@ -72,7 +73,7 @@ def in_sandbox() -> bool:
 async def serve(mode: str) -> None:
     secret = os.environ.get("SIMHOURS_REGISTRATION_SECRET", "")
     relay_key = os.environ.get("SIMHOURS_RELAY_KEY", "")
-    if not secret and not relay_key:
+    if not secret and not relay_key and not in_sandbox():
         sys.exit("Set SIMHOURS_RELAY_KEY (a relay endpoint) or SIMHOURS_REGISTRATION_SECRET (an https one). Sim Hours shows it once, "
                  "when you register the harness.")
     port = int(os.environ.get("PORT") or 8080)
@@ -97,18 +98,23 @@ async def serve(mode: str) -> None:
                 if not upstream_key:
                     sys.exit("OPEN_ROUTER_API_KEY (or SIMHOURS_MODEL_API_KEY) is required for build mode.")
                 upstream = Upstream(upstream_url, upstream_key)
+                offered = await offered_by(upstream) if os.environ.get("SIMHOURS_MODEL_OPENAI_BASE_URL") else frozenset()
+                build_models, live_models = still_there(DEFAULT_BUILD_MODELS, offered), still_there(DEFAULT_LIVE_MODELS, offered)
+                if offered:
+                    logging.getLogger("harness").info("the model service offers %s. Building with %s", ", ".join(sorted(offered)), ", ".join(build_models))
                 stop_file = work / "STOP"
                 discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
-                                      keep=conversations, stop_file=stop_file)
-                practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file)
-                memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in DEFAULT_BUILD_MODELS])
+                                      keep=conversations, stop_file=stop_file, askers=still_there(ASKERS, offered), writers=still_there(WRITERS, offered))
+                practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file,
+                                    models=still_there(EVERY_MODEL, offered))
+                memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in build_models])
                 stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
-                                     keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE)
+                                     keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE if shutil.which("docker") else "")
                 anthropic_url = os.environ.get("SIMHOURS_MODEL_ANTHROPIC_BASE_URL") or ANTHROPIC_URL
                 anthropic_key = os.environ.get("SIMHOURS_MODEL_API_KEY") or os.environ.get("ANTHROPIC_API_KEY", "")
                 examiner = (
                     Examiner(upstream=Upstream(anthropic_url, anthropic_key), checks_dir=work / "checks",
-                             stop_file=stop_file, model=OPUS_MODEL, builder_models=DEFAULT_BUILD_MODELS)
+                             stop_file=stop_file, model=OPUS_MODEL, builder_models=build_models)
                     if anthropic_key else None
                 )
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None
@@ -117,26 +123,28 @@ async def serve(mode: str) -> None:
                     practice=practice, examiner=examiner, gate=gate, home=home_from_env(dict(os.environ)),
                     config=BuildConfig(
                         products_dir=work / "repos",
-                        build_models=DEFAULT_BUILD_MODELS,
+                        build_models=build_models,
                         live_model_url=upstream_url,
                         live_model_key=upstream_key,
-                        live_models=DEFAULT_LIVE_MODELS,
+                        live_models=live_models,
                     ),
                 )
-                models_listed = [*DEFAULT_BUILD_MODELS, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
+                models_listed = [*build_models, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
                 identity = Identity(harnesses=["pi-1.8.0"], models=models_listed)
             if earlier := os.environ.get("HARNESS_START_FROM"):
                 taking_orders = starting_from(Path(earlier), pipeline, products_dir=work / "repos")
             else:
                 taking_orders = pipeline
-            door = FrontDoor(secret=secret or relay_key, store=store, pipeline=taking_orders, identity=identity, caps=caps)
+            if not secret and not relay_key:
+                logging.getLogger("harness").warning("the sandbox gave no secret, so the front door takes unsigned calls")
+            door = FrontDoor(secret=secret or relay_key or None, store=store, pipeline=taking_orders, identity=identity, caps=caps)
             relay = Relay(door, os.environ.get("SIMHOURS_RELAY_URL") or RELAY_URL, relay_key, keep=work / "relay-shapes.jsonl")
             server = uvicorn.Server(uvicorn.Config(door.app, host=os.environ.get("HOST") or "127.0.0.1", port=port,
                                                    log_level="info"))
             if isinstance(pipeline, BuildPipeline):
                 await pipeline.bring_back(store)
             async with door.working():
-                ways_in = [asyncio.create_task(way) for way in ([relay.run()] if relay_key else []) + ([server.serve()] if secret else [])]
+                ways_in = [asyncio.create_task(way) for way in ([relay.run()] if relay_key else []) + ([server.serve()] if secret or in_sandbox() else [])]
                 try:
                     await asyncio.wait(ways_in, return_when=asyncio.FIRST_COMPLETED)
                 finally:

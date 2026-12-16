@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -20,7 +21,7 @@ from tests.fake_models import FakeModels
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = ("z-ai/glm-5.3:free", "z-ai/glm-5.3", "google/gemini-4-neon")
 KEY = "upstream-key-the-builder-must-never-see"
-WRITE = ("write", {"path": "/work/add.mjs", "content": "export const add = (a, b) => a + b;\n"})
+WRITE = ("write", {"path": "add.mjs", "content": "export const add = (a, b) => a + b;\n"})
 LOOK = ("bash", {"command": "ls"})
 
 
@@ -28,7 +29,11 @@ def has_docker() -> bool:
     return bool(shutil.which("docker")) and subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True).returncode == 0
 
 
+# Inside the sandbox's own image there is no Docker, and the builder is another user. `sandbox/check.sh` runs these tests there.
+IN_THE_SANDBOX = not shutil.which("docker") and bool(shutil.which("pi")) and os.geteuid() == 0
 needs_docker = pytest.mark.skipif(not has_docker(), reason=f"needs Docker and the {IMAGE} image")
+needs_a_box = pytest.mark.skipif(not has_docker() and not IN_THE_SANDBOX, reason="needs Docker, or the sandbox's image")
+needs_the_sandbox = pytest.mark.skipif(not IN_THE_SANDBOX, reason="only in the sandbox's image")
 
 
 def said(stop: str = "stop", error: str = "") -> list[dict]:
@@ -68,9 +73,9 @@ async def run_stage(tmp_path: Path, fake: FakeModels, *, most_usd: float = 0.5, 
                     request_text="An app.", world=World.model_validate(WORLD), virtual_now=NOW, model_gateway=None)
     run = OrderRun(store.order("run-1", "order-1"), store, Caps())
     async with serving(fake.app) as url:
-        runner = StageRunner(router=ROOT / "router", upstream=Upstream(url.replace("127.0.0.1", "host.docker.internal") + "/v1", KEY),
+        runner = StageRunner(router=ROOT / "router", upstream=Upstream((url if IN_THE_SANDBOX else url.replace("127.0.0.1", "host.docker.internal")) + "/v1", KEY),
                              memory=ModelMemory(tmp_path / "models.jsonl", [f"openrouter/{m}" for m in MODELS]), keep=tmp_path / "keep",
-                             stop_file=tmp_path / "STOP", poll_s=0.2, quiet_s=quiet_s)
+                             stop_file=tmp_path / "STOP", poll_s=0.2, quiet_s=quiet_s, image="" if IN_THE_SANDBOX else IMAGE)
         if stop_after_s is not None:
             asyncio.get_running_loop().call_later(stop_after_s, (tmp_path / "STOP").touch)
         try:
@@ -85,7 +90,7 @@ def git(product: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=product, capture_output=True, text=True, check=True).stdout.strip()
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_good_stage_passes_is_committed_and_costs_what_the_gateway_counted(tmp_path):
     fake = FakeModels([WRITE])
@@ -98,7 +103,7 @@ async def test_a_good_stage_passes_is_committed_and_costs_what_the_gateway_count
     assert all(KEY not in f.read_text() for f in kept.iterdir())
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_failed_call_fails_the_stage_and_undoes_its_change_though_pi_exits_0(tmp_path):
     work, stages, product, kept, _ = await run_stage(tmp_path, FakeModels([WRITE], fail_with=400, fail_after_calls=2))
@@ -109,7 +114,7 @@ async def test_a_failed_call_fails_the_stage_and_undoes_its_change_though_pi_exi
     assert stages[0]["outcome"] == "failed"
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_the_gateway_stops_a_stage_at_its_share(tmp_path):
     fake = FakeModels([LOOK] * 6 + [WRITE], cost=0.3)
@@ -120,7 +125,7 @@ async def test_the_gateway_stops_a_stage_at_its_share(tmp_path):
     assert (product / "add.mjs").read_text() == "export const add = () => 0;\n"
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_what_a_stage_made_before_its_money_ran_out_is_kept_for_the_gate(tmp_path):
     work, stages, product, _, _ = await run_stage(tmp_path, FakeModels([WRITE], cost=0.3), most_usd=0.5)
@@ -139,7 +144,7 @@ async def test_a_stage_that_hangs_is_stopped_and_its_containers_removed(tmp_path
         assert subprocess.run(["docker", *kind.split(), "-q", "--filter", f"name={box}"], capture_output=True, text=True).stdout.split() == []
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_model_that_goes_quiet_halfway_is_cut_off_paid_for_and_asked_again(tmp_path):
     fake = FakeModels([WRITE], goes_quiet_in=(1, 2))
@@ -153,7 +158,7 @@ async def test_a_model_that_goes_quiet_halfway_is_cut_off_paid_for_and_asked_aga
     assert stages[0]["cost_usd"] == pytest.approx(paid["usd"] + fake.cost * (len(fake.asked) - 2), abs=1e-5)
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_stage_is_called_off_when_its_work_can_no_longer_be_used(tmp_path):
     since = time.monotonic()
@@ -161,7 +166,7 @@ async def test_a_stage_is_called_off_when_its_work_can_no_longer_be_used(tmp_pat
     assert work.outcome == "failed" and work.note.startswith("called off") and json.loads((kept / "result.json").read_text())["seconds"] < 20
 
 
-@needs_docker
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_person_can_stop_a_stage_halfway_and_no_new_one_starts(tmp_path):
     work, stages, _, _, runner = await run_stage(tmp_path, FakeModels([WRITE], hang=True), stop_after_s=4)
@@ -191,16 +196,28 @@ const t = async (u) => { try { await fetch(u, { signal: AbortSignal.timeout(3000
     assert json.loads(git(product, "show", "HEAD:reach.json")) == {"gateway": "reached", "host": "blocked", "internet": "blocked", "other_model": 403, "key": False}
 
 
-@needs_docker
+@needs_the_sandbox
+@pytest.mark.anyio
+async def test_without_docker_the_builder_cannot_read_what_is_ours(tmp_path):
+    secret = tmp_path / "checks" / "checks.json"
+    secret.parent.mkdir(mode=0o700)
+    secret.write_text("a hidden check")
+    look = f"""(id -un; cat {secret}; cat /proc/*/environ | tr '\\0' '\\n' | grep {KEY}; cat /app/harness/judge.py; ls {tmp_path}) > seen.txt 2>/dev/null; ln -s {secret} stolen.txt; true"""
+    work, _, product, _, _ = await run_stage(tmp_path, FakeModels([("bash", {"command": look}), WRITE]))
+    assert work.outcome == "passed", work.note
+    assert (product / "seen.txt").read_text() == "builder\n" and not (product / "stolen.txt").exists()
+
+
+@needs_a_box
 @pytest.mark.anyio
 async def test_a_box_ends_by_itself_when_nobody_stops_it(tmp_path, monkeypatch):
     monkeypatch.setattr(stages, "LEEWAY_S", 2)
 
-    async def nobody_watching(self, builder, seconds, is_off, *_):
+    async def nobody_watching(self, ends, *_):
         started = time.monotonic()
         try:
             async with asyncio.timeout(30):
-                await stages._docker("wait", builder)
+                await ends
         except TimeoutError:
             return "still running after 30 seconds"
         return f"ended by itself after {time.monotonic() - started:.0f} seconds"

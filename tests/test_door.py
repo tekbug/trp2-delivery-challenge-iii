@@ -6,7 +6,8 @@ import httpx2
 import pytest
 
 from harness.signature import sign, standard_headers
-from tests.conftest import SECRET, WORLD, call_in, live_product, open_door, order, release, releasing, until_state
+from harness.serve import serving
+from tests.conftest import NOW, SECRET, WORLD, Product, call_in, live_product, open_door, order, release, releasing, until_state
 
 pytestmark = pytest.mark.anyio
 
@@ -62,6 +63,24 @@ async def test_only_a_fresh_signed_call_gets_in(tmp_path):
                for name, (headers, content, _) in cases.items()}
         assert got == {name: status for name, (_, _, status) in cases.items()}
         assert (await http.get(door.url.replace("/mcp", "/health"))).json() == {"ok": True}
+
+
+async def test_a_signed_event_over_https_reaches_the_run_whose_secret_signed_it(tmp_path):
+    product, ours, other = Product(), "whsec_b3Vycy1vdXJzLW91cnMtb3Vycw==", "whsec_b3RoZXItb3RoZXItb3RoZXItbw=="
+    body = json.dumps({"type": "approval.decided", "timestamp": NOW, "data": {"approval_id": "a-1", "do": "pay"}}).encode()
+    async with serving(product.app) as url, open_door(tmp_path, releasing(url)) as door, call_in(door) as sim, httpx2.AsyncClient() as http:
+        await sim.call("submit_order", **order(world=WORLD | {"webhook_secret": ours}))
+        await until_state(sim, "live")
+        await sim.call("submit_order", **order("order-2", run_id="run-2", world=WORLD | {"webhook_secret": "whsec_" + "eA=="}))
+        await until_state(sim, "live", "order-2")
+        now, base = int(time.time()), door.url.removesuffix("/mcp")
+        sent = [await http.post(f"{base}{path}", content=body, headers=standard_headers(secret, "msg-1", body, now))
+                for path, secret in (("/webhooks", ours), ("/mcp", ours), ("/", other))]
+        assert [s.status_code for s in sent] == [200, 200, 401] and sent[0].json() == {"received": True}
+        async with asyncio.timeout(5):
+            while not product.seen or door.store.unfinished_deliveries():
+                await asyncio.sleep(0.02)
+        assert product.seen == ["webhook-msg-1"], "the same event twice is one delivery"
 
 
 async def test_an_empty_secret_never_starts(tmp_path, monkeypatch):

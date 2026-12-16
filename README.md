@@ -6,7 +6,7 @@ to know, has agents build the app, releases it only when hidden checks pass, and
 **State on 16 December 2026:** the whole path has worked once on a real run, from a client's request to a live app and a change of its rules in the middle of the shift:
 93 of 100. It was not fully automatic: a person stepped in five times ([E015](experiments/README.md)).
 
-It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
+How it works is in [DESIGN.md](DESIGN.md), on two pages. It is a system for any client. Halden Trail, the course's worked example, is our practice client and appears only in `twin/` and
 the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the whole project on one page, and
 [planning/TRACKER.md](planning/TRACKER.md) says where we are and what comes next.
 
@@ -27,13 +27,41 @@ reaches its share is refused at the gateway. To stop every agent stage and disco
 
 `docs/` holds the course briefs and stays out of git. Keys go in `.env`; see `.env.example`.
 
-## Set up and test
+## Start it
+
+Needs Python 3.12, Docker, and the keys named in `.env.example`.
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest                # about 5 minutes; test_stage.py needs Docker and the copperline/pi-dev:1.8.0 image
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+(cd router && npm ci)
+docker build -t copperline/pi-dev:1.8.0 - < harness/box/pi-dev.Dockerfile   # Pi 1.8.0
+docker build -t vdh/pi-builder:1.8.0 harness/box                            # and Python, for the builder
+.venv/bin/python -m harness build    # the front door, over the relay or https, whichever has its secret in .env
+```
+
+As one container, the way the client runs it in their sandbox, with no Docker inside:
+
+```bash
+sandbox/build.sh                     # makes vdh/harness:sandbox for linux/amd64
+.venv/bin/python -m twin contract-check --harness contract-check --sandbox    # tries it, for free
+```
+
+## Coding harness and models
+
+| | What | For |
+| --- | --- | --- |
+| Coding harness | [Pi](https://github.com/earendil-works/pi) 1.8.0, with our router as its extension | Every build and every repair |
+| Model | GLM 5.3, free and paid (`z-ai/glm-5.3:free`, `z-ai/glm-5.3`) | Asking people, trying services, reading code, reading live messages |
+| Model | Gemini 4 Neon (`google/gemini-4-neon`) | Writing the mold, writing and repairing code |
+| Model | Claude Opus 5.5 (`claude-opus-5-5`) | The hidden checks. It never builds |
+
+## Test it
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest                # about 5 minutes; test_stage.py needs Docker and the images above
+sandbox/check.sh                          # the stage tests again, inside the sandbox's image
 (cd router && npm ci && node --test test/*.test.ts)   # the router's own tests, a second
-.venv/bin/python -m harness build         # starts the harness; it needs the keys in .env
 .venv/bin/python -m twin contract-check   # plays our mock of Sim Hours against the harness
 .venv/bin/python scripts/make_records.py  # writes the ledger, deliveries, releases, results and claims; --check finds one that drifted
 .venv/bin/python scripts/replay_shift.py <product> <out>   # the brief's ten examples with an app that is already built, for a cent
@@ -42,6 +70,12 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 ## Credits
 
-`router/` began as our own router from Week 1 (Delivery Challenge II), copied on 15 December 2026. What changed since then is listed in
-[planning/ROUTER.md](planning/ROUTER.md). It uses one package, [`yaml`](https://www.npmjs.com/package/yaml), and runs inside
-[Pi](https://github.com/earendil-works/pi). No other outside code is in this repository. Anything reused later is named here.
+Everything here is ours, made for this course with Claude Code as our assistant, except:
+
+| What | From | Where |
+| --- | --- | --- |
+| The model router | Our own, from Week 1 (Delivery Challenge II), copied on 15 December 2026. [planning/ROUTER.md](planning/ROUTER.md) lists what changed since | [router/](router/) |
+| The coding agent | [Pi](https://github.com/earendil-works/pi) 1.8.0, installed from npm, not copied | Runs in the builder's box |
+| Packages | Those in [requirements.txt](requirements.txt), and [`yaml`](https://www.npmjs.com/package/yaml) for the router | Installed, not copied |
+
+In a product's repository, `base/` is ours and the same for every client. Its rules, handling and tests are written by the agent.

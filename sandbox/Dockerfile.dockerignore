@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!harness
+!router
+**/__pycache__
+router/test
+router/node_modules

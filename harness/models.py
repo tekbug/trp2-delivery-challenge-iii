@@ -29,8 +29,24 @@ GLM_FREE = Offer("z-ai/glm-5.3:free")
 GLM = Offer("z-ai/glm-5.3", ("z-ai",))
 NEON = Offer("google/gemini-4-neon", ("google-ai-studio", "google-vertex/global"))
 NEON_NOT_URGENT = Offer("google/gemini-4-neon", ("google-ai-studio/flex",), 0.5)
+EVERY_MODEL = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON)
 OPUS_MODEL = "claude-opus-5-5"
 OPUS_USD_PER_MILLION: dict[str, float] = {"input": 4.0, "output": 20.0, "cacheRead": 0.40, "cacheWrite": 5.0}
+
+
+async def offered_by(upstream: Upstream) -> frozenset[str]:
+    """The models that a service lists. Nothing when it has no list."""
+    try:
+        async with httpx2.AsyncClient(timeout=20) as http:
+            answer = await http.get(f"{upstream.url.rstrip('/')}/models", headers={"Authorization": f"Bearer {upstream.key}"})
+            return frozenset(m["id"] for m in answer.json()["data"]) if answer.status_code == 200 else frozenset()
+    except (httpx2.HTTPError, ValueError, KeyError, TypeError):
+        return frozenset()
+
+
+def still_there[Wanted: (str, Offer)](wanted: tuple[Wanted, ...], offered: frozenset[str]) -> tuple[Wanted, ...]:
+    """Those that the service offers, in our order. All of them when none is listed, so that the first call says what is wrong."""
+    return tuple(w for w in wanted if (w.model if isinstance(w, Offer) else w.partition("@")[0]) in offered) or wanted
 
 
 class ModelFailed(Exception):

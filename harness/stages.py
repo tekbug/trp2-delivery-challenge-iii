@@ -1,14 +1,20 @@
 import asyncio
+import contextlib
 import json
+import logging
 import os
+import shutil
+import signal
+import socket
 import subprocess
 import tempfile
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from .home import Byline
 from .memory import NAME as MEMORY_FILE
@@ -24,6 +30,9 @@ STOPPED_BY_A_PERSON = "stopped by a person"
 CALLED_OFF = "called off: its work can no longer be used"
 LEEWAY_S = 30
 BOX_PREFIX = "vdh-"
+BUILDER = "builder"
+
+log = logging.getLogger("harness.stages")
 
 
 async def cleanup_leftover_boxes(prefix: str = BOX_PREFIX) -> list[str]:
@@ -88,6 +97,8 @@ def judge(ended: str, evidence: Evidence, most_usd: float) -> tuple[str, str]:
 
 
 class StageRunner:
+    """Runs an agent in a box of Docker containers, or with no image as a system user of its own, as in a sandbox that is a container itself."""
+
     def __init__(self, *, router: Path, upstream: Upstream, memory: ModelMemory, keep: Path, stop_file: Path,
                  image: str = IMAGE, poll_s: float = 0.5, quiet_s: float = 60):
         self.router = router
@@ -115,7 +126,8 @@ class StageRunner:
                 lent_at_s = time.time()
                 self.memory.lend(out)
                 box = f"vdh-{uuid.uuid4().hex[:10]}"
-                ended = await self._box(box, stage, product, out, log, partial(run.spent, work))
+                spent = partial(run.spent, work)
+                ended = await (self._box(box, stage, product, out, log, spent) if self.image else self._beside_us(stage, product, out, log, spent))
                 learned = self.memory.take_back(out / MEMORY_FILE, lent_at_s)
                 evidence = _evidence(out, log, product)
                 work.outcome, work.note = judge(ended, evidence, stage.most_usd)
@@ -150,10 +162,58 @@ class StageRunner:
                           "-e", f"ROUTER_CEILING_USD={stage.most_usd}", "-e", f"PI_PROVIDER={stage.provider}", "-e", f"PI_MODEL={stage.model}",
                           "-e", f"PI_THINKING={stage.thinking}", "-e", f"STAGE_SECONDS={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro",
                           "-v", f"{product}:/work", "-v", f"{out}:/out", "--entrypoint", "sh", self.image, "/box/build.sh")
-            return await self._watch(builder, stage.seconds, stage.is_off, log / "gateway.jsonl", spent)
+            return await self._watch(_docker("wait", builder), lambda: _docker("kill", builder, check=False), stage, log / "gateway.jsonl", spent)
         finally:
             await _docker("rm", "-f", builder, gateway, check=False)
             await _docker("network", "rm", name, check=False)
+
+    async def _beside_us(self, stage: AgentStage, product: Path, out: Path, calls: Path, spent: Callable[[float], None]) -> str:
+        """The builder works on a copy. It cannot read our files or our environment, and only the gateway holds the key."""
+        who = _another_user()
+        with tempfile.TemporaryDirectory(prefix=BOX_PREFIX) as tmp, socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port, here = s.getsockname()[1], Path(tmp).resolve()
+            s.close()
+            shutil.copytree(product, here / "work", symlinks=True)
+            shutil.copytree(self.router, here / "router")
+            shutil.copy(BOX / "build.sh", here / "build.sh")
+            (here / "agent").mkdir()
+            if who:
+                # The folders above are ours alone, and a builder that cannot pass through them cannot reach its own.
+                for folder in (here, out.parent):
+                    folder.chmod(0o711)
+                calls.chmod(0o700)
+                for folder in (here, out):
+                    for path in (folder, *folder.rglob("*")):
+                        os.chown(path, who["user"], who["group"], follow_symlinks=False)
+            known = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8"}
+            gateway = await asyncio.create_subprocess_exec(
+                "node", str(BOX / "gateway.mjs"), str(calls / "gateway.jsonl"), str(stage.most_usd), *stage.models, stdout=asyncio.subprocess.PIPE,
+                env=known | {"UPSTREAM_KEY": self.upstream.key, "UPSTREAM_URL": self.upstream.url, "PRICES": str(self.router / "prices.json"),
+                             "LIFETIME_S": str(stage.seconds + LEEWAY_S), "QUIET_S": str(self.quiet_s), "GATEWAY_HOST": "127.0.0.1", "GATEWAY_PORT": str(port)})
+            builder = None
+            try:
+                async with asyncio.timeout(10):
+                    if b"ready" not in await gateway.stdout.readline():
+                        raise RuntimeError("the model gateway did not start")
+                builder = await asyncio.create_subprocess_exec(
+                    "sh", str(here / "build.sh"), cwd=here / "work", start_new_session=True, **who,
+                    env=known | {"HOME": str(here / "agent"), "WORK": str(here / "work"), "OUT": str(out), "ROUTER": str(here / "router"), "PI_AGENT": str(here / "agent"),
+                                 "GATEWAY": f"http://127.0.0.1:{port}/v1", "ROUTER_CEILING_USD": str(stage.most_usd), "PI_PROVIDER": stage.provider, "PI_MODEL": stage.model,
+                                 "PI_THINKING": stage.thinking, "STAGE_SECONDS": str(stage.seconds + LEEWAY_S)})
+
+                async def kill() -> None:
+                    _kill_all(builder)
+
+                return await self._watch(builder.wait(), kill, stage, calls / "gateway.jsonl", spent)
+            finally:
+                if builder:
+                    _kill_all(builder)
+                    await builder.wait()
+                    _take_back(here / "work", product)
+                if gateway.returncode is None:
+                    gateway.kill()
+                await gateway.wait()
 
     async def _until_ready(self, gateway: str) -> None:
         for _ in range(100):
@@ -162,9 +222,9 @@ class StageRunner:
             await asyncio.sleep(0.1)
         raise RuntimeError("the model gateway did not start")
 
-    async def _watch(self, builder: str, seconds: int, is_off: Callable[[], bool], calls: Path, spent: Callable[[float], None]) -> str:
-        waiting = asyncio.ensure_future(_docker("wait", builder))
-        give_up_at = time.monotonic() + seconds
+    async def _watch(self, ends: Awaitable[Any], kill: Callable[[], Awaitable[Any]], stage: AgentStage, calls: Path, spent: Callable[[float], None]) -> str:
+        waiting = asyncio.ensure_future(ends)
+        give_up_at = time.monotonic() + stage.seconds
         try:
             while True:
                 done, _ = await asyncio.wait({waiting}, timeout=self.poll_s)
@@ -173,14 +233,14 @@ class StageRunner:
                 if done:
                     return "finished"
                 if self.stop_file.exists():
-                    await _docker("kill", builder, check=False)
+                    await kill()
                     return STOPPED_BY_A_PERSON
-                if is_off():
-                    await _docker("kill", builder, check=False)
+                if stage.is_off():
+                    await kill()
                     return CALLED_OFF
                 if time.monotonic() > give_up_at:
-                    await _docker("kill", builder, check=False)
-                    return f"ran past its {seconds} seconds"
+                    await kill()
+                    return f"ran past its {stage.seconds} seconds"
         finally:
             waiting.cancel()
 
@@ -192,6 +252,36 @@ class StageRunner:
                  "router.jsonl": _jsonl(evidence.records), "said.jsonl": _jsonl(evidence.said), "product.diff": diff, "pi.err": stderr}
         for file, text in files.items():
             (folder / file).write_text(without_secrets(text.replace(self.upstream.key, "[hidden]") if self.upstream.key else text, run.order))
+
+
+def _another_user() -> dict[str, Any]:
+    """Who the builder runs as. Only root can start a program as somebody else."""
+    if os.geteuid() != 0:
+        log.warning("not root, so the builder runs as our own user and could read what we can read")
+        return {}
+    import pwd
+
+    entry = pwd.getpwnam(BUILDER)
+    return {"user": entry.pw_uid, "group": entry.pw_gid, "extra_groups": []}
+
+
+def _kill_all(process: asyncio.subprocess.Process) -> None:
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)
+
+
+def _take_back(work: Path, product: Path) -> None:
+    """What the builder left, without its history and without links, which could point at a file that only we can read."""
+    for old in product.iterdir():
+        if old.name != ".git":
+            shutil.rmtree(old) if old.is_dir() and not old.is_symlink() else old.unlink()
+    for folder, names, files in os.walk(work):
+        here = product / Path(folder).relative_to(work)
+        names[:] = [n for n in names if n != ".git" and not (Path(folder) / n).is_symlink()]
+        here.mkdir(exist_ok=True)
+        for name in files:
+            if not (Path(folder) / name).is_symlink():
+                shutil.copyfile(Path(folder) / name, here / name)
 
 
 def _evidence(out: Path, log: Path, product: Path) -> Evidence:

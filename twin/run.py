@@ -29,7 +29,7 @@ NOBODY_KNOWS_WHAT_ABOUT_M = 20
 class Run:
     def __init__(self, scenario: Scenario, sim: RelayServer, *, shift_s: float = 1200, build_timeout_s: float = 7200,
                  change_timeout_s: float = 1800, deadline_s: float | None = None, quiet_s: float = 20, settle_s: float = 300,
-                 poll_s: float = 1.0, slow: float = 0.0, overtakes_by_s: float = 4.0, settles_after_s: float = 5.0, order_note=lambda text: None):
+                 reached_as=lambda url: url, poll_s: float = 1.0, slow: float = 0.0, overtakes_by_s: float = 4.0, settles_after_s: float = 5.0, order_note=lambda text: None):
         """`slow` is how many times as long as in the real run a live service takes to answer. With 0 it answers at once."""
         self.scenario = scenario
         self._sim = sim
@@ -41,6 +41,7 @@ class Run:
         self.quiet_s, self.settle_s, self.poll_s = quiet_s, settle_s, poll_s
         self.slow, self.overtakes_by_s, self.settles_after_s = slow, overtakes_by_s, settles_after_s
         self.say = order_note
+        self.reached_as = reached_as
         self._chance = random.Random(scenario.name)
         self.live = scenario.desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages, scenario.starts_at.date()),
                          is_down=self._in_outage, on_approval=self._approval_asked, on_refund=self._refunded, answer_after=self._take_time if slow else None)
@@ -64,7 +65,7 @@ class Run:
     async def play(self) -> dict[str, Any]:
         started = time.monotonic()
         async with serving(self.world.app) as world_url:
-            self._world_url = f"{world_url}/mcp"
+            self._world_url = f"{self.reached_as(world_url)}/mcp"
             described = await self._timed("describe", 5)
             if described and described.get("contract_version") != "1":
                 self.problems.append(f"describe says contract {described.get('contract_version')!r}")

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -75,4 +76,7 @@ def contract_check(folder: Path, stand_in_url: str) -> RestartablePipeline:
 
 
 def harness_commit() -> str:
+    """An image has no history, so it is told its commit when it is built."""
+    if told := os.environ.get("HARNESS_COMMIT"):
+        return told
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()

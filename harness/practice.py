@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from .models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .models import EVERY_MODEL, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
 from .mold import Conversation, Mold
 from .orders import OrderRun, without_secrets
 from .world import WorldClient, WorldError, entering
@@ -66,7 +66,7 @@ class Tries(BaseModel):
 
 class Practice:
     def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path,
-                 models: tuple[Offer, ...] = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON), most_usd: float = 0.04, rounds: int = 5,
+                 models: tuple[Offer, ...] = EVERY_MODEL, most_usd: float = 0.04, rounds: int = 5,
                  seconds: float = 600, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices

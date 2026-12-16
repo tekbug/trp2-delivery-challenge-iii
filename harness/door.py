@@ -1,5 +1,6 @@
 import hashlib
 import re
+import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,7 +14,7 @@ from . import __version__
 from .channel import Channel
 from .contract import Delivered, Described, OrderKind, OrderStatus, Submitted, World
 from .orders import OrderRunner, RestartablePipeline
-from .signature import SignatureGate
+from .signature import SignatureGate, is_valid
 from .store import Caps, Store
 
 
@@ -26,8 +27,9 @@ class Identity:
 
 
 class FrontDoor:
-    def __init__(self, *, secret: str, store: Store, pipeline: RestartablePipeline, identity: Identity = Identity(),
+    def __init__(self, *, secret: str | None, store: Store, pipeline: RestartablePipeline, identity: Identity = Identity(),
                  channel: Channel | None = None, caps: Caps = Caps()):
+        """With no secret at all (None, never an empty one) nobody has to sign. Only the sandbox may do that, when it hands us none."""
         self.store = store
         self.identity = identity
         self.channel = channel or Channel(store)
@@ -40,7 +42,8 @@ class FrontDoor:
         # The public hostname changes with each tunnel and is unknown in the sandbox, so a host list would refuse real calls.
         inner = mcp.streamable_http_app(json_response=True, stateless_http=True,
                                         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
-        self.app = SignatureGate(inner, secret)
+        self.secret = secret
+        self.app = SignatureGate(inner, secret, self._event)
 
     @asynccontextmanager
     async def working(self):
@@ -98,6 +101,16 @@ class FrontDoor:
             return {"received": False, "reason": "no product was ordered here"}
         self.channel.accept(product_id, f"webhook-{webhook_id}", kind, virtual_now, data)
         return {"received": True}
+
+    async def _event(self, headers: dict[str, str], body: bytes, event: dict[str, Any]) -> dict[str, Any] | None:
+        """An event over https. The secret that signed it says which run it belongs to."""
+        now = time.time()
+        run_id = next((run_id for run_id, secret in self.store.webhook_secrets() if is_valid(secret, headers, body, now)), None)
+        if run_id is None and not (self.secret and is_valid(self.secret, headers, body, now)):
+            return None
+        data = event.get("data")
+        return await self.webhook(run_id=run_id or event.get("run_id"), kind=event["type"], webhook_id=headers["webhook-id"],
+                                  virtual_now=str(event.get("timestamp") or ""), data=data if isinstance(data, dict) else {})
 
     async def _health(self, _: Request) -> JSONResponse:
         return JSONResponse({"ok": True})

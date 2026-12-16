@@ -1,8 +1,7 @@
 # Design: what we chose, and why
 
-Updated 15 December 2026. This is the reasoning. [ARCHITECTURE.md](ARCHITECTURE.md) has the parts and [PLAN.md](PLAN.md) the order
-of work. The one- or two-page `DESIGN.md` we hand in is written from this on Saturday. **Built** and **planned** are marked,
-because most of this does not exist yet.
+Updated 16 December 2026. This is the reasoning. [ARCHITECTURE.md](ARCHITECTURE.md) has the parts and [PLAN.md](PLAN.md) the order
+of work. The two pages we hand in are [DESIGN.md](../DESIGN.md) at the top of the repository.
 
 ## The idea
 
@@ -32,7 +31,7 @@ actions. Code can be checked before release.
 | 8b | The judge reads the people's own words, not only the mold. **Built** (`harness/judge.py`) | Checks written from the mold alone | Neon writes the mold. If it misread a rule, checks made from the mold would repeat the mistake | If the question was never asked, nobody has the answer |
 | 8c | The judge writes the checks and code runs them. **Built** (`harness/judge.py`, `harness/gate.py`) | Asking the judge "is this good?" | Pass or fail must be the same every time, and an opinion is not | Tone and wording, where an opinion is all there is |
 | 8d | The judge writes a sum, and code works it out. **Built** | Trusting its number | Opus got an expected amount wrong, and the gate believed it (E013) | A sum that the formula cannot express |
-| 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | Saturday's sandbox may not allow Docker inside our container. Then a separate system user, with a local gateway |
+| 9 | Builders run in a box: a container on a network whose only way out is our model gateway, which holds the key and the money. **Built** (`harness/stages.py`) | Telling them not to look | In Week 1 a model went looking for the answer until the network was cut | In the sandbox there is no Docker. There the builder is a separate system user with a local gateway, and only the sandbox limits its network. **Built** |
 | 8e | A change amends the mold, the checks and the code. **Built** (`harness/change.py`) | Starting again from the request | Faster and cheaper, and what did not change cannot break unseen: the old checks run too | A change that turns the whole app around |
 | 8h | After a change the examiner sends only what is different, and says which old checks still hold. **Built** (`harness/judge.py`) | Sending every check again | Whole checks did not fit into its money (E014). An old check that it did not look at does not run on | A change so large that little is alike |
 | 9b | A call that says nothing for 60 seconds is cut off. **Built** (`harness/box/gateway.mjs`) | Only a time limit for the stage | The line stayed open for 13 minutes (E014) | A model that thinks for a minute without a sign |
@@ -85,7 +84,7 @@ The shares and the unassigned stage (live messages) are our proposal. The first 
 hidden checks passed every time (E008). That is two runs each, on one easy task.
 
 **In Saturday's sandbox** there is no OpenRouter, only Sim Hours' own model service. So the harness reads which models that service
-offers and fills the three roles from its list. The rule that stays: the judge is never one of the builders.
+offers and keeps those of ours that are on its list. The rule that stays: the judge is never one of the builders.
 
 ## Money: $1 per order
 
