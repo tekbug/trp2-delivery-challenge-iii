@@ -31,7 +31,7 @@ NEON = Offer("google/gemini-4-neon", ("google-ai-studio", "google-vertex/global"
 NEON_NOT_URGENT = Offer("google/gemini-4-neon", ("google-ai-studio/flex",), 0.5)
 EVERY_MODEL = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON)
 OPUS_MODEL = "claude-opus-5-5"
-OPUS_USD_PER_MILLION: dict[str, float] = {"input": 4.0, "output": 20.0, "cacheRead": 0.40, "cacheWrite": 5.0}
+OPUS_USD_PER_MILLION: dict[str, float] = {"input": 4.0, "output": 20.0, "cacheRead": 0.20, "cacheWrite": 5.0}
 
 
 async def offered_by(upstream: Upstream) -> frozenset[str]:

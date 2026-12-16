@@ -19,6 +19,9 @@ KEY = "idempotency_key"
 PAGE_CHARACTERS = 200
 SHOWN_CHARACTERS = 1500
 SAMPLES_OF_EACH = 3
+MOST_SAMPLES_OF_EACH = 8
+MOST_RECORDS_NAMED = 40
+WORD = re.compile(r"[a-z]+(?:_[a-z]+)*|[A-Z]+(?:_[A-Z]+)*")
 NEIGHBOURS = 12
 TRIES_FOR_EACH = 6
 FAR_TOO_MUCH = 10**8
@@ -92,16 +95,22 @@ class Practice:
                     try:
                         samples += await read_what_needs_no_id(world, services)
                         samples += await read_the_first_records(world, services)
+                        samples += await read_what_they_named(world, services, records_named(run))
                         samples += await read_the_neighbours(world, services, samples)
                         await do_everything_once(world, services, samples, names_with_marks(run))
                         samples += await see_the_refusals(world, services, samples)
-                        await self._try_the_rest(world, run, mold, services, samples, purse)
+                        try:
+                            await self._try_the_rest(world, run, mold, services, samples, purse)
+                        except (OutOfMoney, ModelFailed) as e:
+                            ended = f" It ended early: {e}."
+                            if self.stop_file.exists():
+                                raise
                         await do_everything_once(world, services, samples, names_with_marks(run))
                         samples += await read_the_neighbours(world, services, samples)
                     finally:
                         await world.call("practice_reset")
             except (TimeoutError, OutOfMoney, ModelFailed, WorldError) as e:
-                ended = f" It ended early: {str(e) or type(e).__name__}."
+                ended = ended or f" It ended early: {str(e) or type(e).__name__}."
             finally:
                 work.cost_usd, work.tokens_in, work.tokens_out = purse.spent_usd, purse.tokens("prompt"), purse.tokens("output")
             missing = never_answered(services, samples)
@@ -159,6 +168,33 @@ async def read_the_first_records(world: WorldClient, services: list[dict[str, An
     """Sim Hours numbers the records of a practice copy this way, and neither the client nor the list of tools says so."""
     asked = [(s, _needed(s)[0], value) for s in services if KEY not in _inputs(s) and len(_needed(s)) == 1 for value in FIRST_RECORDS]
     return [sample for s, name, value in asked if name.endswith("_id") and not (sample := await _call(world, s, {name: value})).error]
+
+
+def records_named(run: OrderRun) -> list[str]:
+    """The ids that the client's people mentioned, such as AB-7, with those between when they said AB-7 to AB-12."""
+    said = " ".join(s.words for s in Conversation(run.order.client_name, run.order.request_text, {}, run.answers()).said().values())
+    found = []
+    for start, first, last in re.findall(r"\b([A-Za-z]\w*-)(\d{1,9})\b(?:\s*(?:to|until|through|-|–)\s*\1?(\d{1,9})\b)?", said):
+        numbers = range(int(first), min(int(last or first), int(first) + MOST_RECORDS_NAMED) + 1) or [int(first)]
+        found += [f"{start}{n:0{len(first)}d}" for n in numbers]
+    return list(dict.fromkeys(found))[:MOST_RECORDS_NAMED]
+
+
+async def read_what_they_named(world: WorldClient, services: list[dict[str, Any]], ids: list[str]) -> list[Sample]:
+    """Each id goes to every service that reads one thing. The first of a series that is refused says that the others are not there either."""
+    found = []
+    for service in (s for s in services if KEY not in _inputs(s) and len(_needed(s)) == 1):
+        name, not_here = _needed(service)[0], set()
+        for value in ids:
+            series = value.rpartition("-")[0]
+            if series in not_here:
+                continue
+            sample = await _call(world, service, {name: value})
+            if sample.error or not any(v for _, v in _fields(sample.output) if not isinstance(v, (dict, list)) and v != value):
+                not_here.add(series)
+            else:
+                found.append(sample)
+    return found
 
 
 async def do_everything_once(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample], marked: list[str]) -> None:
@@ -273,19 +309,45 @@ def never_answered(services: list[dict[str, Any]], samples: list[Sample]) -> lis
     return [s["name"] for s in services if s["name"] not in answered]
 
 
+def words_seen(samples: list[Sample]) -> dict[str, dict[str, list[str]]]:
+    """The words that each service uses for a state, a type or a reason: {tool: {field: [words]}}. What we sent ourselves does not count."""
+    seen: dict[str, dict[str, list[str]]] = {}
+    for s in samples:
+        for path, word in _words(s):
+            words = seen.setdefault(s.tool, {}).setdefault(path, [])
+            if word not in words:
+                words.append(word)
+    return seen
+
+
+def words_never_seen(tool: str, answer: Any, seen: dict[str, dict[str, list[str]]], allowed: frozenset[str] = frozenset()) -> list[str]:
+    """The words of a made-up answer that the real service never used in that field, with those that it did use. `allowed` are real for another reason."""
+    real = seen.get(tool, {})
+    return [f"{path} is {word!r}, seen: {', '.join(real[path])}" for path, word in _words(Sample(tool=tool, args={}, output=answer))
+            if path in real and word not in real[path] and word not in allowed]
+
+
+def _words(s: Sample) -> list[tuple[str, str]]:
+    sent = {v for v in s.args.values() if isinstance(v, str)} | {WORDS}
+    return [] if s.error else [(path, v) for path, v in _fields(s.output) if isinstance(v, str) and v not in sent and len(v) <= LONGEST_NAME and WORD.fullmatch(v)]
+
+
 def chosen(samples: list[Sample]) -> list[Sample]:
-    """For each tool the answers that differ most in shape, and each kind of refusal once."""
+    """For each tool the answers that differ most in shape, those with a word that no earlier one has, and each kind of refusal once."""
     picked: list[Sample] = []
     for tool in dict.fromkeys(s.tool for s in samples):
-        mine, shapes, refusals = [s for s in samples if s.tool == tool], [], set()
+        mine, shapes, refusals, words = [s for s in samples if s.tool == tool], [], set(), set()
         for s in mine:
             if s.error and (kind := " ".join(re.findall(r"[A-Za-z_]{3,}", s.error))[:60]) not in refusals:
                 refusals.add(kind)
                 picked.append(s)
-            elif not s.error and (shape := _filled(s.output)) not in shapes:
+            elif not s.error:
+                shape, new_words = _filled(s.output), set(_words(s)) - words
                 shown = [p for p in picked if p.tool == tool and not p.error]
-                if len(shapes) < SAMPLES_OF_EACH or _always_empty(shown) - _always_empty([*shown, s]):
+                is_another_shape = shape not in shapes and (len(shapes) < SAMPLES_OF_EACH or _always_empty(shown) - _always_empty([*shown, s]))
+                if is_another_shape or (new_words and len(shown) < MOST_SAMPLES_OF_EACH):
                     shapes.append(shape)
+                    words |= new_words
                     picked.append(s)
     return picked
 

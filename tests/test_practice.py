@@ -9,7 +9,7 @@ from harness.discovery import FACTORY_ONLY
 from harness.models import GLM, Upstream
 from harness.mold import Answered, Mold
 from harness.orders import OrderRun
-from harness.practice import Practice, Sample, chosen, fields_never_seen, other_spellings, read_what_needs_no_id
+from harness.practice import Practice, Sample, chosen, fields_never_seen, other_spellings, read_what_needs_no_id, words_never_seen, words_seen
 from harness.products import prepare_product_repo
 from harness.serve import serving
 from harness.store import Caps, Store
@@ -158,6 +158,23 @@ def test_the_builder_gets_each_shape_and_each_refusal_once():
 
     rows = [s({"a": 1, "b": None}), s({"a": 2, "b": None}), s({"a": 1, "b": {"c": 1}}), s(error="unknown: A-1"), s(error="unknown: B-22"), s(error="too_much: 5")]
     assert chosen(rows) == [rows[0], rows[2], rows[3], rows[5]]
+
+
+def test_a_word_for_a_state_reaches_the_builder_though_the_answer_looks_like_another():
+    def s(state, **more):
+        return Sample(tool="t", args={"id": "open"}, output={"ref": "A-1", "state": state, "who": "Ana Li", "items": [{"type": "plain"}]} | more)
+
+    rows = [s("planned"), s("planned"), s("cancelled_by_carrier"), s("open")]
+    assert chosen(rows) == [rows[0], rows[2]], "a word that we sent ourselves is not news"
+    assert words_seen(rows) == {"t": {"state": ["planned", "cancelled_by_carrier"], "items[].type": ["plain"]}}
+    assert words_never_seen("t", {"state": "cancelled", "items": [{"type": "plain"}]}, words_seen(rows)) == ["state is 'cancelled', seen: planned, cancelled_by_carrier"]
+
+
+async def test_every_record_that_the_people_named_is_read_without_a_model(tmp_path):
+    async with trying(tmp_path, [tries(enough=True)], told="Orders PO-2 to PO-5 are for practice, and so is message PT-3. Approvals are asked in #refund-approvals.", most_usd=0.0) as t:
+        read = [(s.tool, *s.args.values()) for s in await t.samples() if not s.error]
+        assert t.mind.bodies == [] and "17 of 17 services answered." in t.store.stages("r")[0]["note"], "the code goes on when the model has no money"
+    assert {("payments_get_order", f"PO-{n}") for n in (2, 3, 4, 5)} <= {*read} and ("helpdesk_get_ticket", "PT-3") in read
 
 
 def test_a_made_up_field_is_found_wherever_it_is():

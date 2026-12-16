@@ -111,7 +111,7 @@ what does least harm when it is wrong: move no money, promise nothing, leave it 
 - If a sentence can be read in two ways, or two people disagree, choose, and say in `why` how you chose. Otherwise leave `why` "" for what \
 the client said.
 - Never present your own idea as the client's. Never change a number.
-- Say what the app must do, not how to build it.
+- Say what the app must do, not how to build it. What they say about their practice copy or its sample records is nothing that the app does: write no statement about it.
 
 `purpose` is one or two sentences: what the app is for, and for whom."""
 

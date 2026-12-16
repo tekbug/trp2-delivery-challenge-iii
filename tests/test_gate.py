@@ -24,6 +24,7 @@ from harness.judge import (
     MockResponse,
     assert_disjoint_models,
     invented_fields,
+    invented_words,
     numbers_out_of_nowhere,
     rule_coverage_map,
     uncovered_rules,
@@ -437,13 +438,19 @@ async def test_the_examiner_must_use_the_fields_that_the_services_really_have(tm
     assert invented_fields([bad], samples) == {"CHK-PAY": ["case_get: amount_paid, lines[].code"]}
     assert invented_fields([good], samples) == {} == invented_fields([bad], [])
 
+    sample = [Sample(tool="case_get", args={}, output={"state": "closed_by_client"})]
+    good.world_responses[0].response, was = {"state": "closed"}, good.world_responses[0].response
+    assert invented_words([good], sample) == {"CHK-PAY": ["case_get: state is 'closed', seen: closed_by_client"]}
+    assert invented_words([good], sample, [{"name": "case_get", "description": "A case, open or closed."}]) == {}
+    good.world_responses[0].response = was
+
     fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in (bad, _suite().checks[1])]}),
                           _anthropic_tool_reply("DraftChecks", {"checks": [good.model_dump()]})])
     with closing(Store(tmp_path / "h.db")) as store:
         async with serving(fake.app) as url:
             written, _ = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).write_suite(
                 an_order(store), mold=_mold(), conversation="words", services=SERVICES, samples=samples)
-        assert store.stages("r1")[0]["note"].endswith("0 uncovered rules, 0 with invented fields.")
+        assert store.stages("r1")[0]["note"].endswith("0 uncovered rules, 0 with invented fields, 0 with invented words.")
     asked, corrections = fake.seen[1]["messages"][0]["content"]
     assert "K-9" in asked["text"] and "amount_paid" in corrections["text"].split("Send ONLY")[1]
     assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"] and written.checks[0] == good
@@ -463,7 +470,7 @@ async def test_the_cached_part_of_a_question_is_counted_at_its_own_price(tmp_pat
         await client.ask("sys", long, DraftChecks, purpose="write", least_tokens=100)
         assert purse.spent_usd == pytest.approx(10_000 * 5e-6 + 100 * 20e-6)
         await client.ask("sys", long, DraftChecks, purpose="correct", least_tokens=100, then="more")
-        assert purse.spent_usd == pytest.approx(0.052 + 50 * 4e-6 + 10_000 * 0.4e-6 + 100 * 20e-6)
+        assert purse.spent_usd == pytest.approx(0.052 + 50 * 4e-6 + 10_000 * 0.2e-6 + 100 * 20e-6)
         with pytest.raises(OutOfMoney):
             await client.ask("sys", long + "x", DraftChecks, purpose="another", least_tokens=100)
     assert fake.seen[1]["max_tokens"] > 2000, "what is in the cache must not be set aside at the full price"

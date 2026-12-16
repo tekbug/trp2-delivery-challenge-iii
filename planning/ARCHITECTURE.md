@@ -49,7 +49,7 @@ flowchart LR
 | `mold.py` | What a mold is: numbered sentences, statements with their sources, defaults, and the checks code makes |
 | `change.py` | A change order: what the change leaves open, which rules and cases are different now, and the old numbers it left behind |
 | `carry.py` | Only for our rehearsals: start an order from what an earlier run already paid for |
-| `practice.py` | Try every service on the client's practice copy before anything is built, and keep what it answered or how it refused |
+| `practice.py` | Try every service on the client's practice copy before anything is built, and keep what it answered or how it refused. Code reads every record that the client's people named. The words a service uses for a state or a type go to the builder as `words.json`, and the examiner may use no others |
 | `models.py` | Call a model directly, within a fixed amount of money, with a typed reply. For discovery, practice and the judge |
 | `stages.py` | Run one agent stage in a box: Pi in a container that can reach only the model gateway. Without Docker, Pi runs as another system user on a copy of the product, with the gateway beside it. Judge it by its evidence, never by Pi's exit code |
 | `box/` | What runs in the box: `gateway.mjs`, which holds the key and the money, and `build.sh`, which starts Pi |

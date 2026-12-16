@@ -15,7 +15,7 @@ from .contract import WHAT_ARRIVES
 from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from .mold import Mold
 from .orders import OrderRun, without_secrets
-from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in
+from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in, words_never_seen, words_seen
 from .products import what_changed
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
@@ -42,7 +42,7 @@ One check of a rule is seldom enough: where a rule names several triggers, write
 5. Include at least one transient outage check (`fail_first_503: 2` on a service mock response) verifying the app retries and still completes.
 6. Mark `moves_money: true` on every check that exercises a financial or value-moving action so the gate runs it multiple times.
 7. Every `symptom_if_failed` MUST be a plain-English symptom only (never include the check id, input payload, or expected dollar figure — this prevents leaking holdout checks to the builder).
-8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values. Give every read the app will need an answer, and make the answers agree with each other.
+8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values, and take the word for a state, a type or a reason from those that were seen. Give every read the app will need an answer, and make the answers agree with each other.
    A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
 9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
 and what follows when that is not possible. Where the customer has a choice and has not made it, assert that nothing was moved.
@@ -52,7 +52,8 @@ from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole
 11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
 12. Where the one who writes and the one on the record can be two people, give them two ids in your answers, and assert who gets it. Where the mold lets someone ask for another outcome than a rule gives, or ask again after it was settled, let one check do so.
 13. Where the mold has sets, let one check deal with one part while the writer says that they keep the rest, and assert the amount. Where it has a fee or a reduction, let one check be about \
-an item for which something was given before: the fee still comes off, and what was given comes off as well. Let another be about an item for which everything was given before. Where a record can hold several items, let one check name an item that is not the first.
+an item for which something was given before: the fee still comes off, and what was given comes off as well. Let another be about an item for which everything was given before. Where a record can hold several items, let one check ask for one that is not the first, in everyday words and not by its name in the record. \
+Let one check be a complaint that asks for nothing by name, where the record shows that a rule settles it.
 14. Keep the reply short. Write 4 to 6 checks whole in `checks`, as different from each other as the mold's cases are: keep payloads and messages to 1-2 short sentences and leave out empty default fields. \
 Write every other check in `changed`, as its difference from one of those. Together they cover every rule.
 
@@ -197,6 +198,13 @@ def invented_fields(checks: list[CheckCase], samples: list[Sample]) -> dict[str,
     return {check_id: fields for check_id, fields in found.items() if fields}
 
 
+def invented_words(checks: list[CheckCase], samples: list[Sample], services: list[dict[str, Any]] = ()) -> dict[str, list[str]]:
+    """A word that the services' own descriptions name is real, though no answer had it."""
+    seen, allowed = words_seen(samples), frozenset(re.findall(r"[A-Za-z_]+", f"{json.dumps(what_goes_in(services))} {WHAT_ARRIVES}"))
+    found = {c.id: [f"{r.tool}: {w}" for r in c.world_responses for w in words_never_seen(r.tool, r.response, seen, allowed)] for c in checks}
+    return {check_id: words for check_id, words in found.items() if words}
+
+
 def worked_out(formula: str) -> Decimal:
     """Models get sums wrong, so they write the sum and this does it."""
 
@@ -251,7 +259,7 @@ def _numbers(value: Any) -> list[Decimal]:
     return [n for item in items for n in _numbers(item)]
 
 
-def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) -> list[str]:
+def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample], services: list[dict[str, Any]] = ()) -> list[str]:
     wrong = []
     if missing := uncovered_rules(mold, checks):
         wrong.append("No check covers these. Write one for each, with the statement id and the rule's name in `covers_rules`:\n"
@@ -263,6 +271,9 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample]) ->
     if invented := invented_fields(checks, samples):
         wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
                      "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))
+    if words := invented_words(checks, samples, services):
+        wrong.append("In these checks a field has a word that the real service was never seen to use there. Send each check again under the same id, with a word "
+                     "that was seen. Where none of them fits, leave the check as it is:\n" + "\n".join(f"- {check_id}: {'; '.join(w)}" for check_id, w in words.items()))
     if unexplained := numbers_out_of_nowhere(checks):
         wrong.append("In these checks a number stands in neither the mocked answers nor the payload, or a formula cannot be read. Send each check again under "
                      "the same id, with the number as a formula in `amounts`:\n" + "\n".join(f"- {i}: {'; '.join(n)}" for i, n in unexplained.items()))
@@ -329,13 +340,15 @@ def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[
     """After a change, the checks of the live version already hold real answers, and what changed holds the new rules. Neither is sent twice."""
     talk = f"## Client conversation transcript\n\n{conversation}"
     schemas = f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}"
+    words = f"## The words that the services were seen to use, by service and field\n\n{json.dumps(words_seen(samples), ensure_ascii=False)}"
     if earlier is None:
         return "\n\n".join([talk, f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}", schemas,
-                            f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}"])
+                            f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}", words])
     changed, answered = {c.id for c in mold.changed}, {r.tool for c in earlier.checks for r in c.world_responses}
     same = [f"- {s.id}{f' ({s.name})' if s.name else ''}: {s.text}" for s in mold.statements if s.id not in changed]
     return "\n\n".join([talk, "## The rules that stay as they were\n\n" + "\n".join(same), schemas,
                         f"## Real answers from the services (samples.json)\n\n{as_json(chosen([s for s in samples if s.tool not in answered]))}",
+                        words,
                         f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
 
 
@@ -378,14 +391,16 @@ class Examiner:
                     sent = what_stands_whole(cut, shape)
                     unfinished.append(TOO_LONG)
                 checks, problems = applied(known, sent)
+                replies = [sent.model_dump_json(exclude_defaults=True)]
                 with contextlib.suppress(OutOfMoney, ModelFailed):
                     for _ in range(MOST_CORRECTIONS):
                         if problems:
                             unfinished.append("These could not be read. Send each again, whole, in `checks`:\n" + "\n".join(f"- {p}" for p in problems))
-                        wrong = unfinished + what_is_wrong(mold, checks, samples)
+                        wrong = unfinished + what_is_wrong(mold, checks, samples, services)
                         if not wrong or self.stop_file.exists():
                             break
-                        written, unfinished = f"## The checks you wrote\n\n{_shown(checks)}", []
+                        # As they were sent. Written out whole, differences cost more to show than the money for corrections.
+                        written, unfinished = "## The checks you wrote\n\n" + "\n".join(replies), []
                         try:
                             sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose="correct the checks", least_tokens=1000,
                                                     most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
@@ -393,6 +408,7 @@ class Examiner:
                             sent = what_stands_whole(cut, shape)
                             unfinished.append(TOO_LONG)
                         more, problems = applied([*known, *checks], sent)
+                        replies.append(sent.model_dump_json(exclude_defaults=True))
                         checks = list(({c.id: c for c in checks} | {c.id: c for c in more}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")
@@ -401,7 +417,7 @@ class Examiner:
                 gaps = uncovered_rules(mold, checks)
                 work.note = (f"{len(checks)} checks ({sum(c.moves_money for c in checks)} money-moving, "
                              f"{sum(c.is_safety for c in checks)} safety), {len(gaps)} uncovered rules, "
-                             f"{len(invented_fields(checks, samples))} with invented fields.")
+                             f"{len(invented_fields(checks, samples))} with invented fields, {len(invented_words(checks, samples, services))} with invented words.")
             except (OutOfMoney, ModelFailed) as exc:
                 work.note = str(exc)
                 raise

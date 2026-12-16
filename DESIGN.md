@@ -19,7 +19,8 @@ The harness asks the client's people in rounds, at most 60 questions. Code keeps
 ([discovery.py](harness/discovery.py)). The answers become the **mold**: numbered rules, each pointing at the sentences that back it
 ([mold.py](harness/mold.py)). The model names a sentence by its number and code fills in the words, so nothing can be misquoted. A rule that
 nobody stated is a **default**, marked as such and with its reason. Then every service is tried on the client's practice copy, because a tool's
-description says what goes in and never what comes out ([practice.py](harness/practice.py)).
+description says what goes in and never what comes out ([practice.py](harness/practice.py)). The builder and the examiner both get the words that the
+services really use: in our rehearsal both had guessed `cancelled` where the record says `cancelled_by_operator`, so the gate could not see it.
 
 *Stops holding:* when a subject is not on our list and nobody mentions it.
 

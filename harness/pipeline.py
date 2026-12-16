@@ -29,7 +29,7 @@ MOST_IN_NOTES = 1800
 
 BUILD_PROMPT = """Build the client's application in this repository.
 
-1. Read `BUILD_GUIDE.md`, `MOLD.md`, `mold.json`, `services.json`, `samples.json`, and `base/__init__.py` (plus `base/runtime.py` and `base/testing.py`).
+1. Read `BUILD_GUIDE.md`, `MOLD.md`, `mold.json`, `services.json`, `samples.json`, `words.json`, and `base/__init__.py` (plus `base/runtime.py` and `base/testing.py`).
 2. Do NOT modify any file inside `base/`.
 3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json` and the exact answer fields in `samples.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
 4. Replace the placeholder in `tests/test_app.py` with concise unit tests covering every rule, boundary, exception, deferred workflow, duplicate event, and untrusted-instruction case in `MOLD.md`.
@@ -42,7 +42,7 @@ FIX_PROMPT = """Fix the client's application in this repository.
 It was built from `MOLD.md`, the client's rules, as `BUILD_GUIDE.md` asks, and its own tests pass. Hidden acceptance checks still found what is listed below. \
 Their inputs are not shown: do not guess them, find the rule that the code gets wrong.
 
-1. Read `MOLD.md`, `rules.py` and `app.py`. Open `BUILD_GUIDE.md`, `samples.json`, `services.json` or `tests/test_app.py` only for what you need from them. Do NOT modify any file inside `base/`.
+1. Read `MOLD.md`, `rules.py` and `app.py`. Open `BUILD_GUIDE.md`, `samples.json`, `words.json`, `services.json` or `tests/test_app.py` only for what you need from them. Do NOT modify any file inside `base/`.
 2. Correct `rules.py` and `app.py`, and add a unit test for each symptom to `tests/test_app.py`.
 3. Run `python3 -m unittest discover -s tests -v` once at the end and make sure all tests pass.
 
