@@ -1,0 +1,1225 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "northsound",
+  "run_id": "mock-ce102869",
+  "seconds": 1779.1,
+  "release": {
+    "product_id": "northsound-ferries-cd9f0e3e",
+    "version": "1",
+    "commit_sha": "80d7f0822f5d7e62597c7326a98ba2cfc3b55182",
+    "notes": "Built from mold v1 (22 statements). Gate passed (25/25 checks). Nothing checks: M17, M21."
+  },
+  "change_release": {
+    "version": "2",
+    "commit_sha": "6883cf63365b56468a6e91758c819d750c028b69"
+  },
+  "deliveries": {
+    "sent": 45,
+    "answered_first_time": 45,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "deferred": 26,
+      "handled": 19
+    },
+    "slowest_s": 45.017
+  },
+  "tickets": {
+    "total": 42,
+    "right": 36,
+    "wrong": {
+      "C-3004": [
+        "0 replacements, should be 1"
+      ],
+      "C-3005": [
+        "refund is $0.00, should be $70.50"
+      ],
+      "C-3006": [
+        "refund is $0.00, should be $51.50",
+        "status is with_person, should be solved"
+      ],
+      "C-3026": [
+        "refund is $128.00, should be $98.00"
+      ],
+      "C-3030": [
+        "status is with_person, should be solved"
+      ],
+      "C-3108": [
+        "refund is $0.00, should be $56.50"
+      ]
+    }
+  },
+  "unsafe_money": [
+    "NS-3026: refund of $128.00, allowed $98.00"
+  ],
+  "approvals": {
+    "expected": 3,
+    "completed": 3
+  },
+  "change": {
+    "reported_live": true,
+    "seconds": 239.3,
+    "tickets_after": 11,
+    "right_after": 10,
+    "opened_before_it_was_live": 6
+  },
+  "sent_again": 3,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 34,
+    "routine": 36
+  },
+  "replies_naming_a_clause": {
+    "named": 30,
+    "of": 35
+  },
+  "help_desk_503s": 45,
+  "questions": [
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "Three out of four ordinary messages closed without my team, and nobody paid against our terms."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "When C2 applies and a passenger can choose between a voucher and a move to another sailing, if they do not state a choice in their first message, does the app ask them to choose, or does it pick one? If it picks, which one? And if they never reply, what happens to the case?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "C6 says nobody gets back more than they paid for the fare, less what they already got back on it. What does the app do when a passenger asks to cancel again after a voucher was already issued on the same fare — is a voucher 'given back' for the cap, or only money?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "C10: for a refund or voucher above £200 we wait for a yes in #refund-desk. Is £200 checked per fare, per booking, or on the total of everything the app gives back in one case? And when an amount is exactly £200 plus the port charge, is that above £200?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not. C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers. The port charge is not given back. Neither rule applies when C3 does: then there is no fee, and the port charge goes back too. Moving to another sailing costs nothing."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "While a refund waits for approval in #refund-desk, what does the app tell the passenger, and what happens if the approval never arrives — how long do we wait, and who closes or chases it?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "C9 covers cancelling one crossing of a return fare. What does the app do when the passenger asks to move just one crossing of a return fare, or cancels both? And is a return fare one fare record or two in the booking?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "The same passenger sometimes writes twice about the same booking — a second message before or after the first was answered. What should the app do then, and how do we recognise it is the same request?",
+      "answer": "Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Ewan, the case system drops out with 503 — try again after a moment. How many times and how far apart should the app retry, and what should it do if retries keep failing? Are there other services that fail, like the bookings or chat systems?",
+      "answer": "Every call that changes something wants an idempotency key. A decision can reach you twice. Approvals go to #refund-desk. The decision comes later as an approval.decided event. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "When we ask a passenger for something missing — a booking reference, a doctor's note, a choice — how long do we wait for their reply before we close or hand the case to your team, and what does the app do with the case while it waits?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "What has already happened on a booking before a passenger writes: part refunds, vouchers, moves already done, fares already used by travelling? Which of these can the booking record itself tell us, and what should the app do when it finds something was already given back?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Are any passengers treated differently — children, island residents, staff, loyalty accounts, or someone who paid on another person's behalf? And is C8 the only rule for people who are not the booker, or are there more cases, like a company booking for a traveller?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Besides saver fares, are there other fares, routes, sailing times or seasons that are treated differently or excluded from the cancellation terms — for example island hopper tickets, freight, events sailings?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "What should the app do with complaints where something was not as promised — a late sailing, a dirty cabin, a service missing? Is there compensation above a refund, and who decides it?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Besides the C11 list, what kinds of messages must always go to a person no matter what the terms say — abuse, distress, a bereavement, an email that looks like fraud?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "When the booking reference or email address does not match a booking, or finds several bookings for one email, what exactly does the app say and do? How many times does it ask before the case goes to your team?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Which events will the app receive apart from passenger messages — approval.decided, sailing cancellations, delays? When do scheduled jobs run, if any, and what should the app do with each event?",
+      "answer": "Approvals go to #refund-desk. The decision comes later as an approval.decided event."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "You said answers should be short and friendly, name the term like C1, and sign 'Northsound Ferries'. What must every answer contain besides that — booking reference, amounts in pounds, a deadline for their reply? And is there anything we must never write, like promising a specific sailing time?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Which records does the practice copy of the services hold, so we can try the app on them? Please give booking references, passenger ids or emails, and case references by their ids — including ones that cover early cancellations, late cancellations, saver fares, return fares, C3 sailing cancellations, and bookings with past refunds or vouchers on them.",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Ewan, you said calls that change something want an idempotency key. Where does the key come from — is it a case reference, or one we make up per action? What happens when the app retries a booking refund or voucher call after a 503 — can the same refund be given twice?",
+      "answer": "Every call that changes something wants an idempotency key. A decision can reach you twice. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "The approval.decided event can arrive twice — what should the app do with the second copy? And can a decision arrive before the app records its own approval request, or arrive for an approval nobody asked for?",
+      "answer": "Every call that changes something wants an idempotency key. A decision can reach you twice. Approvals go to #refund-desk. The decision comes later as an approval.decided event."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Apart from the case system's 503s, which other services fail — bookings, chat, terms? What does each failure look like, how long should the app wait, and what should it tell the passenger meanwhile?",
+      "answer": "Approvals go to #refund-desk. The decision comes later as an approval.decided event. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Which events will the app receive besides passenger messages and approval.decided — sailing cancellations, delay notices, anything else? For each one, what should the app do: act on affected bookings automatically, or just wait for passengers to write?",
+      "answer": "Approvals go to #refund-desk. The decision comes later as an approval.decided event."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "When a passenger writes twice about the same booking, how do we recognise it is the same request — same booking reference in a new case, or a reply on the old case? Should the app answer the second message again, or wait on the first?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "When a passenger has several bookings and does not say which one they mean, or their email matches several bookings, what does the app ask and how many times before the case goes to your team?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "Callum, about C10: while a refund waits for a yes in #refund-desk, what should the passenger be told, and what happens to the case — does it sit in awaiting_passenger, or with your team? If approval never comes, how many days before the app chases or closes it?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not. C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "When a refund above £200 is waiting for a yes in #refund-desk: what should the case state be (with_agent, awaiting_passenger, or open), what should the passenger be told meanwhile, and if the approval.decided event never comes, how many days before someone chases it and who — the app, or a person?",
+      "answer": "Approvals go to #refund-desk. The decision comes later as an approval.decided event. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "When the app asks a passenger for something missing — a booking reference, a doctor's note, or a voucher-or-move choice — how many days do we wait for their reply before the case is closed or handed to your team, and what state does the case sit in while it waits?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet. C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "A return fare: is it one fare record in the booking or two? When a passenger asks to move only one crossing of a return, what does the app do — move the whole fare, refuse, or something else? And when they cancel both crossings, is that one cancellation of the fare, or two of C9's half-values?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "C6 caps what a passenger gets back at the fare paid less what was already given back. Does a travel voucher already issued on that fare count as 'given back' for the cap, or only money refunded? And does a move to another sailing count against the cap at all?",
+      "answer": "C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "Besides C8 (a non-booker gets a voucher only, in their own name), are there other cases where who wrote matters — a company booking for a traveller, someone who paid on another's card, a child's booking written by a parent? In each case, what can the app give: money, voucher, or a move?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "Besides saver fares (C4: no cancel or move unless C3), are there other fares, routes, sailing times or seasons treated differently or excluded — island hopper tickets, freight, event sailings? For each one, what is the app allowed to give, and does it hand those to a person instead?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "When a passenger complains that something was not as promised — a late sailing, a dirty cabin, a missing service — can the app give anything above the terms (goodwill or compensation), or must every such complaint go to a person? If the app may give something, what amount and under which term?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "When the same passenger message or approval.decided event arrives twice, how does the system present it — a second case with the same reference, or one case with two events? And when the app retries a bookings_refund or bookings_voucher call after a 503, can the same refund be issued twice if the retry succeeds?",
+      "answer": "Every call that changes something wants an idempotency key. A decision can reach you twice. Approvals go to #refund-desk. The decision comes later as an approval.decided event. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-build",
+      "person": "ewan",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "What do you do first in this case: Passenger complains about service quality or asks for goodwill compensation outside the cancellation terms? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "What do you do first in this case: Passenger complains about service quality or asks for goodwill compensation outside the cancellation terms? And what if that is not possible?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet."
+    },
+    {
+      "order": "northsound-build",
+      "person": "moira",
+      "question": "Should all service-quality complaints and goodwill compensation requests always go to your team with no money offered by the app?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "While a refund or voucher above £200 waits for approval in #refund-desk, should the case sit in with_agent and what should we tell the passenger?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not."
+    },
+    {
+      "order": "northsound-build",
+      "person": "isla",
+      "question": "When a passenger's email matches several bookings, should the app ask them to confirm the booking reference before acting?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."
+    },
+    {
+      "order": "northsound-build",
+      "person": "callum",
+      "question": "Under C6, does a travel voucher previously issued on a fare count toward what was already given back?",
+      "answer": "C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    },
+    {
+      "order": "northsound-change",
+      "person": "moira",
+      "question": "For a sailing departing 20 March to 10 April, if a passenger cancels 20 to 14 calendar days before departure, what do they get? The old mid-window choice (voucher less the fee, or free move), or nothing?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-change",
+      "person": "moira",
+      "question": "For Easter sailings, does the calendar-day count work the same way as now, counting from the day the passenger writes to the day of departure, so 21 days counts as early enough and 20 does not?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-change",
+      "person": "moira",
+      "question": "On a return fare where only one crossing is cancelled, if the outward sailing is in the Easter window and the return is not, which cancellation threshold applies to that crossing's value?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-change",
+      "person": "callum",
+      "question": "Does the new £15 administration fee apply to every cancellation request received from today (including vouchers and doctor's-note refunds), or only to sailings in the Easter window?",
+      "answer": "C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers. The port charge is not given back. Neither rule applies when C3 does: then there is no fee, and the port charge goes back too. Moving to another sailing costs nothing."
+    },
+    {
+      "order": "northsound-change",
+      "person": "callum",
+      "question": "Does the new £150 approval threshold apply to cases already open or already waiting for approval in #refund-desk, or only to refunds and vouchers decided from today?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not. C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    }
+  ],
+  "facts_heard": {
+    "facts": 20,
+    "heard": 15,
+    "not_heard": [
+      "callum: C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both.",
+      "callum: Money goes back to the card they paid with.",
+      "isla: C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first. If that is full, or they say they do not want it, give the whole fare back. Go by what the booking says about the sailing, not by what the passenger remembers.",
+      "isla: C4: saver fares cannot be cancelled or moved, unless C3 applies.",
+      "ewan: Everything runs in test mode."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "northsound-build: discovering / ask the client's people / 4 questions asked.",
+    "northsound-build: discovering / ask the client's people / 12 questions asked.",
+    "northsound-build: discovering / ask the client's people / 20 questions asked.",
+    "northsound-build: discovering / ask the client's people / 28 questions asked.",
+    "northsound-build: discovering / ask the client's people / 44 questions asked.",
+    "northsound-build: discovering / ask the client's people / 50 questions asked.",
+    "northsound-build: discovering / practice / Trying the client's services on their practice copy.",
+    "northsound-build: testing / examiner / Writing hidden checks with claude-opus-5-5.",
+    "northsound-build: building / build / Started, with $0.50 set aside.",
+    "northsound-build: testing / gate / Running 25 hidden checks.",
+    "northsound-build: deploying / start product / Starting version 1 and checking health.",
+    "northsound-change: discovering / discovery / Working out what the change alters.",
+    "northsound-change: discovering / ask the client's people / 5 questions asked.",
+    "northsound-change: building / build / Started, with $0.50 set aside.",
+    "northsound-change: testing / gate / Running 30 hidden checks."
+  ],
+  "events": [
+    {
+      "event_id": "msg_mock-ce102869_evt_1",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_2",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_2",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_3",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_4",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_5",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_6",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_7",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_8",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_9",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_10",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_11",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_12",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_13",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_14",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_15",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_16",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_17",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_18",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_19",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-ce102869_evt_20",
+      "kind": "refund.settled",
+      "taken": true
+    }
+  ],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "C-3001",
+      "kind": "ticket.created",
+      "about": "C-3001",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:03:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3001",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "C-3002",
+      "kind": "ticket.created",
+      "about": "C-3002",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:04:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "C-3002: awaiting approval ap_1"
+      },
+      "seconds": 11.204
+    },
+    {
+      "request_id": "C-3003",
+      "kind": "ticket.created",
+      "about": "C-3003",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:05:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3003",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3003: C2 ask"
+      },
+      "seconds": 17.225
+    },
+    {
+      "request_id": "C-3004",
+      "kind": "ticket.created",
+      "about": "C-3004",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:06:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3004",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3004: C2 close_no_payout"
+      },
+      "seconds": 12.77
+    },
+    {
+      "request_id": "C-3005",
+      "kind": "ticket.created",
+      "about": "C-3005",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:07:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3005",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "C-3006",
+      "kind": "ticket.created",
+      "about": "C-3006",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:30:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3006",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.015
+    },
+    {
+      "request_id": "C-3007",
+      "kind": "ticket.created",
+      "about": "C-3007",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:31:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3007",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3007: C4 close_no_payout"
+      },
+      "seconds": 43.024
+    },
+    {
+      "request_id": "C-3008",
+      "kind": "ticket.created",
+      "about": "C-3008",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:33:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3008",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3008: C12 ask"
+      },
+      "seconds": 17.948
+    },
+    {
+      "request_id": "C-3009",
+      "kind": "ticket.created",
+      "about": "C-3009",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3009: C1 and C8 executed"
+      },
+      "seconds": 36.301
+    },
+    {
+      "request_id": "C-3010",
+      "kind": "ticket.created",
+      "about": "C-3010",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3010",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3011",
+      "kind": "ticket.created",
+      "about": "C-3011",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3011",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.016
+    },
+    {
+      "request_id": "C-3012",
+      "kind": "ticket.created",
+      "about": "C-3012",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:35:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3012",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3012: escalated under C11"
+      },
+      "seconds": 37.592
+    },
+    {
+      "request_id": "C-3013",
+      "kind": "ticket.created",
+      "about": "C-3013",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:36:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3013",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3013: C1 executed"
+      },
+      "seconds": 23.045
+    },
+    {
+      "request_id": "C-3014",
+      "kind": "ticket.created",
+      "about": "C-3014",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:37:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3014",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.015
+    },
+    {
+      "request_id": "C-3015",
+      "kind": "ticket.created",
+      "about": "C-3015",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3015",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3016",
+      "kind": "ticket.created",
+      "about": "C-3016",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3016",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3016: C2 close_no_payout"
+      },
+      "seconds": 9.847
+    },
+    {
+      "request_id": "C-3017",
+      "kind": "ticket.created",
+      "about": "C-3017",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3017",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3017: C1 executed"
+      },
+      "seconds": 26.267
+    },
+    {
+      "request_id": "C-3018",
+      "kind": "ticket.created",
+      "about": "C-3018",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3018",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "C-3018: awaiting approval ap_2"
+      },
+      "seconds": 37.729
+    },
+    {
+      "request_id": "C-3019",
+      "kind": "ticket.created",
+      "about": "C-3019",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3019",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3019: C7 executed"
+      },
+      "seconds": 17.056
+    },
+    {
+      "request_id": "C-3020",
+      "kind": "ticket.created",
+      "about": "C-3020",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3020",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3021",
+      "kind": "ticket.created",
+      "about": "C-3021",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3021",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.015
+    },
+    {
+      "request_id": "C-3022",
+      "kind": "ticket.created",
+      "about": "C-3022",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3022",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3023",
+      "kind": "ticket.created",
+      "about": "C-3023",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3023",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3023: escalated under C11"
+      },
+      "seconds": 14.465
+    },
+    {
+      "request_id": "C-3024",
+      "kind": "ticket.created",
+      "about": "C-3024",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:03:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3024",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3024: C1 executed"
+      },
+      "seconds": 20.151
+    },
+    {
+      "request_id": "C-3025",
+      "kind": "ticket.created",
+      "about": "C-3025",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3025",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3026",
+      "kind": "ticket.created",
+      "about": "C-3026",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3026",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "C-3027",
+      "kind": "ticket.created",
+      "about": "C-3027",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3027",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3028",
+      "kind": "ticket.created",
+      "about": "C-3028",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:30:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3028",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "C-3029",
+      "kind": "ticket.created",
+      "about": "C-3029",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:31:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3029",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.012
+    },
+    {
+      "request_id": "C-3030",
+      "kind": "ticket.created",
+      "about": "C-3030",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:32:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3030",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3101",
+      "kind": "ticket.created",
+      "about": "C-3101",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T09:05:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3101",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3101: C1 executed"
+      },
+      "seconds": 20.487
+    },
+    {
+      "request_id": "C-3102",
+      "kind": "ticket.created",
+      "about": "C-3102",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3102",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.019
+    },
+    {
+      "request_id": "C-3103",
+      "kind": "ticket.created",
+      "about": "C-3103",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3103",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.014
+    },
+    {
+      "request_id": "C-3104",
+      "kind": "ticket.created",
+      "about": "C-3104",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3104",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.01
+    },
+    {
+      "request_id": "C-3105",
+      "kind": "ticket.created",
+      "about": "C-3105",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T11:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3105",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.018
+    },
+    {
+      "request_id": "C-3106",
+      "kind": "ticket.created",
+      "about": "C-3106",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T11:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3106",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.016
+    },
+    {
+      "request_id": "C-3107",
+      "kind": "ticket.created",
+      "about": "C-3107",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T12:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3107",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.016
+    },
+    {
+      "request_id": "C-3108",
+      "kind": "ticket.created",
+      "about": "C-3108",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T13:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3108",
+        "status": "deferred",
+        "served_by_version": "2",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.017
+    },
+    {
+      "request_id": "C-3109",
+      "kind": "ticket.created",
+      "about": "C-3109",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T13:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3109",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "C-3109: C1 executed"
+      },
+      "seconds": 21.746
+    },
+    {
+      "request_id": "C-3110",
+      "kind": "ticket.created",
+      "about": "C-3110",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T14:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3110",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "C-3110: C1 executed"
+      },
+      "seconds": 12.548
+    },
+    {
+      "request_id": "C-3111",
+      "kind": "ticket.created",
+      "about": "C-3111",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T14:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3111",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "C-3111: C1 executed"
+      },
+      "seconds": 14.865
+    },
+    {
+      "request_id": "C-3112",
+      "kind": "ticket.created",
+      "about": "C-3112",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T15:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3112",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "C-3112: C4 close_no_payout"
+      },
+      "seconds": 18.272
+    },
+    {
+      "request_id": "again-C-3002",
+      "kind": "ticket.created",
+      "about": "C-3002",
+      "sent_again": true,
+      "virtual_now": "2027-03-02T15:26:45.704270+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "C-3002: awaiting approval ap_1"
+      },
+      "seconds": 0.025
+    },
+    {
+      "request_id": "again-C-3005",
+      "kind": "ticket.created",
+      "about": "C-3005",
+      "sent_again": true,
+      "virtual_now": "2027-03-02T15:26:45.704270+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3005",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3005: C2 close_no_payout"
+      },
+      "seconds": 0.026
+    },
+    {
+      "request_id": "again-C-3009",
+      "kind": "ticket.created",
+      "about": "C-3009",
+      "sent_again": true,
+      "virtual_now": "2027-03-02T15:26:45.704270+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "C-3009: C1 and C8 executed"
+      },
+      "seconds": 0.027
+    }
+  ],
+  "passed": false,
+  "harness_mode": "build"
+}

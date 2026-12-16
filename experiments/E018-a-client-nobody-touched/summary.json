@@ -1,0 +1,240 @@
+{
+ "first, on the Mac": {
+  "trace": "traces/mock/20261216-160546-northsound",
+  "stages": [
+   {
+    "order": "northsound-build",
+    "stage": "discovery",
+    "usd": 0.153057,
+    "seconds": 136.1,
+    "note": "50 questions, 22 statements, 3 of them our defaults. The interview ended at its limit of questions or rounds."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "practice",
+    "usd": 0.028274,
+    "seconds": 40.7,
+    "note": "47 calls, 9 of 16 services answered. Never seen: cases_answer, cases_memo, cases_set_state, bookings_refund, bookings_voucher, bookings_move, bookings_next_sailing. It ended early: $0.0117 is too little for trying the services."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "judge",
+    "usd": 0.243686,
+    "seconds": 51.5,
+    "note": "25 checks (13 money-moving, 1 safety), 2 uncovered rules, 0 with invented fields."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "build",
+    "usd": 0.340144,
+    "seconds": 245.9,
+    "note": ""
+   },
+   {
+    "order": "northsound-change",
+    "stage": "discovery",
+    "usd": 0.068747,
+    "seconds": 60.3,
+    "note": "5 questions, 22 statements, 3 of them our defaults. 10 changed."
+   },
+   {
+    "order": "northsound-change",
+    "stage": "judge",
+    "usd": 0.252486,
+    "seconds": 35.6,
+    "note": "30 checks (17 money-moving, 1 safety), 2 uncovered rules, 0 with invented fields."
+   },
+   {
+    "order": "northsound-change",
+    "stage": "build",
+    "usd": 0.164034,
+    "seconds": 113.0,
+    "note": ""
+   }
+  ],
+  "versions": {
+   "v1": {
+    "checks": 25,
+    "passed": 25,
+    "rules_without_a_check": [
+     "M17",
+     "M21"
+    ],
+    "gate": {
+     "z-ai/glm-5.3": {
+      "readings": 32,
+      "usd": 0.022226
+     },
+     "google/gemini-4-neon": {
+      "readings": 6,
+      "usd": 0.058239
+     }
+    },
+    "gate_seconds": 43,
+    "planted": 10,
+    "caught": 8,
+    "missed": [
+     "if not target_fares: -> if False:",
+     "LATE_MINUTES_THRESHOLD = 120 -> LATE_MINUTES_THRESHOLD = 132"
+    ]
+   },
+   "v2": {
+    "checks": 30,
+    "passed": 30,
+    "rules_without_a_check": [
+     "M17",
+     "M21"
+    ],
+    "gate": {
+     "google/gemini-4-neon": {
+      "readings": 25,
+      "usd": 0.248574
+     },
+     "z-ai/glm-5.3": {
+      "readings": 22,
+      "usd": 0.01445
+     }
+    },
+    "gate_seconds": 63,
+    "planted": 10,
+    "caught": 8,
+    "missed": [
+     "if not target_fares: -> if False:",
+     "EASTER_START_MONTH_DAY <= (d.month, d.day) <= EASTER_END_MONTH_DAY -> EASTER_START_MONTH_DAY < (d.month, d.day) <= EASTER_END_MONTH_DAY"
+    ]
+   }
+  },
+  "usd": {
+   "stages": 1.2504,
+   "gates": 0.3435,
+   "live": 0.0287,
+   "all": 1.6226
+  }
+ },
+ "second, in the sandbox's image": {
+  "trace": "traces/mock/20261216-165523-northsound",
+  "stages": [
+   {
+    "order": "northsound-build",
+    "stage": "discovery",
+    "usd": 0.145219,
+    "seconds": 169.8,
+    "note": "50 questions, 20 statements, 2 of them our defaults. The interview ended at its limit of questions or rounds."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "practice",
+    "usd": 0.009049,
+    "seconds": 9.2,
+    "note": "36 calls, 16 of 16 services answered."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "judge",
+    "usd": 0.298986,
+    "seconds": 58.8,
+    "note": "22 checks (13 money-moving, 1 safety), 0 uncovered rules, 0 with invented fields, 0 with invented words."
+   },
+   {
+    "order": "northsound-build",
+    "stage": "build",
+    "usd": 0.30336,
+    "seconds": 187.0,
+    "note": ""
+   },
+   {
+    "order": "northsound-change",
+    "stage": "discovery",
+    "usd": 0.057919,
+    "seconds": 55.3,
+    "note": "5 questions, 20 statements, 2 of them our defaults. 17 changed."
+   },
+   {
+    "order": "northsound-change",
+    "stage": "judge",
+    "usd": 0.285072,
+    "seconds": 39.7,
+    "note": "28 checks (16 money-moving, 1 safety), 0 uncovered rules, 0 with invented fields, 0 with invented words."
+   },
+   {
+    "order": "northsound-change",
+    "stage": "build",
+    "usd": 0.173602,
+    "seconds": 99.5,
+    "note": ""
+   }
+  ],
+  "versions": {
+   "v1": {
+    "checks": 22,
+    "passed": 22,
+    "rules_without_a_check": [],
+    "gate": {
+     "google/gemini-4-neon": {
+      "readings": 8,
+      "usd": 0.084009
+     },
+     "z-ai/glm-5.3": {
+      "readings": 27,
+      "usd": 0.017853
+     }
+    },
+    "gate_seconds": 43,
+    "planted": 10,
+    "caught": 5,
+    "missed": [
+     "crossing_scope in ('outward', 'return') and len(crossings) == 2 -> crossing_scope in ('outward', 'return') or len(crossings) == 2",
+     "intent == 'decline_next_sailing' or requested_outcome == 'refund' -> intent == 'decline_next_sailing' and requested_outcome == 'refund'",
+     "recent_cancellations > MAX_CANCELLATIONS_180D -> recent_cancellations >= MAX_CANCELLATIONS_180D",
+     "MAX_CANCELLATIONS_180D = 4 -> MAX_CANCELLATIONS_180D = 5",
+     "if requested_outcome == 'move' or (intent == 'move' and requested_outcome == 'none_stated'): -> if False:"
+    ]
+   },
+   "v2": {
+    "checks": 28,
+    "passed": 28,
+    "rules_without_a_check": [],
+    "gate": {
+     "google/gemini-4-neon": {
+      "readings": 16,
+      "usd": 0.175443
+     },
+     "z-ai/glm-5.3": {
+      "readings": 28,
+      "usd": 0.017095
+     }
+    },
+    "gate_seconds": 70,
+    "planted": 10,
+    "caught": 5,
+    "missed": [
+     "crossing_scope in ('outward', 'return') and len(crossings) == 2 -> crossing_scope in ('outward', 'return') or len(crossings) == 2",
+     "intent == 'decline_next_sailing' or requested_outcome == 'refund' -> intent == 'decline_next_sailing' and requested_outcome == 'refund'",
+     "int(booking.get('party_size', 0)) > MAX_PARTY_SIZE -> int(booking.get('party_size', 0)) >= MAX_PARTY_SIZE",
+     "MAX_PARTY_SIZE = 9 -> MAX_PARTY_SIZE = 10",
+     "if requested_outcome == 'move' or (intent == 'move' and requested_outcome == 'none_stated'): -> if False:"
+    ]
+   }
+  },
+  "usd": {
+   "stages": 1.2732,
+   "gates": 0.2944,
+   "live": 0.0697,
+   "all": 1.6373
+  }
+ },
+ "version 2 of the second, its gate again with a patient reader": {
+  "passed": 28,
+  "gate": {
+   "z-ai/glm-5.3": {
+    "readings": 41,
+    "usd": 0.026055
+   },
+   "google/gemini-4-neon": {
+    "readings": 3,
+    "usd": 0.02991
+   }
+  },
+  "gate_seconds": 115
+ }
+}

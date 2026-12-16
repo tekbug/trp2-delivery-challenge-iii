@@ -1,6 +1,6 @@
 # What we are building, and how we know
 
-Updated 15 December 2026. Three kinds of statement, kept apart: what the course **asks**, what we **understood**, and what we
+Updated 16 December 2026. Three kinds of statement, kept apart: what the course **asks**, what we **understood**, and what we
 **guess**. When a guess is settled, move it and say how.
 
 ## In one paragraph
@@ -20,9 +20,9 @@ says it wants something "that the refund desk does not cover".
 | Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built |
 | A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | `harness/home.py` does this with a GitHub App. Tested against a fake GitHub, and not yet with a real App |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
-| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let one app through, with 10 of 10, and that app then got 5 of 33 tickets wrong (E014) |
+| Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let two apps through that were then wrong on 5 of 33 and 6 of 42 tickets (E014, E018), and the last one was right on all 42 |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |
-| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Built and tested without real models. The one try with them did not go live (E014) |
+| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Live in the middle of a shift three times: Halden Trail (E015), and the ferry company twice, after 239 and 229 seconds (E018) |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap, `var/STOP` kill switch, and untrusted-text reader framing built; per-order stop and live-traffic check open |
 | To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |
 

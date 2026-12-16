@@ -6,6 +6,24 @@ happens. ★ marks the ones worth telling people.
 
 ## 16 December 2026
 
+**★ D48. The better app had the weaker checks.** We expected a perfect shift to come with a strong gate. The first ferry app got 6 of 42 tickets wrong, and its checks caught 8 of 10 planted bugs. The
+second got all 42 right, and its checks caught 5. Every rule had a check and we had asked for each number on both sides, but nobody tried a party of 9 against 10. *So:* this answers D44: asking
+the examiner is not enough. A pass says the app is right where the checks look, and we publish what they miss. (E018)
+
+**★ D47. Our gate spent money and no record showed it.** We expected our ledger to explain the bill. The second rehearsal cost $1.05 at OpenRouter, and the ledger said $0.76. The missing $0.29 was
+the gate: the app reads each check's message with a live model, and nobody had counted that, not even against the $1 of an order. Halden Trail's figure was $0.19 too low as well. Most of it
+was our dear model standing in for the cheap one, which takes 20 calls a minute. *So:* compare the ledger with the bill, not only with itself. The gate is a stage now and waits for the cheap
+model: $0.056 instead of $0.192. (E018)
+
+**★ D46. The builder and the examiner guessed the same wrong word.** We expected two different models, reading separately, to catch each other's mistakes. The ferry company's people say "we
+cancelled the crossing". Its records say `cancelled_by_operator`, and our practice step had that record in hand. The builder compared with `cancelled`, the examiner wrote `cancelled` into
+its made-up answers, and the gate passed. Three passengers were turned away. *So:* a hidden check built on a guess agrees with an app built on the same guess. Code now lists the words the
+services really used, the builder must use those, and the examiner is sent back when it makes one up. (E018)
+
+**D45. When the model's money ended, the free work ended too.** The practice step lets a model try the services first, and then code calls each one again with what was learned. The model ran
+out of its few cents, and that skipped the code's turn, which costs nothing. 9 of 16 services had answered, and no action ever had. The client's people had even told us which records to use.
+*So:* code now reads every record that people name, such as "bookings NS-901 to NS-908", before any model, and goes on when the model stops: 16 of 16, for $0. (E018)
+
 **★ D44. Every rule had a check, and the checks still missed 4 of 10 bugs.** We expected "21 of 21 rules have a check" to mean that version 2 of Halden Trail was well guarded. Then we put ten
 small bugs into its rules, one at a time. An app that takes back final-sale items passed all 16 checks, because the only check of that rule was its exception. "More than 3 returns"
 made into "more than 4" passed too: that rule names four reasons to call a person, and one reason was tested. *So:* a list of covered rules says where somebody looked, not what they would

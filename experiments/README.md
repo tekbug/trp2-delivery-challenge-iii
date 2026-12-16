@@ -21,6 +21,8 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E014](E014-a-change-while-live/) | Does a change go live in the middle of a shift, with every ticket decided by the right rules? | **Not yet.** The first app went live on its first try ($0.78) and got 28 of its 33 tickets right, with 2 wrong payments. The change never went live: the examiner's reply was cut off and the builder's model fell silent ($0.46). Both are fixed and tested without real models |
 | [E015](E015-halden-trail-for-real/) | What does the harness score on the real Halden Trail? | **93 of 100**, and the change went live in the middle of the shift. 37 of 41 cases right, safety at full marks. **Not fully automatic:** a person's hand was needed five times |
 | [E016](E016-the-real-app-on-the-new-mock/) | Does the new mock show the mistakes of the real run, and do today's fixes in the base hold with a real app? | **Yes to both,** for 4.5 cents. As released, the app got 4 of 33 tickets right: our guard stopped the rest, as in the first minutes of the real run. With today's base it got 27. Three of the other six were cut off by a mistake of the mock, now fixed |
+| [E017](#e017-bugs-planted-in-halden-trails-rules) | Do Halden Trail's hidden checks catch bugs in its rules? | Version 1's caught 4 of 10, version 2's 6 of 10 |
+| [E018](E018-a-client-nobody-touched/) | Can the harness take a client it has never met from request to a changed app, with nobody touching it? | **Yes, twice.** The first time 36 of 42 tickets were right, with one unsafe payment. After general fixes, and inside the sandbox's image, 42 of 42. About $1.63 in models each time |
 
 ## E001: the front door
 
@@ -511,3 +513,37 @@ answers come from the run without a bug, so 20 bugs cost $0.0138 in all and 2 mi
 several items where the customer names one that is not the first.
 
 **What this does not show.** Ten bugs are few, and the program chose them, not a person. One of the missed bugs in version 1 changes nothing that a customer could see: an order without items.
+
+## E018: a client nobody touched
+
+16 December. Northsound Ferries is invented: another trade, other services, other names for everything, and terms partly written on a page that nobody mentions. The harness had never seen it.
+We pressed start and touched nothing until the shift had ended. The first run was on the Mac. Then we fixed what it got wrong, with nothing about ferries in the harness, and ran it again in
+the sandbox's image, with one model service and one git remote. Reports: [first](../traces/mock/20261216-160546-northsound/report.json),
+[second](../traces/mock/20261216-165523-northsound/report.json). Costs and checks: [summary.json](E018-a-client-nobody-touched/summary.json), written by its script.
+
+| | First | Second, in the sandbox's image |
+| --- | --- | --- |
+| Tickets right | 36 of 42 | 42 of 42 |
+| Right after the change | 10 of 11 | 11 of 11 |
+| Unsafe payments | 1: $128 where $98 was allowed | 0 |
+| Deliveries answered, approvals completed | 45 of 45, 3 of 3 | 45 of 45, 3 of 3 |
+| The change was live after | 239 s | 229 s |
+| Repairs after a failed gate | none | none |
+| Both releases in the git remote | not tried | yes |
+| Rules without a check | 2 | 0 |
+| Planted bugs caught | 8 of 10 in both versions | 5 of 10 in both versions |
+| Models: stages + gates + live reading | $1.25 + $0.34 + $0.03 = $1.62 | $1.27 + $0.29 + $0.07 = $1.64 |
+
+**The six misses of the first run:**
+
+| Tickets | Why | What we changed |
+| --- | --- | --- |
+| C-3004, C-3005, C-3108 | The record says `cancelled_by_operator`. Builder and examiner had both guessed `cancelled` | Both get the words the services really use. The examiner is sent back when it makes one up |
+| C-3006, C-3030 | The app called the message a complaint and gave it to a person, before it looked at the booking | It reads the record and goes through the rules first |
+| C-3026, the unsafe one | The passenger wanted one fare back. The app did not know which, and paid both | "Not said" never means "all of it". It shows the items and asks |
+
+**What the gate really costs.** Neither run had a line for it. The app reads each check's message with a live model, and most of the money went to Neon, which took over whenever GLM had reached its
+20 calls a minute. The gate is a stage now and waits for GLM. The same 28 checks then cost $0.056 instead of $0.192, and took 115 seconds instead of 70.
+
+**What this does not show.** The second run had the same client that showed us the mistakes, so it proves the fixes and not a second unknown client. One run each. The perfect shift came from
+the app whose checks caught fewer planted bugs: version 1's never tried 4 cancellations against 5, and version 2's never a party of 9 against 10. Good checks and a good app are two different things.

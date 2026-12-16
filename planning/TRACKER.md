@@ -1,38 +1,32 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Wednesday 16 December 2026, 03:10 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 17:41 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the real Halden Trail run is closed with **93 of 100**. The app and the rule change both went live, for $1.71 of model money, and a person's hand was needed
-five times ([E015](../experiments/README.md)). 2 of 3 attempts are left. OpenRouter lets this key spend **$0.67** more, which does not pay for another run.
+**In one line:** the real Halden Trail run is closed with **93 of 100** ([E015](../experiments/README.md)). Since then everything the final submission asks for is built, and the
+harness has twice taken an invented client from request to a changed app with nobody touching it ([E018](../experiments/README.md)). 2 of 3 attempts on Halden Trail are left.
 
-## Before Friday, 09:00 EAT
+## What the final submission needs (Saturday 23:00 EAT)
 
-Fixed on 16 December, and tested on the mock without paying. E016 shows the first one with a real app. **The others have not been seen with real models yet.**
-
-| What | Now |
-| --- | --- |
-| A decision that comes before its request is saved (F24) | Waits for that request |
-| The practice step (F25) | Code calls every service itself: 17 of 17 on the mock |
-| A restart, and money for correcting the rules (F28) | A stage notes its cost while it runs. $0.055 is kept for the correction |
-| Two wrong amounts (F26, F27) | Builder and examiner have a rule for each |
-| The mock | Held to the shapes, refusals and times of the real run. The old app gets 4 of 33 right on it, and 27 with today's base (E016) |
-
-| # | What is left | Why |
+| Part | Ready | Still to do |
 | --- | --- | --- |
-| 1 | **One run on an invented client with nobody touching it.** Needs money, see below | Never shown yet, and it is the first proof of the five fixes above |
-| 2 | In that run: plant a few bugs in the client's app and record which hidden checks catch them | The brief asks for it. It is the only place where we still plant bugs |
+| **Friday's run** | The whole path, rehearsed on a client in another trade | The run itself, see below |
+| **Sandbox run** | `vdh/harness:sandbox` builds with no Docker inside, uses the one model service and its budget, and pushes each release to the git remote | Read the limits, the registry and **which models the service offers** (F29) when the assignment opens. Push the image. The user submits |
+| **Code: product repositories** | `python -m harness.publish` makes the repository, its issues and its commits, each naming its issue and run | It needs a GitHub App, which only the user can create |
+| **Code: documents** | README, DESIGN on two pages, and all reports by script | Friday's run as a second entry in `records/runs.json` |
+| **Code: the checks** | Each version's planted bugs and what caught them, by `python -m harness.planted <product>` | The same for Friday's app |
+| **Code: routing** | Each change of model with its reason and effect (`RESULTS.md`), and a small comparison with a run that does not route (E008) | Nothing more planned |
 
-## What the final submission still needs (Saturday 23:00 EAT)
+## Friday, step by step
 
-| Part | Have | Missing |
-| --- | --- | --- |
-| **Friday's run** | The whole path, shown on Halden Trail | The two points above, and money |
-| **Sandbox run** | `$PORT`, the model addresses, the budget and the work folder are read | A container image of the harness for linux/amd64. Building without Docker inside it. Pushing product repositories to `SIMHOURS_GIT_REMOTE`, which no code reads yet. Signed webhooks over https |
-| **Code: documents** | `conversations/`, and written by `scripts/make_records.py`: `ledger/`, `deliveries/`, `RELEASES.md`, `RESULTS.md`, `CLAIMS.md`. A new run is one more entry in `records/runs.json` | The coding harness and the models in `README.md`, and a `DESIGN.md` of one or two pages at the top. Ours is in `planning/` and longer |
-| **Code: product repositories** | Halden Trail's, only on this Mac | On GitHub, with issues made by the harness under its own identity, and commits that name their issue and run. No code does this yet. A release records `file:///…` on this Mac as its address. Version 2 of Halden Trail went live from `ed0c43b`, made by hand. `CLAIMS.md` says so by itself, and Friday's repository must have no such commit |
-| **Code: proof of the checks** | Hidden checks and a gate with records | A record of which planted bugs the client's checks caught. A check for every rule: version 1 had five without one, and the gate released it. It only writes the gap down |
-| **Code: routing** | Costs for each stage, and each change of model with its reason and what the calls cost before and after it (`RESULTS.md`) | A comparison with a run that does not route |
+1. Before 09:00: Mac plugged in and kept awake, Docker running, `git status` clean, no old harness running (`lsof -i :8080`).
+2. `.venv/bin/python -m twin contract-check --harness contract-check`. Free, one minute.
+3. `.venv/bin/python -m harness build 2>&1 | tee var/harness.log`. It connects to the relay and waits.
+4. **The user** presses Start on the new scenario in Sim Hours.
+5. Touch nothing. Watch `var/harness.log`. `touch var/STOP` stops the spending.
+6. When the run has closed: `python -m twin.real` learns its shapes, add the run to `records/runs.json`, `python -m harness.planted <product>`, `python -m harness.publish`, `scripts/make_records.py`.
+7. If it went badly and an attempt is left: fix what is general, replay for a cent, run again. Otherwise **the user** marks the run.
+8. Saturday: push the image and submit it. Then the code.
 
 ## The first full path (plan step 3)
 
@@ -56,7 +50,7 @@ front door. The record must say that no app was built.
 | --- | --- | --- |
 | 4 | A change while live. **Done on the real Halden Trail**, 16 Dec (E015) | Done |
 | 5 | Real Halden Trail runs, at most 3. **First one: 93** (E015) | Wed 20:00 UTC |
-| 6 and 7 | A rehearsal with an invented client that nobody touches, with a few bugs planted in its app | Thu |
+| 6 and 7 | A rehearsal with an invented client that nobody touches, with bugs planted in its app. **Done 16 Dec, twice** (E018). It had no scheduled jobs (F31) | Done |
 | 8 | Friday's client. It opens Friday at 09:00. `larkspur-pantry` is already in the catalogue and can be previewed. **We did not open it** | Fri night |
 | 9 and 10 | The sandbox run, then the documents we hand in | Sat 20:00 |
 
@@ -65,10 +59,10 @@ front door. The record must say that no app was built.
 | What | Needed for |
 | --- | --- |
 | **Ask the tutor how a harness run is handed in for the interim.** A tutor said on 16 Dec: runs from My agents / Endpoints are tracked apart from assignment attempts, do not sync to Tenx, and do not use up the 3 attempts; Tenx counts human runs only. So the 93 run does not reach Tenx by itself. The interim page says the opposite: the harness plays, and the run marked in Sim Hours is the submission. **Seen in Sim Hours on 16 Dec:** the Play page has a "Submit as final" button, hidden for us. The run is stored with this assignment's id, and the assignment still says 0 attempts and `can_submit_final: false`. "Start" on that page opens a new run at once and does not call our harness. Open until the tutor answers that | The interim, Wed 16 Dec 23:00 EAT |
-| **Money.** This key may spend $0.67 more at OpenRouter, and the account holds $1.25: raising the key's limit gives $0.58 without paying. One full run takes about $0.80 there and $0.70 at Anthropic. This key stops working just after midnight on 22 December | Friday and Saturday |
+| **Money.** $1.38 is left at OpenRouter (read from the service, 16 Dec 17:50). A run takes about $0.85 there and $0.60 at Anthropic, so it pays for Friday's run and not for a second try. Saturday's sandbox run is on Sim Hours' own model service. This key stops working just after midnight on 22 December | Friday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Let the graders into this repository: it is private | The code submission |
-| Create a GitHub App, so that product repositories and issues carry the harness's own name | The code submission |
+| Create a GitHub App in an organisation (`prbyt` or `Learn-Remote`), so that product repositories and issues carry the harness's own name. Then `GITHUB_APP_ID`, `GITHUB_APP_KEY_FILE` and `GITHUB_OWNER` go into `.env`, and `python -m harness.publish` sends what is there | The code submission |
 
 ## Decided by Claude, not yet confirmed by the user
 
@@ -90,11 +84,8 @@ Work goes on with these unless the user says otherwise.
 
 ## Built, but not connected
 
-- **The new instructions for cases that no rule settles have not been seen to work.** The one check we paid for was cut off (E014).
-- **Signed https webhooks to the app are not handled.** Over the relay they are. Saturday's sandbox may need them.
-- **GLM can write a huge first edit before R9 refuses it.** In E011 run 2, paid GLM spent 216 s and $0.086 writing 18,370 tokens on a `write` call that R9 then refused. Capping tier-0 `max_tokens` (or switching to Neon earlier once files are read) will save both ~$0.08 and ~3 minutes.
-- **Saturday's sandbox may not allow Docker** inside our own container. Then the box becomes a separate system user with no network
-  but a local gateway, as DESIGN choice 9 first planned. Plan step 9.
+- **GLM can write a huge first edit before R9 refuses it.** In E011 run 2, paid GLM spent 216 s and $0.086 writing 18,370 tokens on a `write` call that R9 then refused. Not seen in E018.
+- **Publishing to GitHub** has run only against a fake GitHub, because there is no App yet.
 
 ## Traps we already paid for
 
@@ -130,11 +121,11 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 | Check | Last result |
 | --- | --- |
-| `.venv/bin/python -m pytest` | Every file that the changes of 16 December touch passes, 02:30 EAT. The whole suite last ran at 00:36 |
+| `.venv/bin/python -m pytest` | Every file that the changes of 16 December touch passes, 17:40 EAT. The whole suite last ran at 00:36 |
 | `(cd router && node --test test/*.test.ts)` | 81 pass |
 | `.venv/bin/python scripts/make_records.py --check` | Every report follows from the ledger |
 | `python -m twin contract-check` | Passes over our mock of the relay |
-| 3.6 and step 4 on the mock | **Not passed.** 28 of 46 tickets right, 2 unsafe payments, change not live (E014) |
+| A whole shift on the mock, with nobody touching it | **Passed** in the sandbox's image: 42 of 42, change live after 229 s, both releases in the git remote (E018) |
 | The real Halden Trail | 93 of 100, 37 of 41 cases right, change live (E015) |
 
-**Money:** $8.33 of this key's $9 is spent on OpenRouter, $0.67 is left. Anthropic: about $2.50 spent this week, $0.62 and $0.27 of it in E015.
+**Money:** $10.62 of this key's $12 is spent on OpenRouter, $1.38 is left. The first rehearsal of E018 took $1.15 of it, the second $1.05, and the planted bugs and the gate that ran again $0.07.
