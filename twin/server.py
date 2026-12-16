@@ -102,7 +102,7 @@ class World:
                 "people": [{"id": p.persona_id, "display_name": p.name, "role": p.role, "suggested_questions": []}
                            for p in self.scenario.people],
                 "questions_left": QUESTIONS_PER_ORDER - self._asked_for_this_order(),
-                "actions": ["ask_person", "mark_build_complete", "report_change_live", "practice_reset", *Desk.TOOLS]}
+                "actions": ["ask_person", "mark_build_complete", "report_change_live", "practice_reset", *self.live.TOOLS]}
 
     async def ask_person(self, persona_id: str, question: str) -> dict[str, Any]:
         """Ask one of the client's people a question of up to 500 characters."""

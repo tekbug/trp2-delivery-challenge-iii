@@ -42,9 +42,9 @@ class Run:
         self.slow, self.overtakes_by_s, self.settles_after_s = slow, overtakes_by_s, settles_after_s
         self.say = order_note
         self._chance = random.Random(scenario.name)
-        self.live = Desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages, scenario.starts_at.date()),
+        self.live = scenario.desk(Seed(list(scenario.orders), [], scenario.returns_days_ago, scenario.practice.pages, scenario.starts_at.date()),
                          is_down=self._in_outage, on_approval=self._approval_asked, on_refund=self._refunded, answer_after=self._take_time if slow else None)
-        self.practice = Desk(scenario.practice, fail_every=9)
+        self.practice = scenario.desk(scenario.practice, fail_every=9)
         self.factory_token, self.app_token = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
         self.world = World(scenario, self.live, self.practice, self.factory_token, self.app_token)
         self.by_ticket = {c.ticket.ticket_id: c for c in scenario.cases}

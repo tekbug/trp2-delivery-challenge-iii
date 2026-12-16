@@ -66,6 +66,7 @@ class ShopOrder:
     shipping_cents: int = 0
     shipping_refunded_cents: int = 0
     dispute: bool = False
+    more: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -111,6 +112,8 @@ class Desk:
              "payments_get_order", "payments_find_orders", "payments_refund", "payments_credit", "payments_exchange",
              "payments_replacement", "payments_label", "teamchat_request_approval", "teamchat_get_approval", "teamchat_post",
              "policy_list", "policy_read")
+    CHANNELS = CHANNELS
+    id_of = staticmethod(customer_id)
 
     def __init__(self, seed: Seed, *, fail_every: int = 0, is_down: Callable[[], bool] = lambda: False,
                  on_approval: Callable[[str, str | None], Awaitable[None] | None] = lambda approval_id, about: None,
@@ -356,9 +359,8 @@ class Desk:
             return order, None
         raise Refused("line_unknown")
 
-    @staticmethod
-    def _channel(channel: str) -> None:
-        if channel not in CHANNELS:
+    def _channel(self, channel: str) -> None:
+        if channel not in self.CHANNELS:
             raise Refused("channel_unknown")
 
     @staticmethod

@@ -3,6 +3,7 @@
     python -m twin contract-check              every tool once, in a few seconds
     python -m twin examples --minutes 1        the brief's ten solved examples
     python -m twin halden-trail                the whole shift, in 20 minutes like the real one
+    python -m twin northsound                  another whole shift, for an invented client in another trade
 
 The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. It is
 reached over a mock of the relay, as in a real run. The full
@@ -27,11 +28,13 @@ import httpx2
 from harness.serve import serving
 
 from .contract_check import contract_check
-from .halden import SCENARIOS
+from .ferry import FERRY, FERRY_DAY_ONE
+from .halden import SCENARIOS as HALDEN
 from .relay import RelayServer
 from .run import Run
 
 ROOT = Path(__file__).resolve().parent.parent
+SCENARIOS = HALDEN | {s.name: s for s in (FERRY, FERRY_DAY_ONE)}
 
 
 def say(text: str) -> None:

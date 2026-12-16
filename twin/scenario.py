@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from .desk import HelpTicket, Seed, ShopOrder
+from .desk import Desk, HelpTicket, Seed, ShopOrder
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,7 @@ class Scenario:
     outage: tuple[float, float] | None = None
     sent_again: tuple[str, ...] = ()
     description: str = ""
+    desk: type[Desk] = Desk
 
     def virtual(self, at: float) -> datetime:
         day, minute = divmod(max(at, 0), self.day_minutes)
