@@ -1,19 +1,38 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Wednesday 16 December 2026, 19:15 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Wednesday 16 December 2026, 19:45 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** two real Halden Trail runs are closed: **93 of 100** with five steps by hand ([E015](../experiments/README.md)) and **80 with nobody touching it** ([E019](../experiments/README.md)).
-The 93 is the one to submit. In the 80 the change failed on a hidden check that was itself wrong. **F32 and F33 have to be fixed before Friday.**
+**The 93 is submitted** as the final run of the interim (16 December). In the 80 the change failed on a hidden check that was itself wrong.
+
+| Next | Where |
+| --- | --- |
+| **1. Thursday 17 December: practise the interim interview** | `trp-interview-preps/week-2/interim.md`. Say "drill me on the interim interview" |
+| **2. Thursday: the four fixes** | The next table |
+| **3. Friday 09:00: the new client** | "Friday, step by step" below |
+
+## To fix before Friday
+
+Seen in the run that nobody touched (E019). **None is built yet.** In this order:
+
+| # | What went wrong | The fix | Done when |
+| --- | --- | --- | --- |
+| 1 | **A wrong check blocks the release** (F32). Check `n7` asked for something no right app could do, and the repairs used up the order's money | A check that is still red after a repair gets a second look from the examiner: the check, the rules it stands for and what the app did. It confirms the check or corrects it, with its reason on record. No check is removed, and nothing goes live with a red one | The version of E019 that was stopped, which we kept, goes through the gate again and `n7` is corrected. A few cents |
+| 2 | **Tickets wait for a change that has failed** (F33). 16 of 40 got no work at all | Every app gets a way to hand an item to a person without deciding it, with its own check. When a change fails, the harness uses it for the waiting items | On the mock, a change that fails leaves no item waiting, and no money moves by the old rules |
+| 3 | **No app of ours has met a scheduled job** (F31). Friday's client will probably have some ([what the guide says](../research/factory-contract-guide.md)) | The ferry company gets a weekly report that comes as `schedule.<name>` | An app built for it files the right report once, also when the job comes twice |
+| 4 | **The mock forgets the run before.** `python -m twin.real` keeps only the last run it read | It adds to what it knows | The refusals of both real runs are in `twin/real.json` |
+
+**One paid rehearsal at most,** and only its first order: about $0.55 at OpenRouter, going by E019. Fixes 1, 2 and 4 are tested with what we kept.
 
 ## What the final submission needs (Saturday 23:00 EAT)
 
 | Part | Ready | Still to do |
 | --- | --- | --- |
-| **Friday's run** | The whole path, rehearsed on a client in another trade. On the real Halden Trail the first version went live with no help (E019) | F32: a wrong check must not block a release. F33: tickets must not wait for a change that failed. F31: a scheduled job on our mock. `python -m twin.real` keeps only the last run it read, and it should add to what it knows (E019 showed three new refusals). Then the run itself, see below |
+| **Friday's run** | The whole path, rehearsed on a client in another trade. On the real Halden Trail the first version went live with no help (E019) | The four fixes above, then the run itself, see below |
 | **Sandbox run** | `vdh/harness:sandbox` builds with no Docker inside, uses the one model service and its budget, and pushes each release to the git remote | Read the limits, the registry and **which models the service offers** (F29) when the assignment opens. Push the image. The user submits |
 | **Code: product repositories** | `python -m harness.publish` makes the repository, its issues and its commits, each naming its issue and run | It needs a GitHub App, which only the user can create |
-| **Code: documents** | README, DESIGN on two pages, and all reports by script | Friday's run as a second entry in `records/runs.json` |
+| **Code: documents** | README, DESIGN on two pages, and all reports by script | Friday's run as one more entry in `records/runs.json` |
 | **Code: the checks** | Each version's planted bugs and what caught them, by `python -m harness.planted <product>` | The same for Friday's app |
 | **Code: routing** | Each change of model with its reason and effect (`RESULTS.md`), and a small comparison with a run that does not route (E008) | Nothing more planned |
 
@@ -58,7 +77,7 @@ front door. The record must say that no app was built.
 
 | What | Needed for |
 | --- | --- |
-| **Press "Submit as final" on the 93 run** (My agents, Endpoints, the run of 15 December 23:36). If no run is marked, the last closed one counts, and that is the 80 | The interim, Wed 16 Dec 23:00 EAT |
+| **Agree to fix 2:** when a change fails, the waiting items go to a person. The other choice is that the old app decides them by the old rules. That answers more of them, and can pay what the new rules forbid | Thursday's work |
 | **Money.** $3.19 is left at OpenRouter (read from the service, 16 Dec 19:11, limit of the key $15). The last run took $1.19 there and $0.62 at Anthropic, so it pays for Friday's run and one more. How to spend less, and Ember in place of GLM, are for after the deliveries. This key stops working just after midnight on 22 December | Friday |
 | Look up the Anthropic balance in its console. We cannot read it from here | Friday |
 | Let the graders into this repository: it is private | The code submission |

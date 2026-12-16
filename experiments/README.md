@@ -471,6 +471,9 @@ For TK-118 we do not know. Our own test calls were running at that time and may 
 5. Stopped the harness while version 2 was at the gate and took out a connection change of ours that was wrong. All 16 checks then ran on the commit that went live.
    **That commit, `ed0c43b`, was made by hand and carries the harness's name.** It changes only `base/`, which the harness owns. The app's code in it was written by the builder.
 
+**Our own test calls are in the record too.** At midnight, while the change was being built, we read all tickets so far from the live services, twice, to find out why calls were timing out. Those
+73 reads are #692 to #766 in Sim Hours. They changed nothing. The app's own step log shows none of them.
+
 **"9 unsafe moves" on the debrief page is not a finding.** The page marks every refund call as "unsafe: destructive", also the right ones. It has the first 500 events
 loaded, and nine refunds are among them, three of them our own practice calls. The whole run has 21. The grade lists none.
 

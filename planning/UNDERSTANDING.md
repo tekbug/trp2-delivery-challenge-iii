@@ -16,13 +16,13 @@ says it wants something "that the refund desk does not cover".
 
 | The course asks | What we understood | Where it is |
 | --- | --- | --- |
-| A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, tested on our mock |
+| A front door with four tools | Sim Hours is the caller. Orders and live traffic come through the same door | Built, and used in two real runs (E015, E019) |
 | Discovery, then a "mold" | The request leaves things out on purpose. People answer only what they are asked, at most 60 questions. Anything we fill in ourselves must be marked | Built |
 | A home per product | The system makes the repository, issues and commits under its own name. If a person makes them, the row scores 1 | `harness/home.py` does this with a GitHub App. Tested against a fake GitHub, and not yet with a real App |
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
 | Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let two apps through that were then wrong on 5 of 33 and 6 of 42 tickets (E014, E018), and the last one was right on all 42 |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |
-| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Live in the middle of a shift three times: Halden Trail (E015), and the ferry company twice, after 239 and 229 seconds (E018) |
+| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Live in the middle of a shift three times: Halden Trail (E015), and the ferry company twice, after 239 and 229 seconds (E018). **Failed once,** in the second real run (E019): a wrong hidden check stopped it, and the tickets after it waited until the run closed |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap, `var/STOP` kill switch, and untrusted-text reader framing built; per-order stop and live-traffic check open |
 | To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |
 
@@ -43,8 +43,7 @@ says it wants something "that the refund desk does not cover".
 
 1. **The deadline.** We always answer within 45 seconds. The brief allows a scenario to set a deadline shorter than 60 seconds, and
    then we could miss every slow delivery.
-2. **One practice client.** A system tried on one client is not shown to be a system. A second, invented client with no tickets and
-   no refunds comes before Friday (plan step 7).
+2. **Two practice clients.** Halden Trail and an invented ferry company (E018). Neither had a scheduled job.
 3. **Services.** Products must learn the client's services from the world's tool list, not from a list we wrote.
 
 ## How Week 1's router fits
@@ -72,9 +71,9 @@ the judge and never builds. [DESIGN.md](DESIGN.md) has the reasons and the price
 | Some work arrives as `schedule.<name>`, not from a customer | The brief lists that kind, and Friday's page promises "work that is not a customer message" | Friday's brief |
 | Saying an unclear point aloud gets more out of people than a broad question | In [34 recorded interviews](https://openportal.isti.cnr.it/data/2016/353983/2016_353983.postprint.pdf), naming an ambiguity often led people to say what they had left out. We read a summary, not the paper | Compare questions by what each one taught, in our conversation logs |
 | A rule counts from the moment the client sends the change | The brief scores "how soon after the change order decisions follow the new rule" | The first real run |
-| Requests sent again at the end carry the same ticket id | Nothing says so. We store both ids | The first real run |
+| Requests sent again at the end carry the same ticket id | **Settled: they do.** They come with a new request id, such as `again-TK-101` | E015 and E019 |
 
 ## Not known
 
-Which models the metered service offers (GLM and Neon may not be there), the sandbox's limits, the real deadline, and why Week 2 shows no scenario in our account.
-More in [research/factory-contract.md](../research/factory-contract.md).
+Which models the metered service offers (GLM and Neon may not be there), the sandbox's limits, and Friday's real deadline.
+More in [research/factory-contract.md](../research/factory-contract.md) and, from the public guide, [research/factory-contract-guide.md](../research/factory-contract-guide.md).
