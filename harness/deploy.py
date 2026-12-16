@@ -33,11 +33,13 @@ class ProductDeployment:
 
 
 class ProcessManager:
-    def __init__(self, data_root: Path, *, python_bin: str = sys.executable, restarts: int = 5, restart_pause_s: float = 0.5):
+    def __init__(self, data_root: Path, *, python_bin: str = sys.executable, restarts: int = 5, restart_pause_s: float = 0.5,
+                 model_patience_s: float | None = None):
         self.data_root = data_root
         self.python_bin = python_bin
         self.restarts = restarts
         self.restart_pause_s = restart_pause_s
+        self.model_patience_s = model_patience_s
         self._running: dict[tuple[str, str], ProductDeployment] = {}
         self._watching: dict[tuple[str, str], asyncio.Task[None]] = {}
 
@@ -97,6 +99,8 @@ class ProcessManager:
             env["PRODUCT_MODEL_URL"] = model_url
             env["PRODUCT_MODEL_KEY"] = model_key
             env["PRODUCT_MODELS"] = ",".join(model_names)
+            if self.model_patience_s is not None:
+                env["PRODUCT_MODEL_PATIENCE_S"] = str(self.model_patience_s)
         output = product_dir / f"output-v{version}.log"
         with output.open("ab") as printed:
             proc = await asyncio.create_subprocess_exec(

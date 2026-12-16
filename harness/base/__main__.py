@@ -35,7 +35,8 @@ def reader_from_env() -> ModelFactReader | None:
     specs = tuple(parse_model_spec(m) for m in raw_models.split(",") if m.strip())
     if not specs:
         return None
-    return ModelFactReader(base_url=url, api_key=key, models=specs)
+    patience = os.environ.get("PRODUCT_MODEL_PATIENCE_S", "").strip()
+    return ModelFactReader(base_url=url, api_key=key, models=specs, **({"patience_s": float(patience)} if patience else {}))
 
 
 async def run_server(args: argparse.Namespace) -> None:

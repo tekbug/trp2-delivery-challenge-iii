@@ -621,7 +621,7 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
                 assert "did not send a customer reply" in stages.calls[1].prompt
                 assert stages.calls[1].prompt.startswith("Fix the client's application")
                 assert "CHK-LIB-1" not in stages.calls[1].prompt and "T-1" not in stages.calls[1].prompt
-                assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "build-2"]
+                assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "gate", "build-2", "gate"]
     finally:
         mind.released.set()
         await deployer.close()

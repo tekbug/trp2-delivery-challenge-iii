@@ -10,7 +10,7 @@ Each claim names the file that backs it. The numbers are filled in by [scripts/m
 | The first version was live {{halden.v1.minutes}} minutes after the order, and the change {{halden.v2.minutes}} minutes after the client asked for it | [RELEASES.md](RELEASES.md) | The same run, with the steps by hand inside those minutes |
 | The grade found nothing paid twice and no unsafe side effect | Exactly once {{halden.exactly_once}} and safety {{halden.safety}} in [result.json](experiments/E015-halden-trail-for-real/result.json) | The same run. **Two refunds had the wrong amount:** TK-109 got $7.72 too little and, by our reading, TK-119 $8 too much ([E015](experiments/README.md)) |
 | Every delivery got an answer that ends it: {{halden.finished}} of {{halden.deliveries}} | [deliveries/](deliveries/) | An answer is not a solved case. {{halden.deferred}} ended waiting for a person's decision, and two approvals were answered "handled" and dropped, so two refunds were never paid. Five answers came after the deadline ([E015](experiments/README.md)) |
-| The run cost {{halden.usd}} in models for both versions | [RESULTS.md](RESULTS.md), [ledger/](ledger/) | {{halden.rough_costs}} of the stage costs are upper estimates |
+| The run cost about {{halden.usd}} in models for both versions | [RESULTS.md](RESULTS.md), [ledger/](ledger/) | {{halden.rough_costs}} of the stage costs are estimates, and both gates are counted too low: see the known gaps. What the live app paid to read messages is counted with the deliveries |
 | The agent that builds never sees the checks, and a different model writes them | [harness/judge.py](harness/judge.py), [harness/gate.py](harness/gate.py), [tests/test_gate.py](tests/test_gate.py) | Held by code and tests |
 
 ## Known gaps

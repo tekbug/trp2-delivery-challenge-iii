@@ -44,7 +44,7 @@ with its reason and with what the calls before and after it cost ([RESULTS.md](R
 ## The checks, and how builders are kept from them
 
 The examiner reads the people's own words, not only the mold, and writes the checks outside the product's folder
-([judge.py](harness/judge.py)). It is asked again until every rule has a check. The gate starts the app against a small copy of the client's
+([judge.py](harness/judge.py)). It is asked again, twice at most, for each rule without a check, and what is still open is counted in its record. The gate starts the app against a small copy of the client's
 services and runs every check. Checks that move money run twice, and an app with one failed check never goes live ([gate.py](harness/gate.py)).
 
 - **The builder cannot reach them.** It runs in a container that holds only the product's folder, on a network whose only way out is our model

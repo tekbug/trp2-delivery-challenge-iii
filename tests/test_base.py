@@ -543,6 +543,15 @@ async def test_model_fact_reader_frames_untrusted_text_validates_schema_and_fall
             bad_reader = ModelFactReader(base_url=url, api_key="k", models=())
             await bad_reader.extract(schema_name="intent", schema=schema, instructions="x", untrusted_text="y")
 
+        calls.clear()
+        busy, good = (429, {"error": {"message": "slow down"}}), (200, {"choices": [{"message": {"content": '{"intent": "cancel"}'}}], "usage": {"cost": 0.001}})
+        responses[:] = [busy, busy, busy, good]
+        patient = ModelFactReader(base_url=url, api_key="k", models=(ModelSpec("cheap"), ModelSpec("dear")), tries_per_model=1, pause_s=0.01, patience_s=1.0)
+        assert (await patient.extract(schema_name="intent", schema=schema, instructions="x", untrusted_text="y")).model == "cheap"
+        responses[:] = [busy, good]
+        patient.patience_s = 0
+        assert (await patient.extract(schema_name="intent", schema=schema, instructions="x", untrusted_text="y")).model == "dear"
+
 
 async def test_base_runs_as_standalone_process_outside_harness(tmp_path):
     standalone = tmp_path / "product_repo"

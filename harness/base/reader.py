@@ -1,5 +1,6 @@
 import asyncio
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,10 @@ class ReaderError(Exception):
     def __init__(self, message: str, *, retryable: bool = True):
         super().__init__(message)
         self.retryable = retryable
+
+
+class ReaderBusy(ReaderError):
+    """The service takes no more calls this minute."""
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,7 @@ class ModelFactReader:
     max_tokens: int = 800
     tries_per_model: int = 2
     pause_s: float = 0.5
+    patience_s: float = 6.0
 
     async def extract(self, *, schema_name: str, schema: dict[str, Any], instructions: str,
                       untrusted_text: str) -> ExtractionResult:
@@ -70,16 +76,30 @@ class ModelFactReader:
         errors: list[str] = []
         async with httpx2.AsyncClient(timeout=self.timeout_s) as http:
             for spec in self.models:
+                waits = self._waits()
                 for attempt in range(self.tries_per_model):
                     if attempt:
                         await asyncio.sleep(self.pause_s * attempt)
                     try:
-                        return await self._call_once(http, spec, schema_name, schema, messages)
+                        while True:
+                            try:
+                                return await self._call_once(http, spec, schema_name, schema, messages)
+                            except ReaderBusy:
+                                if (wait := next(waits, None)) is None:
+                                    raise
+                                await asyncio.sleep(wait)
                     except ReaderError as exc:
                         errors.append(f"{spec.model}: {exc}")
                         if not exc.retryable:
                             break
         raise ReaderError("; ".join(errors))
+
+    def _waits(self) -> Iterator[float]:
+        """A busy model is waited for, because the next one costs many times as much."""
+        left, wait = self.patience_s, self.pause_s * 2
+        while left > 0:
+            yield min(wait, left)
+            left, wait = left - wait, min(wait * 2, 10.0)
 
     async def _call_once(self, http: httpx2.AsyncClient, spec: ModelSpec, schema_name: str,
                          schema: dict[str, Any], messages: list[dict[str, str]]) -> ExtractionResult:
@@ -104,13 +124,15 @@ class ModelFactReader:
             )
         except httpx2.HTTPError as exc:
             raise ReaderError(f"transport error {type(exc).__name__}") from exc
+        if response.status_code == 429:
+            raise ReaderBusy("HTTP 429")
         if response.status_code != 200:
             retryable = response.status_code not in (400, 401, 403, 404)
             raise ReaderError(f"HTTP {response.status_code}", retryable=retryable)
         try:
             reply = response.json()
             if error := reply.get("error"):
-                raise ReaderError(f"service error {error.get('code') or error}")
+                raise (ReaderBusy if error.get("code") == 429 else ReaderError)(f"service error {error.get('code') or error}")
             choice = reply["choices"][0]
             if choice.get("finish_reason") == "length":
                 raise ReaderError("reply cut off at max_tokens")

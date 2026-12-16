@@ -178,7 +178,7 @@ async def test_new_work_waits_for_the_new_rules_and_old_work_ends_by_the_old_one
             again = await sim.call("deliver", **loan(product, 1, AFTER) | {"request_id": "another id"})
             assert again["summary"] == "asks for $2 by rules 1", "the same request again gets the first result"
             assert shop.world.change_release["version"] == "2"
-            assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "discovery", "judge", "build"]
+            assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "gate", "discovery", "judge", "build", "gate"]
 
 
 async def test_the_change_starts_from_the_mold_the_checks_and_the_code_that_are_live(tmp_path):
@@ -246,7 +246,7 @@ async def test_the_checks_are_written_while_the_change_is_built_but_before_a_fir
             product = await shop.first_app(sim)
             await sim.call("submit_order", **shop.change(product))
             await until_state(sim, "live", "tool-library-change")
-            _, judge, build, _, judge_2, build_2 = door.store.stages("run-1")
+            _, judge, build, _, _, judge_2, build_2, _ = door.store.stages("run-1")
     assert judge["finished_at"] <= build["started_at"], "a first app is not paid for when its checks cannot be written"
     assert build_2["started_at"] < judge_2["finished_at"], "a change is urgent"
     assert shop.stages.calls[1].most_usd == pytest.approx(0.50), "the judge's share was already set aside"
@@ -320,7 +320,7 @@ async def test_an_interrupted_order_pays_for_nothing_twice(tmp_path):
             await sim.call("submit_order", **shop.order())
 
             async def built():
-                return len(door.store.stages("run-1")) == 3 and door.store.stages("run-1")[-1]["finished_at"]
+                return len(door.store.stages("run-1")) == 4 and door.store.stages("run-1")[-1]["finished_at"]
 
             await until(built)
             await asyncio.sleep(0.2)
@@ -329,7 +329,7 @@ async def test_an_interrupted_order_pays_for_nothing_twice(tmp_path):
         async with open_door(tmp_path / "door", shop.pipeline) as door, call_in(door) as sim:
             await until_state(sim, "live", "tool-library-build")
             assert (len(shop.mind.bodies), len(shop.examiner.asked), len(shop.stages.calls)) == asked
-            assert len(door.store.stages("run-1")) == 3
+            assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "gate", "gate"], "only the gate runs again"
 
 
 async def test_a_rehearsal_goes_on_from_what_an_earlier_one_paid_for(tmp_path):
@@ -346,7 +346,7 @@ async def test_a_rehearsal_goes_on_from_what_an_earlier_one_paid_for(tmp_path):
         async with open_door(tmp_path / "two", pipeline) as door, call_in(door) as sim:
             product = (await sim.call("submit_order", **shop.order(run_id="run-2")))["product_id"]
             await until_state(sim, "live", "tool-library-build")
-            assert [s["stage"] for s in door.store.stages("run-2")] == ["build"], "the rules, the checks and the code were already paid for"
+            assert [s["stage"] for s in door.store.stages("run-2")] == ["build", "gate"], "the rules, the checks and the code were already paid for"
             assert not shop.mind.bodies and not shop.examiner.asked
             assert "A member was charged twice." in shop.stages.calls[0].prompt
             assert (await sim.call("deliver", **loan(product, 1, BEFORE)))["summary"] == "asks for $3 by rules 1"

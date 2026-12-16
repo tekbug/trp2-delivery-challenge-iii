@@ -13,6 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
+from harness.__main__ import ROOT, read_env_file
 from harness.models import GLM, GLM_FREE, NEON, OPUS_MODEL
 from harness.serve import serving
 
@@ -68,6 +69,7 @@ async def in_the_sandbox(mode: str, work: Path, secret: str):
     remote = work / "remote" / "products.git"
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
     name = f"{NAME}-{secrets.token_hex(3)}"
+    read_env_file(ROOT / ".env")
     service = ModelService()
     async with serving(service.app) as models:
         settings = {"PORT": PORT, "SIMHOURS_WORKDIR": "/work", "SIMHOURS_REGISTRATION_SECRET": secret,

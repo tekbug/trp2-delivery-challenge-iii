@@ -80,6 +80,7 @@ class BuildConfig:
     products_dir: Path
     build_models: tuple[str, ...] = DEFAULT_BUILD_MODELS
     build_usd: float = 0.50
+    gate_usd: float = 0.06
     build_seconds: int = 900
     build_thinking: str = "low"
     live_model_url: str = ""
@@ -239,9 +240,14 @@ class BuildPipeline:
             if self.gate is None or suite is None:
                 return state.commit, ""
             run.at("testing", "gate", f"Running {len(suite.checks)} hidden checks.")
-            report: GateReport = await self.gate.evaluate(
-                suite=suite, services=services, repo_path=repo_path, version=version, mold=mold, model_url=model[0], model_key=model[1],
-                model_names=self.config.live_models, keep_dir=self.examiner.checks_dir / run.order.product_id / f"v{mold.version}", samples=samples)
+            readers = ", ".join(m.partition("@")[0] for m in self.config.live_models)
+            with run.stage("gate", harness="direct", model=readers, most_usd=min(self.config.gate_usd, run.left_usd())) as work:
+                report: GateReport = await self.gate.evaluate(
+                    suite=suite, services=services, repo_path=repo_path, version=version, mold=mold, model_url=model[0], model_key=model[1],
+                    model_names=self.config.live_models, keep_dir=self.examiner.checks_dir / run.order.product_id / f"v{mold.version}", samples=samples)
+                work.outcome = "passed" if report.passed_count == report.total and not report.environment_error else "failed"
+                work.cost_usd, work.tokens_in, work.tokens_out = report.usd, report.tokens_in, report.tokens_out
+                work.note = report.environment_error or f"{report.passed_count} of {report.total} hidden checks passed. The cost is what the app paid to read their messages."
             if report.environment_error:
                 raise BuildError(report.environment_error)
             unchecked = f" Nothing checks: {', '.join(report.uncovered_rules)}." if report.uncovered_rules else ""
@@ -272,7 +278,7 @@ class BuildPipeline:
         """One try. Leaves the commit in `state` when the app's own tests pass. False when there is no sense in trying again."""
         if self.stop_file.exists():
             raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {state.attempt}")
-        left_usd = round(min(self.config.build_usd, run.left_usd()), 6)
+        left_usd = round(min(self.config.build_usd, run.left_usd() - (self.config.gate_usd if self.gate else 0)), 6)
         if left_usd < 0.05:
             state.problem = f"only ${left_usd:.2f} of the order is left after: {state.problem}"
             return False

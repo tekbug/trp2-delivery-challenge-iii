@@ -233,6 +233,9 @@ class GateReport:
     uncovered_rules: list[str]
     results: list[CheckOutcome]
     symptoms: list[str]
+    usd: float = 0.0
+    tokens_in: int = 0
+    tokens_out: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -243,6 +246,7 @@ class GateReport:
             "environment_error": self.environment_error,
             "uncovered_rules": self.uncovered_rules,
             "symptoms": self.symptoms,
+            "usd": self.usd,
             "results": [
                 {
                     "check_id": r.check_id,
@@ -284,12 +288,13 @@ def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
 
 
 class ReleaseGate:
-    def __init__(self, *, money_repeats: int = 2, delivery_timeout_s: float = 30.0, at_once: int = 5):
+    def __init__(self, *, money_repeats: int = 2, delivery_timeout_s: float = 120.0, at_once: int = 5, model_patience_s: float = 45.0):
         if money_repeats < 2:
             raise ValueError("money-moving checks must run at least twice")
         self.money_repeats = money_repeats
         self.delivery_timeout_s = delivery_timeout_s
         self.at_once = at_once
+        self.model_patience_s = model_patience_s
 
     async def evaluate(
         self,
@@ -311,12 +316,14 @@ class ReleaseGate:
             return report
 
         at_once = asyncio.Semaphore(self.at_once)
+        readings: list[dict[str, Any]] = []
 
         async def once(case: CheckCase, run_idx: int) -> list[str]:
             async with at_once:
                 return await self._run_case_once(
                     case, services=services, repo_path=repo_path, version=version,
-                    model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx, keep_dir=keep_dir, samples=samples,
+                    model_url=model_url, model_key=model_key, model_names=model_names, run_idx=run_idx, readings=readings, keep_dir=keep_dir,
+                    samples=samples,
                 )
 
         runs_of = [self.money_repeats if case.moves_money else 1 for case in suite.checks]
@@ -361,6 +368,9 @@ class ReleaseGate:
             uncovered_rules=gaps,
             results=results,
             symptoms=sanitize_symptoms(results),
+            usd=round(sum(r["cost_usd"] for r in readings), 6),
+            tokens_in=sum(r.get("tokens_in", 0) for r in readings),
+            tokens_out=sum(r.get("tokens_out", 0) for r in readings),
         )
         self._save(keep_dir, report)
         return report
@@ -376,6 +386,7 @@ class ReleaseGate:
         model_key: str,
         model_names: tuple[str, ...],
         run_idx: int,
+        readings: list[dict[str, Any]],
         keep_dir: Path | None = None,
         samples: list[Sample] | None = None,
     ) -> list[str]:
@@ -383,7 +394,7 @@ class ReleaseGate:
         first_now = case.deliveries[0].virtual_now if case.deliveries else "2026-12-15T09:00:00Z"
         world = GateWorld(services, case.world_responses, app_token=token, virtual_now=first_now, samples=samples)
         with tempfile.TemporaryDirectory() as tmp:
-            deployer = ProcessManager(Path(tmp) / "products")
+            deployer = ProcessManager(Path(tmp) / "products", model_patience_s=self.model_patience_s)
             try:
                 async with serving(world.app) as world_url:
                     deployed = await deployer.start(
@@ -427,18 +438,19 @@ class ReleaseGate:
                                 })
             finally:
                 await deployer.close()
+                steps = [json.loads(line) for trace in sorted(Path(tmp).rglob("steps-v*.jsonl")) for line in trace.read_text().splitlines()]
+                readings += [s["detail"] for s in steps if "cost_usd" in (s.get("detail") or {})]
             failures = evaluate_assertions(case, side_effects=world.side_effects, all_calls=world.all_calls,
                                            replies=replies, sent_request_ids=sent_ids)
             failures += dict.fromkeys(world.misspelled)
             if keep_dir is not None:
-                self._keep_evidence(keep_dir / "runs", case.id, run_idx, failures, world.all_calls, replies, Path(tmp))
+                self._keep_evidence(keep_dir / "runs", case.id, run_idx, failures, world.all_calls, replies, steps, Path(tmp))
         return failures
 
     @staticmethod
     def _keep_evidence(folder: Path, check_id: str, run_idx: int, failures: list[str], calls: list[dict[str, Any]],
-                       replies: list[dict[str, Any]], product_files: Path) -> None:
+                       replies: list[dict[str, Any]], steps: list[dict[str, Any]], product_files: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
-        steps = [json.loads(line) for trace in sorted(product_files.rglob("steps-v*.jsonl")) for line in trace.read_text().splitlines()]
         output = "".join(log.read_text(errors="replace")[-2_000:] for log in sorted(product_files.rglob("output-v*.log")))
         (folder / f"{re.sub(r'[^A-Za-z0-9_-]', '_', check_id)}-{run_idx}.json").write_text(json.dumps(
             {"failures": failures, "replies": replies, "calls": calls, "steps": steps, "output": output}, indent=1, ensure_ascii=False) + "\n")

@@ -33,7 +33,7 @@ def export(root: Path, runs: list[dict[str, Any]]) -> None:
             folder = root / "ledger" / product_id
             folder.mkdir(parents=True, exist_ok=True)
             stages = [_stage(dict(r)) for r in db.execute("select * from stages where run_id = ? and product_id = ? order by id", (run["run_id"], product_id))]
-            _write_lines(folder / "stages.jsonl", stages)
+            _write_lines(folder / "stages.jsonl", stages + _gates_without_a_stage(db, root, run["run_id"], product_id, stages))
             _write_lines(folder / "routing.jsonl", routing_changes(root, product_id))
             _write_lines(folder / "releases.jsonl", [_release(db, root, dict(r)) for r in db.execute(
                 "select * from releases where run_id = ? and product_id = ? order by released_at", (run["run_id"], product_id))])
@@ -48,6 +48,20 @@ def _stage(r: dict[str, Any]) -> dict[str, Any]:
             "usd_is": "an upper estimate" if not ended or "estimate" in (r["note"] or "") or "by hand" in (r["note"] or "") else "measured",
             "seconds": round(r["finished_at"] - r["started_at"], 1) if ended else None, "started_utc": _utc(r["started_at"]), "outcome": r["outcome"] or "not ended",
             "commit": r["commit_sha"] or "", "note": r["note"] or ""}
+
+
+def _gates_without_a_stage(db: sqlite3.Connection, root: Path, run_id: str, product_id: str, stages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Until 16 December 2026 the gate was no stage, and nobody counted what the app paid to read the checks' messages. Its own records still show the last round."""
+    found = []
+    for version, order in db.execute("select version, order_id from releases where run_id = ? and product_id = ? order by released_at", (run_id, product_id)).fetchall():
+        files = sorted((root / "var" / "checks" / product_id / f"v{version}" / "runs").glob("*.json"))
+        readings = [d for f in files for s in json.loads(f.read_text()).get("steps", []) if "cost_usd" in (d := s.get("detail") or {})]
+        if readings and not any(s["stage"] == "gate" and s["order"] == order for s in stages):
+            found.append({"id": f"gate-{version}", "run_id": run_id, "product": product_id, "order": order, "stage": "gate", "harness": "direct", "model": ", ".join(sorted({d["model"] for d in readings})),
+                          "tokens_in": sum(d["tokens_in"] for d in readings), "tokens_out": sum(d["tokens_out"] for d in readings), "usd": round(sum(d["cost_usd"] for d in readings), 6),
+                          "usd_is": "a lower estimate", "seconds": None, "started_utc": "", "outcome": "passed", "commit": "",
+                          "note": f"Added up from the records of the last round, {len(readings)} readings. What earlier rounds paid was not kept."})
+    return found
 
 
 def _release(db: sqlite3.Connection, root: Path, r: dict[str, Any]) -> dict[str, Any]:
@@ -132,7 +146,9 @@ def reports(root: Path, runs: list[dict[str, Any]]) -> dict[str, str]:
     gaps += [f"Version {r['version']} of `{r['product']}` went live with rules that no hidden check covers: {left[1]}." for r in releases if (left := re.search(r"Nothing checks: (.+?)\.(?= |$)", r["notes"]))]
     gaps += [f"The hidden checks of version {c['version']} of `{c['product']}` missed {len(missed)} of {len(c['planted'])} bugs planted in its rules: " + "; ".join(f"`{b['was']}` made `{b['now']}`" for b in missed) + "."
              for c in checks if (missed := [b for b in c["planted"] if not b["caught_by"]])]
-    gaps += [f"{len(rough)} of {len(stages)} stage costs are upper estimates (stages {', '.join(str(s['id']) for s in rough)})." for rough in [[s for s in stages if s["usd_is"] != "measured"]] if rough]
+    gaps += [f"{len(rough)} of {len(stages)} stage costs are {which}s (stages {', '.join(str(s['id']) for s in rough)}).{more}"
+             for which, more in (("upper estimate", ""), ("lower estimate", " The gate was not counted as a stage then, so what its earlier rounds paid is not known, and it was not held to the limit of $1."))
+             if (rough := [s for s in stages if s["usd_is"].endswith(which)])]
     return {"RELEASES.md": _releases_page(releases, made), "RESULTS.md": _results_page(runs, stages, routing, releases, served, checks), "CLAIMS.md": _claims_page(root, runs, numbers, gaps)}
 
 
@@ -161,7 +177,7 @@ def _results_page(runs, stages, routing, releases, served, checks) -> str:
         mine = [s for s in stages if s["run_id"] == run["run_id"]]
         rows = [[s["id"], s["order"], s["stage"], s["harness"], s["model"], s["outcome"], _usd(s["usd"], s), _minutes(s["seconds"])] for s in mine]
         rows.append(["", "**All**", "", "", "", "", f"**${sum(s['usd'] for s in mine):.4f}**", f"**{_minutes(sum(s['seconds'] or 0 for s in mine))}**"])
-        parts.append(f"## {run['title']}\n\nRun `{run['run_id']}`.\n\n### Each stage\n\n{_table(['#', 'Order', 'Stage', 'Harness', 'Model', 'Outcome', 'Cost', 'Minutes'], rows)}\n\n~ is an upper estimate.")
+        parts.append(f"## {run['title']}\n\nRun `{run['run_id']}`.\n\n### Each stage\n\n{_table(['#', 'Order', 'Stage', 'Harness', 'Model', 'Outcome', 'Cost', 'Minutes'], rows)}\n\n~ is an upper estimate, ≥ a lower one.")
         rows = []
         for r in (r for r in releases if r["run_id"] == run["run_id"]):
             its = [s for s in mine if s["order"] == r["order"]]
@@ -224,7 +240,7 @@ def _middle(rows: list[dict[str, str]], key: str) -> str:
 
 
 def _usd(usd: float, stage: dict[str, Any]) -> str:
-    return f"{'' if stage['usd_is'] == 'measured' else '~'}${usd:.4f}"
+    return f"{ {'measured': '', 'a lower estimate': '≥ '}.get(stage['usd_is'], '~') }${usd:.4f}"
 
 
 def _minutes(seconds: float | None) -> str:

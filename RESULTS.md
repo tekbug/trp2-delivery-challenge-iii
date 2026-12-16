@@ -21,16 +21,18 @@ Run `01a27b6b-e34e-71b9-b248-ccbcce46fe0f`.
 | 8 | halden-change-1 | discovery | direct | google/gemini-4-neon | passed | $0.0850 | 1.2 |
 | 9 | halden-change-1 | judge | direct | anthropic/claude-opus-5-5 | passed | $0.2736 | 0.8 |
 | 10 | halden-change-1 | build | pi-1.8.0 | router/auto | passed | $0.1529 | 1.5 |
-|  | **All** |  |  |  |  | **$1.7058** | **28.3** |
+| gate-1 | halden-order-1 | gate | direct | z-ai/glm-5.3 | passed | ≥ $0.0086 |  |
+| gate-2 | halden-change-1 | gate | direct | google/gemini-4-neon, z-ai/glm-5.3 | passed | ≥ $0.1792 |  |
+|  | **All** |  |  |  |  | **$1.8936** | **28.3** |
 
-~ is an upper estimate.
+~ is an upper estimate, ≥ a lower one.
 
 ### Each accepted change
 
 | Order | Version | Cost | Minutes from order to live | Stages |
 | --- | --- | --- | --- | --- |
-| halden-order-1 | 1 | $1.1942 | 17.4 | 7 |
-| halden-change-1 | 2 | $0.5116 | 5.3 | 3 |
+| halden-order-1 | 1 | $1.2028 | 17.4 | 8 |
+| halden-change-1 | 2 | $0.6908 | 5.3 | 4 |
 
 ### Deliveries
 

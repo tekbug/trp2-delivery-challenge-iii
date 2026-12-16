@@ -55,7 +55,7 @@ every row at 3.
 | The app uses a name in a spelling the service does not know | Practice tries it without its mark. The gate refuses the wrong spelling and tells the builder the right one | `test_practice.py`, `test_gate.py` |
 | A rule names a case, and no rule says what happens first in it | The mold follows every case to its end and names the sentence. Code asks up to three people about a case that has none | `test_discovery.py`. Not yet with real models |
 | A decision comes before the app has saved its request (was F24) | `base` holds it until that request is done, and sends it to the version that asked. If nothing is being worked on, it goes to the app at once | `test_base.py`, `test_twin.py` |
-| The practice step tries no action (was F25) | Code calls every service with what the answers so far hold, and asks for the refusals. The model comes after that, and is told once when it stops too early | `test_practice.py`: 17 of 17 services on the mock without a model. Not yet on a real run |
+| The practice step tries no action (was F25, and again in E018) | Code reads every record that people named, then calls every service with what the answers so far hold, and asks for the refusals, also when the model's money has ended. The model comes after that, and is told once when it stops too early | `test_practice.py`: 17 of 17 services on the mock without a model. Not yet on a real run |
 | A service refuses `#sales` without naming it | It is tried again without its mark whatever the refusal says. Before, this never worked on the real service | `test_practice.py` |
 | A restart counts an unfinished stage at its full share (was F28) | Each stage notes what it has spent while it runs, with the call it is in at its highest price | `test_records.py` |
 | The correction of the rules is cut off for lack of money | $0.055 is kept for it, where it needed about $0.04 and had $0.02 | The costs in E015. Not yet with real models |
@@ -64,6 +64,8 @@ every row at 3.
 
 | # | What goes wrong | What it would cost us | Fixed in plan step |
 | --- | --- | --- | --- |
+| F29 | **The sandbox's model service offers none of the models we use.** The harness asks it for its list and takes what is there, but a model that is missing has no stand-in of ours | Nothing is built in the sandbox | When the assignment page names the models |
+| F30 | **The finished app runs as our own user.** Its builder never saw the hidden checks or our keys, but its code could read files that we can read. On the Mac and in the sandbox's image alike. None of the released apps imports anything that opens files, the network or other programs | The checks of the next version would prove nothing | Not planned before Saturday |
 | F20 | **A fix round finds no money.** A first app costs about $0.78, so one fix round fits, and no more | The order fails, because nothing goes live with a failed check (the user's decision) | Open |
 | F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |
 | F26 | **"Keeping the rest of the kit" is read as missing parts,** and the customer gets 15% too little (TK-109, E015). The builder is now told to name what looks like a fact and is not, and the examiner writes a check for it. Not yet shown with real models | Wrong refunds | Next build |
@@ -78,7 +80,7 @@ every row at 3.
 | F11 | **The change takes longer to build than the shift lasts.** Tried once with real models, and it did not go live (E014). New work waits, so nothing wrong is paid, but nothing is solved either | The points for the change, and every ticket after it | 4, next rehearsal |
 | F12 | **Nobody can stop a run halfway.** Agent stages, discovery, and examiner stop with `var/STOP` (15 Dec). Open: stopping one order, and what happens to live traffic | No kill switch, which the brief asks for | 4 |
 | F13 | **The address changes or the Mac sleeps during a run** | All deliveries missed. One of three runs lost | 5 |
-| F14 | **Our mock is wrong about Sim Hours** where the Halden run showed nothing: another client may use other services, scheduled jobs or signed webhooks | We pass at home and fail there | Friday: one contract check and the practice copy first |
+| F14 | **Our mock is wrong about Sim Hours** where the Halden run showed nothing: another client may use other services or scheduled jobs. Nothing tells us how the sandbox's webhooks, limits and git remote really look: we built them from one page of the brief | We pass at home and fail there | Friday: one contract check and the practice copy first |
 | F15 | **Neon is down.** It is the only model allowed to write, so it has no backup. `BuildPipeline` retries within remaining build budget | The build fails after retries | 3.6 |
 | F16 | **A first app costs more than its share.** Three first builds cost $0.275, $0.310 and $0.327, and whole orders $0.69 and $0.91 (E011, E013) | The build stops unfinished | 4: a change order must cost less than a first app |
 
