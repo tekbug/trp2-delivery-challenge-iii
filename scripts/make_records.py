@@ -89,7 +89,7 @@ def routing_changes(root: Path, product_id: str) -> list[dict[str, Any]]:
     for file in sorted((root / "conversations" / product_id).glob("*/calls.jsonl")):
         calls = [{"model": c["model"], "usd": c["usd"], "s": c.get("seconds") or 0, "about": c["purpose"],
                   "failed": "" if c["status"] == 200 and not c.get("problem") else c.get("problem") or f"the service answered {c['status']}"} for c in _lines(file)]
-        found += _changes(calls, {"order": file.parent.name, "stage": "discovery"})
+        found += _changes(calls, {"product": product_id, "order": file.parent.name, "stage": "discovery"})
     for file in sorted((root / "var" / "stages" / product_id).glob("*/router.jsonl")):
         calls = []
         for r in (r for r in _lines(file) if r.get("kind") == "decision" and r.get("actual")):
@@ -97,7 +97,7 @@ def routing_changes(root: Path, product_id: str) -> list[dict[str, Any]]:
             calls.append({"model": r["actual"]["model"].removeprefix("openrouter/"), "usd": r["actual"]["usd"], "s": r["actual"]["latency_s"],
                           "about": "; ".join(rules.get(w, w) for w in why), "failed": "the call failed" if r["actual"]["stop"] == "error" else ""})
         stage = json.loads((file.parent / "result.json").read_text())["stage"]
-        found += _changes(calls, {"order": re.sub(rf"^\d+-\d+-|-{stage}$", "", file.parent.name), "stage": stage})
+        found += _changes(calls, {"product": product_id, "order": re.sub(rf"^\d+-\d+-|-{stage}$", "", file.parent.name), "stage": stage})
     return found
 
 
@@ -187,8 +187,7 @@ def _results_page(runs, stages, routing, releases, served, checks) -> str:
         products = {s["product"] for s in mine}
         if its := [c for c in checks if c["product"] in products]:
             parts.append("### Hidden checks\n\n" + _checks_tables(its))
-        orders = {s["order"] for s in mine}
-        rows = [[c["order"], c["stage"], c["from"], c["to"], c["reason"], _shown(c["before"]), _shown(c["after"])] for c in routing if c["order"] in orders]
+        rows = [[c["order"], c["stage"], c["from"], c["to"], c["reason"], _shown(c["before"]), _shown(c["after"])] for c in routing if c["product"] in products]
         parts.append(f"### Routing changes inside a stage\n\n{_table(['Order', 'Stage', 'From', 'To', 'Why', 'Before', 'After'], rows)}")
     return "\n\n".join(parts) + "\n"
 
