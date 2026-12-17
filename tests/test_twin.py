@@ -15,8 +15,9 @@ from twin.contract_check import SCENARIO as CONTRACT
 from twin.contract_check import contract_check
 from twin.desk import Desk, Refused, customer_id
 from twin.halden import EXAMPLES, PRACTICE, SHIFT, TEN_EXAMPLES
-from twin.real import KEPT, add, fields
+from twin.real import KEPT, add, fields, together
 from twin.run import Run
+from twin.scenario import Job
 
 pytestmark = pytest.mark.anyio
 
@@ -159,10 +160,12 @@ async def test_the_services_answer_and_refuse_in_the_shapes_of_the_real_run():
              ("payments_replacement", line), ("policy_list", {}), ("policy_read", {"page_id": "returns-policy"}), ("policy_read", {"page_id": "X"}),
              ("teamchat_request_approval", {"channel": "refund-approvals", "subject": "PT-1", "amount": 5, "reason": "r"}),
              ("teamchat_request_approval", {"channel": "#refund-approvals", "subject": "PT-1", "amount": 5, "reason": "r"}),
-             ("teamchat_get_approval", {"approval_id": "ap_1"}), ("teamchat_get_approval", {"approval_id": "X"}), ("teamchat_post", {"channel": "support", "text": "a"})]
+             ("teamchat_get_approval", {"approval_id": "ap_1"}), ("teamchat_get_approval", {"approval_id": "X"}), ("teamchat_post", {"channel": "support", "text": "a"}),
+             ("teamchat_post", {"channel": "#support", "text": "a"}), ("payments_exchange", {"order_id": "PO-1", "line_id": "L1", "sku": "s"}),
+             ("payments_exchange", {"order_id": "X", "line_id": "L1", "sku": "s"}), ("payments_replacement", {"order_id": "X", "line_id": "L1"})]
     for tool, args in calls:
         service = seen.setdefault(tool, {"answer": {}, "refusals": {}})
-        keyed = {"idempotency_key": next(key)} if tool.split("_", 1)[1] in ("note", "reply", "set_status", "credit", "label", "refund", "replacement", "request_approval", "post") else {}
+        keyed = {"idempotency_key": next(key)} if tool.split("_", 1)[1] in ("note", "reply", "set_status", "credit", "label", "refund", "replacement", "exchange", "request_approval", "post") else {}
         try:
             service["answer"] = add(service["answer"], fields(await getattr(desk, tool)(**args, **keyed)))
         except Refused as e:
@@ -170,6 +173,23 @@ async def test_the_services_answer_and_refuse_in_the_shapes_of_the_real_run():
     for tool, service in seen.items():
         assert service["answer"] == real[tool]["answer"], tool
         assert service["refusals"].items() <= real[tool]["refusals"].items(), tool
+
+
+def test_what_one_real_run_showed_is_not_lost_when_the_next_is_learned():
+    one = {"services": {"pay": {"answer": {"ok": "bool", "lines": "list"}, "refusals": {"too_much": ["error"]}}}, "events": {"a.created": ["id"]}, "seconds": {"r1": [1.0, 2.0]}}
+    two = {"services": {"pay": {"answer": {"ok": "bool", "lines[].id": "str"}, "refusals": {"unknown": ["error"]}}}, "events": {}, "seconds": {"r2": [3.0]}}
+    both = together(together({}, one), two)
+    assert both["services"]["pay"] == {"answer": {"lines[].id": "str", "ok": "bool"}, "refusals": {"too_much": ["error"], "unknown": ["error"]}}
+    assert both["events"] == one["events"] and both["calls_timed"] == 3 and both["seconds_by_tenth"][-1] == 3.0
+    assert together(both, two) == both
+
+
+async def test_a_scheduled_job_comes_twice_under_two_request_ids_and_counts(tmp_path):
+    job = Job(5, "schedule.weekly", {"job": "weekly", "week": "2026-W51"}, {"sold": 3}, again_at=9)
+    report = await play(tmp_path, replace(TEN_EXAMPLES, jobs=(job,)), shift_s=1)
+    sent = [(e["request_id"], e["kind"]) for e in report["log"] if e["about"] == "weekly"]
+    assert sent == [("job-1", "schedule.weekly"), ("again-job-1", "schedule.weekly")]
+    assert report["jobs"]["wrong"] == {"schedule.weekly 2026-W51": ["filed [], should be once {'sold': 3}"]} and not report["passed"], "an app that says handled and does nothing"
 
 
 async def in_the_world(tmp_path, check):

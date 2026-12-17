@@ -22,8 +22,8 @@ missed; a duplicate approval event; a help desk outage; a ticket that hides an i
 
 ## From the real run
 
-On 15 December 2026 we played the real Halden Trail (E015). [real.json](real.json) keeps what it taught us: every field the services answer with, every refusal, and how long they
-took. It holds no client's words and nothing of the grade. After another real run, learn again and see what moved:
+We have played the real Halden Trail twice (E015, E019). [real.json](real.json) keeps what both taught us: every field the services answer with, every refusal, and how long they
+took. It holds no client's words and nothing of the grade. After another real run, add it and see what is new. Nothing that an earlier run showed is lost:
 
 ```bash
 .venv/bin/python -m twin.real <debrief> var/products/<product>/steps-v1.jsonl var/products/<product>/steps-v2.jsonl
@@ -51,7 +51,7 @@ git diff twin/real.json && .venv/bin/python -m pytest tests/test_twin.py
 
 ## Not mocked
 
-Customers never answer a reply or an offer. There is no scheduled job, no model service with a budget, and no sandbox.
+Customers never answer a reply or an offer. No model service with a budget, and no sandbox. The ferry company has one scheduled job, and how its payload looks comes from the public guide, not from a run.
 
 ## Why we trust it
 
