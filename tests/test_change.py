@@ -20,6 +20,7 @@ from harness.store import Caps, Store
 from tests.conftest import call_in, open_door, order, until, until_state
 from tests.fake_models import FakeMind
 from tests.test_discovery import ENOUGH, LATE, NO_CHANGES, ROUND, WHOLE, ask, asks, line
+from tests.test_gate import _suite
 from tests.test_pipeline import APP, FACTORY, LIBRARY, PRICES, REQUEST, WORKING_TEST, ScriptedStageRunner
 from twin.desk import Desk, Seed
 from twin.server import World
@@ -81,7 +82,7 @@ class FakeExaminer:
 
     def __init__(self, checks_dir: Path, takes_s: float = 0.0, fails_at: int = 0):
         self.checks_dir, self.takes_s, self.fails_at = checks_dir, takes_s, fails_at
-        self.asked = []
+        self.asked, self.looked_at, self.corrects, self.tells, self.checks = [], [], None, {}, []
 
     async def write_suite(self, run, *, version, earlier, conversation, **_):
         self.asked.append((version, earlier is not None, conversation))
@@ -90,7 +91,11 @@ class FakeExaminer:
             if version == self.fails_at:
                 raise OutOfMoney("no money for the checks")
             work.cost_usd = 0.2
-        return CheckSuite(product_id=run.order.product_id, version=version, examiner_model="fake", checks=[]), self.checks_dir
+        return CheckSuite(product_id=run.order.product_id, version=version, examiner_model="fake", checks=self.checks), self.checks_dir
+
+    async def second_look(self, run, *, suite, failed, **_):
+        self.looked_at.append([*failed])
+        return (self.corrects(suite), {}) if self.corrects else (suite, self.tells)
 
 
 class Workshop:
@@ -141,6 +146,23 @@ async def final(door, product, request) -> dict:
         return door.store.delivery(product, request["request_id"])["final_outcome"]
 
     return json.loads(await until(outcome, 10))
+
+
+async def test_a_red_check_is_looked_at_once_before_anything_is_repaired(tmp_path):
+    red = [("It pays too much, or it charges twice.", True)]
+    for corrects, gate, ends, builds in ((lambda suite: suite.model_copy(update={"checks": _suite().checks[1:]}), FakeGate(red), "live", 1),
+                                         (None, FakeGate(red, red), "failed", 2)):
+        here = tmp_path / ends
+        async with Workshop(here, writes(2), writes(2), gate=gate) as shop:
+            shop.examiner.corrects, shop.examiner.tells, shop.examiner.checks = corrects, {"C0": "It charges twice."}, _suite().checks[:1]
+            async with open_door(here / "door", shop.pipeline) as door, call_in(door) as sim:
+                await sim.call("submit_order", **shop.order())
+                await until_state(sim, ends, "tool-library-build")
+                assert shop.examiner.looked_at == [["C0"]] and len(shop.stages.calls) == builds
+                if ends == "live":
+                    assert "corrected 1" in shop.world.release["notes"] and door.store.kept(door.store.latest_order("tool-library-build"), "suite")["checks"][0]["id"] == "CHK-SAFE"
+                else:
+                    assert "It charges twice." in shop.stages.calls[1].prompt and "pays too much" not in shop.stages.calls[1].prompt, "one clear fault, not a list of them"
 
 
 async def test_new_work_waits_for_the_new_rules_and_old_work_ends_by_the_old_ones(tmp_path):

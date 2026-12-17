@@ -20,12 +20,14 @@ from harness.judge import (
     CheckSuite,
     DeliveryStep,
     Examiner,
+    Look,
     Variant,
     MockResponse,
     assert_disjoint_models,
     invented_fields,
     invented_words,
     numbers_out_of_nowhere,
+    put_right,
     rule_coverage_map,
     uncovered_rules,
     what_is_wrong,
@@ -572,7 +574,8 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
             ),
         ],
     )
-    fake_opus = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in suite_for_lib.checks]})])
+    fake_opus = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in suite_for_lib.checks]}),
+                               _anthropic_tool_reply("SecondLook", {"looks": [{"check": "CHK-LIB-1", "reason": "It is right.", "is_right": True}]})])
     world = World(LIBRARY, Desk(Seed([], [], {})), Desk(Seed([], [], {})), FACTORY, APP)
     world.order_id = "tool-library-build"
     deployer = ProcessManager(tmp_path / "products")
@@ -621,7 +624,67 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
                 assert "did not send a customer reply" in stages.calls[1].prompt
                 assert stages.calls[1].prompt.startswith("Fix the client's application")
                 assert "CHK-LIB-1" not in stages.calls[1].prompt and "T-1" not in stages.calls[1].prompt
-                assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "gate", "build-2", "gate"]
+                assert [s["stage"] for s in door.store.stages("run-1")] == ["discovery", "judge", "build", "gate", "judge-again", "build-2", "gate"]
     finally:
         mind.released.set()
         await deployer.close()
+
+
+def _look(*corrected: dict, statements=("M2",)) -> Look:
+    return Look(check="CHK-PAY", reason="It mixes two cases.", is_right=False, statements=[*statements], corrected=[{"like": "CHK-PAY"} | c for c in corrected])
+
+
+def _put_right(look: Look) -> list[CheckCase]:
+    return put_right(_suite().checks[0], look, mold=_mold(), taken={"CHK-PAY", "CHK-SAFE"}, samples=[], services=SERVICES)
+
+
+def test_a_corrected_check_may_split_in_two_and_may_never_ask_for_less():
+    less_paid = {"/world_responses/0/response/paid": 40.0, "/assertions/0/amounts/amount": "round(40 - 10, 2)"}
+    two = _put_right(_look({"id": "CHK-PAY", "set": less_paid}, {"id": "CHK-B", "set": {"/title": "The other case"}}))
+    assert [c.id for c in two] == ["CHK-PAY", "CHK-B"] and all(c.moves_money for c in two)
+    only_forbids = [{"kind": "tool_not_called", "tool": "case_get"}]
+    for look, why in ((_look({"id": "CHK-PAY", "set": less_paid}, statements=()), "names no rule"),
+                      (_look({"id": "CHK-B", "set": less_paid}), "under its own id"),
+                      (_look({"id": "CHK-PAY", "set": less_paid}, {"id": "CHK-SAFE", "set": {}}), "a new id"),
+                      (_look({"id": "CHK-PAY", "set": {}}), "nothing in it is different"),
+                      (_look({"id": "CHK-PAY", "set": {"/covers_rules": ["M1"]}}), "nothing covers"),
+                      (_look({"id": "CHK-PAY", "set": {"/assertions": only_forbids}}), "demands less"),
+                      (_look({"id": "CHK-PAY", "set": {"/assertions/0/args_contains/amount": 91.0}}), "no real answer")):
+        with pytest.raises(ValueError, match=why):
+            _put_right(look)
+
+
+async def test_a_check_that_stays_red_is_looked_at_again_and_nothing_goes_live_with_a_red_one(tmp_path):
+    """The app is right. The check asks it to pay for a case that is blocked."""
+    wrong = _suite().checks[0].model_copy(deep=True)
+    wrong.world_responses[0].response["blocked"] = True
+    right = {"check": "CHK-PAY", "reason": "The case is blocked, and the rule forbids the payout.", "is_right": False, "statements": ["M2"],
+             "corrected": [{"id": "CHK-PAY", "like": "CHK-PAY", "set": {"/world_responses/0/response/blocked": False}}]}
+    gives_it_away = {"check": "CHK-PAY", "reason": "A right app passes it.", "is_right": True, "statements": ["M1"], "tell": "Under M1 the case K-1 gets 90."}
+    stands = gives_it_away | {"tell": "Under M1 every case that is not blocked is paid, less the $10."}
+    repo, store = tmp_path / "repo", Store(tmp_path / "h.db")
+    prepare_product_repo(repo, mold=_mold(), services=SERVICES)
+    (repo / "app.py").write_text(REFERENCE_APP)
+    gate = ReleaseGate(money_repeats=2)
+    fake = FakeAnthropic([_anthropic_tool_reply("SecondLook", {"looks": [look]}) for look in (gives_it_away, stands, right)])
+    try:
+        async with serving(fake.app) as url:
+            examiner = Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "checks", stop_file=tmp_path / "STOP", pause_s=0.01)
+            suite = _suite().model_copy(update={"checks": [wrong, _suite().checks[1]]})
+            report = await gate.evaluate(suite=suite, services=SERVICES, repo_path=repo, version="1", mold=_mold())
+            assert [r.passed for r in report.results] == [False, True]
+            failed = {r.check_id: r.calls for r in report.results if not r.passed}
+            run = an_order(store)
+            same, told = await examiner.second_look(run, suite=suite, failed=failed, mold=_mold(), services=SERVICES)
+            assert same == suite and told == {"CHK-PAY": stands["tell"]}, "a check that is right stays, and the builder hears nothing that stands only in the check"
+            now, _ = await examiner.second_look(run, suite=suite, failed=failed, mold=_mold(), services=SERVICES)
+        asked = fake.seen[0]["messages"][0]["content"][0]["text"]
+        assert "Blocked cases get no payout." in asked and "case_reply" in asked and "handle(ctx" not in asked, "the rules and the calls, never the code"
+        assert "CHK-SAFE" not in asked and "gives away 90, K-1" in fake.seen[1]["messages"][0]["content"][1]["text"]
+        again = await gate.evaluate(suite=now, services=SERVICES, repo_path=repo, version="1", mold=_mold(), known=[r for r in report.results if r.passed])
+        assert again.passed_count == again.total == 2
+        on_record = json.loads((tmp_path / "checks" / "p-1" / "v1" / "second_look.json").read_text())
+        assert on_record[0]["reason"] == right["reason"] and on_record[0]["was"]["id"] == "CHK-PAY" and on_record[0]["instead"]
+        assert [(s["stage"], s["outcome"]) for s in store.stages("r1")] == [("judge-again", "passed")] * 2
+    finally:
+        store.close()

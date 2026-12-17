@@ -11,7 +11,7 @@ from .change import Amendment
 from .contract import Release, for_the_world
 from .deploy import DeployError, ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
-from .gate import GateReport, ReleaseGate
+from .gate import CheckOutcome, GateReport, ReleaseGate, sanitize_symptoms
 from .home import Home, OrderHome
 from .judge import CheckSuite, Examiner, assert_disjoint_models
 from .mold import Conversation, Mold
@@ -26,6 +26,7 @@ DEFAULT_BUILD_MODELS = ("z-ai/glm-5.3:free", "z-ai/glm-5.3", "google/gemini-4-ne
 DEFAULT_LIVE_MODELS = ("z-ai/glm-5.3@z-ai", "google/gemini-4-neon@google-ai-studio+google-vertex/global")
 
 MOST_IN_NOTES = 1800
+MOST_LOOKED_AT = 5
 
 BUILD_PROMPT = """Build the client's application in this repository.
 
@@ -98,7 +99,10 @@ class BuildState:
     attempt: int = 1
     commit: str = ""
     problem: str = "build failed"
-    best_passed: int = -1
+    red: list[str] = field(default_factory=list)
+    looked: list[str] = field(default_factory=list)
+    told: dict[str, str] = field(default_factory=dict)
+    corrected: int = 0
     passed: str = ""
 
 
@@ -229,6 +233,21 @@ class BuildPipeline:
         def no_checks() -> bool:
             return writing.done() and (writing.cancelled() or writing.exception() is not None)
 
+        async def gate(suite: CheckSuite, known: list[CheckOutcome] = ()) -> GateReport:
+            run.at("testing", "gate", f"Running {len(suite.checks) - len(known)} hidden checks.")
+            readers = ", ".join(m.partition("@")[0] for m in self.config.live_models)
+            with run.stage("gate", harness="direct", model=readers, most_usd=min(self.config.gate_usd, run.left_usd())) as work:
+                report = await self.gate.evaluate(
+                    suite=suite, services=services, repo_path=repo_path, version=version, mold=mold, model_url=model[0], model_key=model[1],
+                    model_names=self.config.live_models, keep_dir=self.examiner.checks_dir / run.order.product_id / f"v{mold.version}", samples=samples, known=known)
+                work.outcome = "passed" if report.passed_count == report.total and not report.environment_error else "failed"
+                work.cost_usd, work.tokens_in, work.tokens_out = report.usd, report.tokens_in, report.tokens_out
+                work.note = report.environment_error or f"{report.passed_count} of {report.total} hidden checks passed. The cost is what the app paid to read their messages."
+            if report.environment_error:
+                raise BuildError(report.environment_error)
+            return report
+
+        corrected: CheckSuite | None = None
         while not state.passed and state.attempt <= self.config.max_build_attempts:
             if not state.commit and not await self._build(run, home, state, repo_path, expected_base, first_prompt, no_checks) and not no_checks():
                 break
@@ -236,35 +255,36 @@ class BuildPipeline:
                 await writing
             if not state.commit:
                 continue
-            suite = await writing
+            suite = corrected or await writing
             if self.gate is None or suite is None:
                 return state.commit, ""
-            run.at("testing", "gate", f"Running {len(suite.checks)} hidden checks.")
-            readers = ", ".join(m.partition("@")[0] for m in self.config.live_models)
-            with run.stage("gate", harness="direct", model=readers, most_usd=min(self.config.gate_usd, run.left_usd())) as work:
-                report: GateReport = await self.gate.evaluate(
-                    suite=suite, services=services, repo_path=repo_path, version=version, mold=mold, model_url=model[0], model_key=model[1],
-                    model_names=self.config.live_models, keep_dir=self.examiner.checks_dir / run.order.product_id / f"v{mold.version}", samples=samples)
-                work.outcome = "passed" if report.passed_count == report.total and not report.environment_error else "failed"
-                work.cost_usd, work.tokens_in, work.tokens_out = report.usd, report.tokens_in, report.tokens_out
-                work.note = report.environment_error or f"{report.passed_count} of {report.total} hidden checks passed. The cost is what the app paid to read their messages."
-            if report.environment_error:
-                raise BuildError(report.environment_error)
+            report = await gate(suite)
+            if doubted := dict([(r.check_id, r.calls) for r in report.results if not r.passed and r.check_id not in state.looked][:MOST_LOOKED_AT]):
+                corrected, told = await self.examiner.second_look(run, suite=suite, failed=doubted, mold=mold, services=services, samples=samples)
+                state.looked += doubted
+                state.told |= told
+                if corrected.checks != suite.checks:
+                    state.corrected += sum(c not in corrected.checks for c in suite.checks)
+                    state.looked += [c.id for c in corrected.checks if c not in suite.checks]
+                    run.keep("suite", corrected.model_dump())
+                    run.keep("build", asdict(state))
+                    report = await gate(corrected, [r for r, c in zip(report.results, suite.checks) if c in corrected.checks])
+            red = [r.check_id for r in report.results if not r.passed]
             unchecked = f" Nothing checks: {', '.join(report.uncovered_rules)}." if report.uncovered_rules else ""
             passed = f"({report.passed_count}/{report.total} checks)"
-            if report.passed_count == report.total:
-                state.passed = f"Gate passed {passed}.{unchecked}"
+            if not red:
+                second_look = f" The examiner corrected {state.corrected} of its checks after a second look." if state.corrected else ""
+                state.passed = f"Gate passed {passed}.{second_look}{unchecked}"
                 run.keep("build", asdict(state))
                 await home.fixed(f"Every hidden check passes with {state.commit}.")
                 break
             state.problem = f"gate failed ({report.passed_count}/{report.total} checks passed){unchecked}"
-            got_better = report.passed_count > state.best_passed
-            is_stuck = state.attempt > 1 and not got_better
+            is_stuck = state.attempt > 1 and len(red) >= len(state.red)
             if is_stuck:
                 state.problem = f"stopped early: {state.problem} with no improvement over previous attempt"
-            state.best_passed = max(state.best_passed, report.passed_count)
-            state.prompt = FIX_PROMPT + ("\n".join(f"- {s}" for s in report.symptoms) or "- One or more acceptance checks failed.")
-            await home.found(f"Version {version}, try {state.attempt}: {report.total - report.passed_count} of {report.total} hidden checks failed", report.symptoms)
+            state.red, symptoms = red, sanitize_symptoms(report.results, state.told)
+            state.prompt = FIX_PROMPT + ("\n".join(f"- {s}" for s in symptoms) or "- One or more acceptance checks failed.")
+            await home.found(f"Version {version}, try {state.attempt}: {len(red)} of {report.total} hidden checks failed", symptoms)
             state.attempt, state.commit = state.attempt + 1, ""
             run.keep("build", asdict(state))
             if is_stuck:

@@ -65,6 +65,7 @@ every row at 3.
 | The cheap model takes only 20 calls a minute, and the dear one steps in (was F21) | A reading waits for the cheap one, up to 45 seconds at the gate and 6 when a customer waits | `test_base.py`, E018: $0.056 for a gate that had cost $0.192 |
 | What the gate spends is in no record | It is a stage with its own share and cost | `test_gate.py`, E018 |
 | Builder and examiner guess the same word for a state | Code lists the words the services used. The examiner is sent back when it makes one up | `test_gate.py`, E018 |
+| **A hidden check is wrong, or the builder cannot tell which rule it broke** (was F32). In E019 that cost the whole change: 16 tickets and most of 13 points | Before a repair is paid for, the examiner looks again at each red check. It corrects the check, or tells the builder which rule was misread. Code refuses a correction that asks for less | `test_gate.py`, `test_change.py`, [E020](../experiments/README.md). Not yet in a full run |
 
 ## Open
 
@@ -73,7 +74,6 @@ every row at 3.
 | F29 | **The sandbox's model service offers none of the models we use.** The harness asks it for its list and takes what is there, but a model that is missing has no stand-in of ours | Nothing is built in the sandbox | When the assignment page names the models |
 | F30 | **The finished app runs as our own user.** Its builder never saw the hidden checks or our keys, but its code could read files that we can read. On the Mac and in the sandbox's image alike. None of the released apps imports anything that opens files, the network or other programs | The checks of the next version would prove nothing | Not planned before Saturday |
 | F31 | **No built app has met a scheduled job.** Discovery asks about them and the builder is told how they arrive, but neither Halden Trail nor the ferry company had one, and the brief says Friday's client has work that is no customer message | Those jobs are done wrong or not at all | Before Friday, [TRACKER](TRACKER.md) fix 3 |
-| F32 | **A hidden check asks for something no right app can do, and it blocks the release.** Seen in E019: one case mixed two halves of a rule that nobody had said. The builder may not see the check, so it repairs an app that is right, and nobody looks at the check again | The whole change: 16 tickets and most of 13 points | Before Friday, [TRACKER](TRACKER.md) fix 1 |
 | F33 | **Tickets wait for a change that has failed.** They are held for the new rules, and nothing lets them go when the order fails. Seen in E019 | Every ticket after the change, with no person told | Before Friday, [TRACKER](TRACKER.md) fix 2 |
 | F20 | **A repair finds little money.** A first app costs about $0.85 of its $1 with its gate (E018), so a repair gets $0.14 or less. Neither rehearsal needed one. In E019 the first repair of the change cost $0.25 and left $0.05 for the next | The order fails, because nothing goes live with a failed check (the user's decision) | Open |
 | F22 | **The examiner fails during a change.** The change then fails, because nothing may go live unchecked | Every ticket after the change waits until the shift ends | 4 |

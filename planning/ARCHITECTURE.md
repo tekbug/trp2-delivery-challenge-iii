@@ -57,7 +57,7 @@ flowchart LR
 | `products.py` | Scaffold a product git repo from `base/`, `mold.json`, `MOLD.md`, `services.json`, and `BUILD_GUIDE.md`; verify `base/` integrity and positive passing `unittest` runs |
 | `home.py` | Where others can see a product. On GitHub a GitHub App makes the repository, one issue for each order and one for each failed gate, and each commit names its run, order, stage and issue. In the sandbox the commits go to `SIMHOURS_GIT_REMOTE`. If it is down, the release goes on and the problem is kept |
 | `deploy.py` | Launch each product version as a standalone `python -m base` process sharing one SQLite DB, verify `GET /health`, and start an app that stopped by itself again at the same address |
-| `judge.py` | Independent Claude Opus 5.5 examiner reading the raw conversation + mold + `services.json` to write hidden holdout checks outside `products_dir` with full rule coverage. Similar checks come as their difference from another one, and the examiner is asked again, at most twice, until every rule has a check |
+| `judge.py` | Independent Claude Opus 5.5 examiner reading the raw conversation + mold + `services.json` to write hidden holdout checks outside `products_dir` with full rule coverage. Similar checks come as their difference from another one, and the examiner is asked again, at most twice, until every rule has a check. When a check is red it looks again: it corrects the check, or says which rule the app broke |
 | `gate.py` | Deterministic holdout runner (`GateWorld` MCP server + `ReleaseGate`): runs money-moving checks multiple times, enforces safety/idempotency assertions, returns symptoms only |
 | `planted.py` | After a run: puts one bug at a time into a copy of the released app's `rules.py` and writes which hidden checks catch it. The model's earlier answers are used again, so it costs about a cent |
 | `publish.py` | After a run: sends each product's repository to GitHub, and the hidden checks to a repository of their own |
@@ -108,7 +108,7 @@ about one order are two items. If the change fails, new work keeps waiting. Noth
 
 1. `submit_order` stores the order and answers at once. The work runs behind it.
 2. Stages run in order, each with money set aside from the order's $1. Discovery, practice, judge, build, gate.
-3. The gate releases a version only when the hidden checks pass. If not, the builder hears what went wrong, never the check, and tries again
+3. The gate releases a version only when the hidden checks pass. If not, the examiner looks at the red ones again. It corrects a check that is wrong. For the others the builder hears which rule it misread, never the check, and tries again
    while the order has money.
 4. The version gets its own copy of the code, starts beside any older one, and is checked for health.
 5. One database transaction makes it live. What was waiting for it goes to it.

@@ -37,7 +37,7 @@ def carry_over(run: OrderRun, earlier: Path, products_dir: Path) -> None:
         if build := store.kept(before, "build"):
             head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=old_repo, capture_output=True, text=True, check=True).stdout.strip()
             subprocess.run(["git", "reset", "-q", "--hard", build["commit"] or head], cwd=repo, check=True)
-            run.keep("build", build | {"attempt": 1, "best_passed": -1})
+            run.keep("build", {k: build[k] for k in ("prompt", "commit", "problem", "passed")})
     finally:
         store.close()
 

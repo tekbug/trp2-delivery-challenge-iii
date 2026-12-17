@@ -74,6 +74,25 @@ CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, a
 Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
 TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
 MOST_CORRECTIONS = 2
+WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
+
+SECOND_LOOK = f"""You are an independent QA examiner. You wrote hidden acceptance checks for a business app, and the app still fails those below. Either the app is wrong or the check is. Decide which, for each check.
+You see the client's rules, the check, and the calls that the app made. You NEVER see the app's code.
+
+For each check ask one question: would an app that follows every rule pass it?
+- If so, the check is right, and the app broke a rule. The check stays, and the app does not go live. That this app fails it proves nothing against it.
+- If not, the check is wrong. That is so only when it expects what a rule forbids, when it puts two cases into one that no rule puts together, when it expects something that the rules leave open, or when its own answers contradict each other.
+In doubt the check is right. `statements` names, by their ids, the rules that the app broke, or those that show that the check is wrong.
+
+When the check is right, the builder misread a rule, and will read only what you write in `tell`: which rule, what the app does now in such a case, and what a right app does instead. One to three sentences, in general words that hold for every such case. \
+The builder may not see the check: no ids, names, dates or amounts from it. Only numbers that stand in the rules.
+
+A check that is wrong is corrected, never dropped. Never change it so that this app passes: change it so that a right app passes and a wrong one still fails. Send in `corrected` what takes its place: the check under its own id, and when it had mixed two cases, \
+one more under a new id for the other case. Change as little as you can. Together they cover every rule that it covered, and at least one still demands a call that a wrong app would not make, if it did so before.
+Never calculate: a number that the app must work out is a formula in `amounts`. In the answers of the services use only the fields and words that you see there.
+`reason` is one or two sentences, and it comes before your verdict.
+
+{AS_A_DIFFERENCE}"""
 
 
 class MockResponse(BaseModel):
@@ -145,6 +164,23 @@ class ChangedChecks(BaseModel):
     still_right: list[str] = Field(default_factory=list)
     changed: list[Variant] = Field(default_factory=list)
     checks: list[CheckCase] = Field(default_factory=list)
+
+
+class Look(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    check: str
+    reason: str
+    is_right: bool
+    statements: list[str] = Field(default_factory=list)
+    tell: str = ""
+    corrected: list[Variant] = Field(default_factory=list)
+
+
+class SecondLook(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    looks: list[Look]
 
 
 class CheckSuite(BaseModel):
@@ -327,6 +363,39 @@ def applied(earlier: list[CheckCase], sent: DraftChecks | ChangedChecks) -> tupl
     return list((whole | now).values()), problems
 
 
+def put_right(check: CheckCase, look: Look, *, mold: Mold, taken: set[str], samples: list[Sample], services: list[dict[str, Any]]) -> list[CheckCase]:
+    """What takes the place of a check that was wrong. Refused when it would test less than the check did."""
+    now = [varied(check, v).model_copy(update={"moves_money": check.moves_money}) for v in look.corrected]
+    ids = [c.id for c in now]
+
+    def demands(checks: list[CheckCase]) -> bool:
+        return any(a.kind != "tool_not_called" for c in checks for a in c.assertions)
+
+    def made_up(checks: list[CheckCase]) -> set[str]:
+        found = (invented_fields(checks, samples), invented_words(checks, samples, services), numbers_out_of_nowhere(checks))
+        return {line for by_check in found for lines in by_check.values() for line in lines}
+
+    if not {*look.statements} & {s.id for s in mold.statements}:
+        raise ValueError("`statements` names no rule that shows it")
+    if check.id not in ids or len({*ids}) < len(ids) or {*ids} & (taken - {check.id}):
+        raise ValueError(f"`corrected` needs the check under its own id {check.id}, and a new id for each other one")
+    if check in now:
+        raise ValueError("nothing in it is different")
+    if lost := {*check.covers_rules} - {rule for c in now for rule in c.covers_rules}:
+        raise ValueError(f"nothing covers {', '.join(sorted(lost))} any more")
+    if (check.is_safety and not any(c.is_safety for c in now)) or not all(c.assertions for c in now) or (demands([check]) and not demands(now)):
+        raise ValueError("it would let a wrong app through: it demands less than before")
+    if new := made_up(now) - made_up([check]):
+        raise ValueError(f"these stand in no real answer and in no rule: {'; '.join(sorted(new))}")
+    return now
+
+
+def gives_away(told: str, mold: Mold) -> list[str]:
+    """Ids and numbers that stand in no rule. They can only come from the check."""
+    in_the_rules = {*WITH_A_DIGIT.findall(" ".join(f"{s.id} {s.name} {s.text}" for s in mold.statements))}
+    return sorted({*WITH_A_DIGIT.findall(told)} - in_the_rules)
+
+
 def what_stands_whole[Shape: BaseModel](cut: CutOff, shape: type[Shape]) -> Shape:
     try:
         sent = from_json(cut.said[cut.said.index("{"):], allow_partial=True)
@@ -352,9 +421,25 @@ def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[
                         f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
 
 
+def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, list[dict[str, Any]]]], services: list[dict[str, Any]], samples: list[Sample]) -> str:
+    cited = {rule for check, _ in failed.values() for rule in check.covers_rules}
+    rules = []
+    for s in mold.statements:
+        rules.append(f"- {s.id}{f' ({s.name})' if s.name else ''}: {s.text}{' [Nobody said this. It is a default that was added.]' if s.is_default else ''}")
+        rules += [f"  - {w.who}: “{w.words}”" for w in s.said if {s.id, s.name} & cited]
+    tools = {tool for check, calls in failed.values() for tool in [*(r.tool for r in check.world_responses), *(a.tool for a in check.assertions), *(c["tool"] for c in calls)]}
+    parts = ["## The client's rules\n\n" + "\n".join(rules),
+             f"## The services in these checks\n\n{json.dumps(what_goes_in([s for s in services if s['name'] in tools]), ensure_ascii=False)}",
+             f"## The words that they were seen to use\n\n{json.dumps({t: w for t, w in words_seen(samples).items() if t in tools}, ensure_ascii=False)}"]
+    for check, calls in failed.values():
+        made = [{k: v for k, v in c.items() if v and k != "duplicate_key"} for c in calls if not c.get("duplicate_key")]
+        parts.append(f"## Check {check.id}\n\n{check.model_dump_json(exclude_defaults=True)}\n\nThe calls that the app made, in order:\n\n{json.dumps(made, ensure_ascii=False)}")
+    return "\n\n".join(parts)
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
-                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08,
+                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08, look_usd: float = 0.12,
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0):
         assert_disjoint_models(model, builder_models)
         self.upstream = upstream
@@ -364,6 +449,7 @@ class Examiner:
         self.builder_models = builder_models
         self.most_usd = most_usd
         self.fill_usd = fill_usd
+        self.look_usd = look_usd
         self.usd_per_million = usd_per_million
         self.pause_s = pause_s
 
@@ -429,9 +515,59 @@ class Examiner:
         assert suite is not None
         return suite, dest
 
-    def _save(self, run: OrderRun, dest: Path, suite: CheckSuite | None, mold: Mold, purse: Purse) -> None:
+    async def second_look(self, run: OrderRun, *, suite: CheckSuite, failed: dict[str, list[dict[str, Any]]], mold: Mold, services: list[dict[str, Any]],
+                          samples: list[Sample] = ()) -> tuple[CheckSuite, dict[str, str]]:
+        """The same checks, with the wrong ones among the failed corrected, and for each of the others what the builder may hear.
+        `failed` holds the calls that the app made in each."""
+        purse = Purse(min(self.look_usd, run.left_usd()))
+        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, pause_s=self.pause_s)
+        dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
+        asked = {c.id: (c, failed[c.id]) for c in suite.checks if c.id in failed}
+        instead: dict[str, list[CheckCase]] = {}
+        tell: dict[str, str] = {}
+        records: dict[str, dict[str, Any]] = {}
+        run.at("testing", "examiner", f"Looking again at {len(asked)} hidden checks that the app still fails.")
+        with run.stage("judge-again", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+            purse.reports_to(partial(run.spent, work))
+            try:
+                user, then = _what_a_second_look_needs(mold, asked, services, samples), ""
+                for _ in range(2):
+                    sent = await client.ask(SECOND_LOOK, user, SecondLook, purpose="second look", least_tokens=600, most_tokens=4000, then=then)
+                    problems = []
+                    for look in (look for look in sent.looks if look.check in asked):
+                        check, record = asked[look.check][0], look.model_dump(exclude={"corrected"})
+                        if look.is_right:
+                            if leaks := gives_away(look.tell, mold):
+                                problems.append(f"{check.id}: `tell` gives away {', '.join(leaks)}, which stands in no rule")
+                                record["refused"] = problems[-1]
+                            elif look.tell:
+                                tell[check.id] = look.tell
+                        else:
+                            try:
+                                taken = {c.id for c in suite.checks} | {c.id for checks in instead.values() for c in checks}
+                                instead[check.id] = put_right(check, look, mold=mold, taken=taken, samples=samples, services=services)
+                                record["instead"] = [c.model_dump(exclude_defaults=True) for c in instead[check.id]]
+                            except (KeyError, IndexError, TypeError, ValueError) as e:
+                                problems.append(f"{check.id}: {str(e).splitlines()[0][:300]}")
+                                record["refused"] = problems[-1]
+                        records[check.id] = record | {"was": check.model_dump(exclude_defaults=True)}
+                    if not problems:
+                        break
+                    then = f"## What you sent\n\n{sent.model_dump_json(exclude_defaults=True)}\n\nCode refused these. Send only them again:\n" + "\n".join(f"- {p}" for p in problems)
+            except (OutOfMoney, ModelFailed) as e:
+                work.outcome, work.note = "failed", str(e)
+            else:
+                work.note = f"{len(instead)} of {len(asked)} checks were wrong and are corrected, the others stand."
+            finally:
+                work.cost_usd, work.tokens_in, work.tokens_out = purse.spent_usd, purse.tokens("prompt"), purse.tokens("output")
+                suite = suite.model_copy(update={"checks": [now for c in suite.checks for now in instead.get(c.id, [c])]})
+                self._save(run, dest, suite, mold, purse, calls="calls-again.jsonl")
+                (dest / "second_look.json").write_text(without_secrets(json.dumps([*records.values()], indent=2, ensure_ascii=False) + "\n", run.order), encoding="utf-8")
+        return suite, tell
+
+    def _save(self, run: OrderRun, dest: Path, suite: CheckSuite | None, mold: Mold, purse: Purse, calls: str = "calls.jsonl") -> None:
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "calls.jsonl").write_text(
+        (dest / calls).write_text(
             without_secrets("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in purse.calls), run.order),
             encoding="utf-8",
         )

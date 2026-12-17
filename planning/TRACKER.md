@@ -13,11 +13,11 @@
 
 ## To fix before Friday
 
-Seen in the run that nobody touched (E019). **None is built yet.** In this order:
+Seen in the run that nobody touched (E019). In this order:
 
 | # | What went wrong | The fix | Done when |
 | --- | --- | --- | --- |
-| 1 | **A wrong check blocks the release** (F32). Check `n7` asked for something no right app could do, and the repairs used up the order's money | A check that is still red after a repair gets a second look from the examiner: the check, the rules it stands for and what the app did. It confirms the check or corrects it, with its reason on record. No check is removed, and nothing goes live with a red one | The version of E019 that was stopped, which we kept, goes through the gate again and `n7` is corrected. A few cents |
+| 1 | **A wrong check blocks the release** (was F32). The change of E019 stopped at check `n7`, and the repairs used up the order's money | **Built 17 December.** Before a repair is paid for, the examiner looks again at each red check. It corrects the check, or tells the builder which rule was misread. No check is removed, and nothing goes live with a red one | Done on what we kept, for 24 cents in all ([E020](../experiments/README.md)): `n7` is corrected, the stopped version passes, and 5 checks that had caught a bug all stand |
 | 2 | **Tickets wait for a change that has failed** (F33). 16 of 40 got no work at all | Every app gets a way to hand an item to a person without deciding it, with its own check. When a change fails, the harness uses it for the waiting items. **Agreed by the user, 16 December.** Why a person and not the old app: [DESIGN.md](DESIGN.md), choice 7h | On the mock, a change that fails leaves no item waiting, and no money moves by the old rules |
 | 3 | **No app of ours has met a scheduled job** (F31). Friday's client will probably have some ([what the guide says](../research/factory-contract-guide.md)) | The ferry company gets a weekly report that comes as `schedule.<name>` | An app built for it files the right report once, also when the job comes twice |
 | 4 | **The mock forgets the run before.** `python -m twin.real` keeps only the last run it read | It adds to what it knows | The refusals of both real runs are in `twin/real.json` |

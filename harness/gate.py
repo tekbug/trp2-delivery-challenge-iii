@@ -221,6 +221,7 @@ class CheckOutcome:
     passed: bool
     symptom: str
     details: list[str] = field(default_factory=list)
+    calls: list[dict[str, Any]] = field(default_factory=list, repr=False)
 
 
 @dataclass(frozen=True)
@@ -265,15 +266,15 @@ class GateReport:
         }
 
 
-def sanitize_symptoms(results: list[CheckOutcome]) -> list[str]:
-    """Return symptoms only: never include check IDs, input payloads, or expected literals."""
+def sanitize_symptoms(results: list[CheckOutcome], told: dict[str, str] | None = None) -> list[str]:
+    """Return symptoms only: never include check IDs, input payloads, or expected literals. `told` is what the examiner said on a second look."""
     seen: list[str] = []
     for outcome in results:
         if outcome.passed:
             continue
         rules = ", ".join(outcome.covers_rules) if outcome.covers_rules else "unspecified rule"
         tag = "Safety check" if outcome.is_safety else ("Money-moving check" if outcome.moves_money else "Rule check")
-        text = outcome.symptom.strip() or "Observed external service behavior did not match the client's rule."
+        text = (told or {}).get(outcome.check_id) or outcome.symptom.strip() or "Observed external service behavior did not match the client's rule."
         if any("delivery returned HTTP 500" in d for d in outcome.details):
             text = f"{text} (The product returned HTTP 500; check unhandled exceptions and defensive parsing of external service response fields.)"
         if 0 < outcome.passed_runs < outcome.runs:
@@ -309,7 +310,9 @@ class ReleaseGate:
         model_names: tuple[str, ...] = (),
         keep_dir: Path | None = None,
         samples: list[Sample] | None = None,
+        known: list[CheckOutcome] = (),
     ) -> GateReport:
+        """`known` are results of the same commit that still hold. Their checks do not run again."""
         if not suite.checks:
             report = GateReport(False, 0, 0, self.money_repeats, "empty check suite", uncovered_rules(mold, []), [], [])
             self._save(keep_dir, report)
@@ -318,7 +321,7 @@ class ReleaseGate:
         at_once = asyncio.Semaphore(self.at_once)
         readings: list[dict[str, Any]] = []
 
-        async def once(case: CheckCase, run_idx: int) -> list[str]:
+        async def once(case: CheckCase, run_idx: int) -> tuple[list[str], list[dict[str, Any]]]:
             async with at_once:
                 return await self._run_case_once(
                     case, services=services, repo_path=repo_path, version=version,
@@ -326,8 +329,10 @@ class ReleaseGate:
                     samples=samples,
                 )
 
-        runs_of = [self.money_repeats if case.moves_money else 1 for case in suite.checks]
-        every = await asyncio.gather(*(once(case, n) for case, runs in zip(suite.checks, runs_of) for n in range(1, runs + 1)),
+        before = {r.check_id: r for r in known}
+        to_run = [case for case in suite.checks if case.id not in before]
+        runs_of = [self.money_repeats if case.moves_money else 1 for case in to_run]
+        every = await asyncio.gather(*(once(case, n) for case, runs in zip(to_run, runs_of) for n in range(1, runs + 1)),
                                      return_exceptions=True)
         env_error = ""
         for found in every:
@@ -336,12 +341,12 @@ class ReleaseGate:
             elif isinstance(found, BaseException):
                 raise found
 
-        results: list[CheckOutcome] = []
+        results: list[CheckOutcome] = [] if env_error else [before[case.id] for case in suite.checks if case.id in before]
         left = iter([] if env_error else every)
-        for case, runs in zip([] if env_error else suite.checks, runs_of):
-            failed = [(n, next(left)) for n in range(1, runs + 1)]
-            all_details = [f"run {n}: {f}" for n, failures in failed for f in failures]
-            passed_runs = sum(not failures for _, failures in failed)
+        for case, runs in zip([] if env_error else to_run, runs_of):
+            ran = [(n, *next(left)) for n in range(1, runs + 1)]
+            all_details = [f"run {n}: {f}" for n, failures, _ in ran for f in failures]
+            passed_runs = sum(not failures for _, failures, _ in ran)
             ok = passed_runs == runs
             results.append(CheckOutcome(
                 check_id=case.id,
@@ -354,6 +359,7 @@ class ReleaseGate:
                 passed=ok,
                 symptom=case.symptom_if_failed,
                 details=all_details,
+                calls=next((calls for _, failures, calls in ran if failures), []),
             ))
 
         gaps = uncovered_rules(mold, suite.checks)
@@ -389,7 +395,7 @@ class ReleaseGate:
         readings: list[dict[str, Any]],
         keep_dir: Path | None = None,
         samples: list[Sample] | None = None,
-    ) -> list[str]:
+    ) -> tuple[list[str], list[dict[str, Any]]]:
         token = f"gate-{secrets.token_hex(8)}"
         first_now = case.deliveries[0].virtual_now if case.deliveries else "2026-12-15T09:00:00Z"
         world = GateWorld(services, case.world_responses, app_token=token, virtual_now=first_now, samples=samples)
@@ -445,7 +451,7 @@ class ReleaseGate:
             failures += dict.fromkeys(world.misspelled)
             if keep_dir is not None:
                 self._keep_evidence(keep_dir / "runs", case.id, run_idx, failures, world.all_calls, replies, steps, Path(tmp))
-        return failures
+        return failures, world.all_calls
 
     @staticmethod
     def _keep_evidence(folder: Path, check_id: str, run_idx: int, failures: list[str], calls: list[dict[str, Any]],
