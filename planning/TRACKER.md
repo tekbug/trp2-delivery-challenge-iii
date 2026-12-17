@@ -45,6 +45,15 @@ Seen in the run that nobody touched (E019). **All four are built** (17 December)
 7. If it went badly and an attempt is left: fix what is general, replay for a cent, run again. Otherwise **the user** marks the run.
 8. Saturday: push the image and submit it. Then the code.
 
+## After the deliveries (the user's ideas)
+
+| Idea | First question to settle |
+| --- | --- |
+| **A routed harness:** a different coding harness for each kind of task, where today only the models differ | Which of our tasks went wrong because of Pi and not because of the model? |
+| **Gemini Decision 2 in place of Jev** as the engine that decides the route | Google names routing as one of its uses. It failed as a checker of rules here (E022), which is another job |
+| Decision 2 for reading live messages | Would it have read TK-109 and TK-131 right? |
+| Spend less, and Ember in place of GLM | What one ticket costs today |
+
 ## The first full path (plan step 3)
 
 In this order. Each one ends in something that runs.
