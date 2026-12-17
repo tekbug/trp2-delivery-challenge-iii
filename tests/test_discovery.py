@@ -435,6 +435,16 @@ async def test_the_interviewer_is_told_of_a_gap_and_the_mold_keeps_it(tmp_path):
     assert [a.question.split("rule ")[1].split(",")[0] for a in it.world.asked if "numbered" in a.question] == ["R3", "R5"]
 
 
+async def test_everyone_is_asked_what_belongs_in_a_job_as_soon_as_one_person_names_it(tmp_path):
+    it = case(tmp_path, asks(ask("ada", "Does anything run by itself?", "events")))
+    people = (Person("ada", "Ada", "manager", ((r"by itself", "There is a schedule.late_list job each Friday."),)), Person("bo", "Bo", "workshop", ((r"late list", "Leave out members under 16."),)))
+    it.world.scenario = Scenario(**{**vars(LIBRARY), "people": people})
+    await it.discover()
+    about = [(a.persona_id, a.answer) for a in it.world.asked if "schedule.late_list" in a.question]
+    assert [who for who, _ in about] == ["ada", "bo"] and about[1][1] == "Leave out members under 16."
+    assert "Leave out members under 16." in it.mind.prompts("NextQuestions")[1], "and the interviewer can follow up on it"
+
+
 async def test_the_rule_after_the_last_one_we_heard_is_asked_for(tmp_path):
     it = case(tmp_path, ROUND)
     rules = tuple((topic, f"R{n}: rule {n}.") for n, topic in ((1, "late"), (2, "tool"), (3, "cost"), (4, "kits"), (5, "gifts")))

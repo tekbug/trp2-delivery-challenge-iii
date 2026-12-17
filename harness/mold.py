@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 REQUEST = 0
+A_JOB = re.compile(r"\bschedule\.[a-z_]*[a-z]")
 PAGE = "page"
 NO_REASON = "No reason was given."
 LEAST_FOR_A_NUMBERING = 3
@@ -177,6 +178,9 @@ class Conversation:
                 said = Said(ref=f"{a.number}.{i}", who=self.who(a.persona_id), asked=a.question, words=words)
                 found[said.ref] = first.setdefault((a.persona_id, words), said)
         return found
+
+    def jobs_told(self) -> list[str]:
+        return list(dict.fromkeys(job for a in self.answered if not a.refused for job in A_JOB.findall(a.answer)))
 
     def rules_told(self) -> dict[str, dict[int, str]]:
         told: dict[str, dict[int, str]] = {}

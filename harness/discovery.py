@@ -28,6 +28,8 @@ MOST_TOKENS_A_ROUND = 4000
 OPENING_QUESTION = "How will you measure the success of this app a month from now, and what would make you call it a failure?"
 CLOSING_QUESTION = ("Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in "
                     "their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?")
+JOB_QUESTION = ("The app gets a scheduled job called {name} ({kind}). What exactly has to come out of it, for which period? Which records count and which are left out? "
+                "And what goes wrong when it is done late, twice or not at all?")
 
 SUBJECTS = {
     "outcomes": "every kind of request the app will meet, what decides between one outcome and another, and who chooses when the rules allow more than one",
@@ -239,6 +241,8 @@ class Interview:
         await self._ask_everyone(world, OPENING_QUESTION, "what success means")
         closed = any(a.question == CLOSING_QUESTION for a in self.talk.answered)
         for _ in range(self.stage.rounds):
+            for kind in self.talk.jobs_told():
+                await self._ask_everyone(world, JOB_QUESTION.format(name=kind.partition(".")[2].replace("_", " "), kind=kind), "whoever knows that a job comes seldom knows what belongs in it")
             left = self._questions_left() - KEPT_TO_CONFIRM_DEFAULTS
             if not closed:
                 left -= len(self.talk.people) + (KEPT_FOR_NUMBERED_RULES if self.talk.rules_told() else 0)

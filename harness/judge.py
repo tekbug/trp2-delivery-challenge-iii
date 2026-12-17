@@ -13,7 +13,7 @@ from pydantic_core import from_json
 
 from .contract import WHAT_ARRIVES
 from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
-from .mold import Mold
+from .mold import A_JOB, Mold
 from .orders import OrderRun, without_secrets
 from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in, words_never_seen, words_seen
 from .products import what_changed
@@ -77,7 +77,6 @@ CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, a
 Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
 TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
 MOST_CORRECTIONS = 2
-A_JOB = re.compile(r"\bschedule\.[a-z_]+")
 WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
 
 SECOND_LOOK = f"""You are an independent QA examiner. You wrote hidden acceptance checks for a business app, and the app still fails those below. Either the app is wrong or the check is. Decide which, for each check.

@@ -45,6 +45,8 @@ async def main(args: argparse.Namespace) -> int:
         store = Store(work / "harness.db", work / "traces")
 
         async def deploy(run) -> None:
+            if run.order.kind == "change":
+                raise RuntimeError("a kept app cannot be changed, so this change fails")
             world = run.order.world
             deployed = await deployer.start(
                 product_id=run.order.product_id, version="1", repo_path=repo, world_mcp_url=world.mcp_url, app_token=world.app_token,
