@@ -441,6 +441,14 @@ def test_a_number_the_examiner_worked_out_itself_is_sent_back():
     assert "as a formula in `amounts`" in what_is_wrong(_mold(), [bad, _suite().checks[1]], [])[-1]
 
 
+def test_an_app_that_does_nothing_must_not_pass_the_hand_over_check():
+    mold, idle = _mold(), _given_to_a_person()
+    mold.statements.append(Statement(id="M4", kind="hand_over", name="", text="Hard cases go to the team.", said=[], why="default"))
+    idle.assertions = [a for a in idle.assertions if a.kind == "tool_not_called"]
+    assert "does nothing at all would pass CHK-PERSON" in " ".join(what_is_wrong(mold, [*_suite().checks, idle], []))
+    assert "nothing at all" not in " ".join(what_is_wrong(mold, [*_suite().checks, _given_to_a_person()], []))
+
+
 def test_the_builder_is_told_when_the_same_case_goes_both_ways():
     def told(passed_runs):
         return sanitize_symptoms([CheckOutcome("c1", "title", ["M1"], True, False, 2, passed_runs, False, "Paid the wrong amount.")])[0]
@@ -609,6 +617,8 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
         (product / "app.py").write_text(
             "from base import DeliveryContext, Reply, action_key\n"
             "async def handle(ctx: DeliveryContext) -> Reply:\n"
+            "    if not ctx.kind.endswith('.created'):\n"
+            "        return Reply('handled', 'news')\n"
             "    tid = ctx.payload['ticket_id']\n"
             "    await ctx.act(action_key(tid, 'reply'), 'helpdesk_reply', ticket_id=tid, body='Done')\n"
             "    return Reply('handled', 'replied')\n"
@@ -634,7 +644,7 @@ async def test_build_pipeline_with_gate_fixes_on_symptoms_and_stops_on_no_improv
                     world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP},
                 ))
                 live = await until_state(sim, "live", "tool-library-build")
-                assert live["release"] == "1" and "Gate passed (1/1 checks)." in world.release["notes"]
+                assert live["release"] == "1" and "Gate passed (2/2 checks)." in world.release["notes"]
                 assert len(stages.calls) == 2, "the second one was cut off when its money ran out, and the gate says its work is good"
                 # Verify symptoms-only feedback: symptom present, check ID and payload absent!
                 assert "did not send a customer reply" in stages.calls[1].prompt

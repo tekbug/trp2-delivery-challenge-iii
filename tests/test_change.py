@@ -154,7 +154,7 @@ async def final(door, product, request) -> dict:
 
 async def test_a_red_check_is_looked_at_once_before_anything_is_repaired(tmp_path):
     red = [("It pays too much, or it charges twice.", True)]
-    for corrects, gate, ends, builds in ((lambda suite: suite.model_copy(update={"checks": _suite().checks[1:]}), FakeGate(red), "live", 1),
+    for corrects, gate, ends, builds in ((lambda suite: suite.model_copy(update={"checks": [_suite().checks[1], *suite.checks[1:]]}), FakeGate(red), "live", 1),
                                          (None, FakeGate(red, red), "failed", 2)):
         here = tmp_path / ends
         async with Workshop(here, writes(2), writes(2), gate=gate) as shop:

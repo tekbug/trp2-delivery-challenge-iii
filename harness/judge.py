@@ -77,6 +77,7 @@ CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, a
 Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
 TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
 MOST_CORRECTIONS = 2
+OF_THE_HARNESS = "harness-news"
 WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
 
 SECOND_LOOK = f"""You are an independent QA examiner. You wrote hidden acceptance checks for a business app, and the app still fails those below. Either the app is wrong or the check is. Decide which, for each check.
@@ -194,6 +195,16 @@ class CheckSuite(BaseModel):
     checks: list[CheckCase]
 
 
+def news_that_no_rule_speaks_of(services: list[dict[str, Any]]) -> CheckCase:
+    """Code's own check, the same for every client. An app that takes every event for a request acts on it, or fails again and again."""
+    acting = [s["name"] for s in services if "idempotency_key" in ((s.get("inputSchema") or {}).get("properties") or {})]
+    return CheckCase(id=OF_THE_HARNESS, title="News that no rule speaks of", covers_rules=[], world_responses=[],
+                     symptom_if_failed="An event of a kind that no rule speaks of was not answered with `handled`, or was taken for a request and acted on. Such events are news: do nothing for them.",
+                     deliveries=[DeliveryStep(kind="record.archived", virtual_now="2026-12-15T09:00:00+00:00", payload={"record_id": "rec-1", "order_id": "any-1", "status": "archived"},
+                                              expected_statuses=["handled"])],
+                     assertions=[Assertion(kind="tool_not_called", tool=name) for name in acting])
+
+
 def bare_model(name: str) -> str:
     tail = name.strip().lower().split("/")[-1].split(":")[0]
     return re.sub(r"[._]+", "-", tail)
@@ -299,6 +310,11 @@ def _numbers(value: Any) -> list[Decimal]:
     return [n for item in items for n in _numbers(item)]
 
 
+def demands(checks: list[CheckCase]) -> bool:
+    """Some call has to be made. Without this, an app that does nothing passes."""
+    return any(a.kind != "tool_not_called" for c in checks for a in c.assertions)
+
+
 def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample], services: list[dict[str, Any]] = ()) -> list[str]:
     wrong = []
     if missing := uncovered_rules(mold, checks):
@@ -308,8 +324,11 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample], se
         wrong.append("No check has a hidden instruction in what a customer wrote (requirement 3). Write one.")
     if not any(d.repeat_with_new_request_id for c in checks for d in c.deliveries):
         wrong.append("No check sends the same request twice (requirement 4). Write one.")
-    if not any(d.hand_over for c in checks for d in c.deliveries):
+    handed_over = [c for c in checks if any(d.hand_over for d in c.deliveries)]
+    if not handed_over:
         wrong.append("No check has the app give an item to a person undecided (requirement 15). Write one, with `hand_over: true` in its delivery.")
+    elif any(s.kind == "hand_over" for s in mold.statements) and not demands(handed_over):
+        wrong.append(f"An app that does nothing at all would pass {', '.join(c.id for c in handed_over)}. Assert there the call that gives the item to a person (requirement 15).")
     if (jobs := {*A_JOB.findall(" ".join(s.text for s in mold.statements))} - {d.kind for c in checks for d in c.deliveries}):
         wrong.append(f"No check sends this scheduled job (requirement 16): {', '.join(sorted(jobs))}. Write one for each.")
     if invented := invented_fields(checks, samples):
@@ -375,9 +394,6 @@ def put_right(check: CheckCase, look: Look, *, mold: Mold, taken: set[str], samp
     """What takes the place of a check that was wrong. Refused when it would test less than the check did."""
     now = [varied(check, v).model_copy(update={"moves_money": check.moves_money}) for v in look.corrected]
     ids = [c.id for c in now]
-
-    def demands(checks: list[CheckCase]) -> bool:
-        return any(a.kind != "tool_not_called" for c in checks for a in c.assertions)
 
     def made_up(checks: list[CheckCase]) -> set[str]:
         found = (invented_fields(checks, samples), invented_words(checks, samples, services), numbers_out_of_nowhere(checks))

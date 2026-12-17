@@ -13,7 +13,7 @@ from .deploy import DeployError, ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
 from .gate import CheckOutcome, GateReport, ReleaseGate, sanitize_symptoms
 from .home import Home, OrderHome
-from .judge import CheckSuite, Examiner, assert_disjoint_models
+from .judge import OF_THE_HARNESS, CheckSuite, Examiner, assert_disjoint_models, news_that_no_rule_speaks_of
 from .mold import Conversation, Mold
 from .orders import OrderRun, causes, without_secrets
 from .practice import Practice, Sample
@@ -219,9 +219,12 @@ class BuildPipeline:
         if kept := run.kept("suite"):
             return CheckSuite(**kept)
         earlier = run.kept_before("suite") if mold.changed else None
+        if earlier:
+            earlier["checks"] = [c for c in earlier["checks"] if c["id"] != OF_THE_HARNESS]
         talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers()).script()
         suite, _ = await self.examiner.write_suite(run, mold=mold, conversation=talk, services=services, samples=samples, version=mold.version,
                                                    earlier=CheckSuite(**earlier) if earlier else None)
+        suite.checks.append(news_that_no_rule_speaks_of(services))
         run.keep("suite", suite.model_dump())
         return suite
 
@@ -259,7 +262,7 @@ class BuildPipeline:
             if self.gate is None or suite is None:
                 return state.commit, ""
             report = await gate(suite)
-            if doubted := dict([(r.check_id, r.calls) for r in report.results if not r.passed and r.check_id not in state.looked][:MOST_LOOKED_AT]):
+            if doubted := dict([(r.check_id, r.calls) for r in report.results if not r.passed and r.check_id not in [*state.looked, OF_THE_HARNESS]][:MOST_LOOKED_AT]):
                 corrected, told = await self.examiner.second_look(run, suite=suite, failed=doubted, mold=mold, services=services, samples=samples)
                 state.looked += doubted
                 state.told |= told
