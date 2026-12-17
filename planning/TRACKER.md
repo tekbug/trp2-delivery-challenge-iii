@@ -86,7 +86,7 @@ Work goes on with these unless the user says otherwise.
 
 | Choice | Why |
 | --- | --- |
-| Paid GLM is the backup of free GLM, at about a cent a build | Free GLM refused all 31 test calls (E006) |
+| Paid GLM comes first, and the free one is only a backup in builds. **The user's decision, 18 December** | The free one is often busy (E006) |
 | Builds start at low effort | The same checks passed for less (E008) |
 | In discovery GLM asks and Neon writes the mold. GLM reads live messages | Asking cost a sixth as much on GLM, and code now keeps the checklist that GLM forgot (E010) |
 | The mold is written by Neon's half-price service ("flex"), with the normal one as its backup | The same model. It answered every call we made, no slower (E010) |

@@ -22,7 +22,7 @@ from .stages import RAN_OUT, STOPPED_BY_A_PERSON, AgentStage, StageRunner
 from .store import Order, Store
 from .world import entering
 
-DEFAULT_BUILD_MODELS = ("z-ai/glm-5.3:free", "z-ai/glm-5.3", "google/gemini-4-neon")
+DEFAULT_BUILD_MODELS = ("z-ai/glm-5.3", "z-ai/glm-5.3:free", "google/gemini-4-neon")
 DEFAULT_LIVE_MODELS = ("z-ai/glm-5.3@z-ai", "google/gemini-4-neon@google-ai-studio+google-vertex/global")
 
 MOST_IN_NOTES = 1800

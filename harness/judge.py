@@ -463,7 +463,7 @@ def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, lis
 
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
-                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08, look_usd: float = 0.12,
+                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0):
         assert_disjoint_models(model, builder_models)
         self.upstream = upstream
@@ -474,6 +474,7 @@ class Examiner:
         self.most_usd = most_usd
         self.fill_usd = fill_usd
         self.look_usd = look_usd
+        self.effort = effort
         self.usd_per_million = usd_per_million
         self.pause_s = pause_s
 
@@ -484,7 +485,7 @@ class Examiner:
             raise RuntimeError("stopped by a person before examiner began")
         purse = Purse(self.most_usd)
         client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
-                                  pause_s=self.pause_s)
+                                  effort=self.effort, pause_s=self.pause_s)
         run.at("testing", "examiner", f"Writing hidden checks with {self.model}.")
         suite: CheckSuite | None = None
         dest = self.checks_dir / run.order.product_id / f"v{version}"
@@ -544,7 +545,7 @@ class Examiner:
         """The same checks, with the wrong ones among the failed corrected, and for each of the others what the builder may hear.
         `failed` holds the calls that the app made in each."""
         purse = Purse(min(self.look_usd, run.left_usd()))
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, pause_s=self.pause_s)
+        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort=self.effort, pause_s=self.pause_s)
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
         asked = {c.id: (c, failed[c.id]) for c in suite.checks if c.id in failed}
         instead: dict[str, list[CheckCase]] = {}

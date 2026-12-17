@@ -19,7 +19,7 @@ same 11 hidden checks (E008). Two runs each, so treat it as a first sign, not a 
 
 | # | Week 1's router | Now | Where |
 | --- | --- | --- | --- |
-| R1 | A failed cheap call went straight to a dearer model | **A backup on the same level first:** free GLM, then paid GLM, then Neon | `nextAfter` in `index.ts` |
+| R1 | A failed cheap call went straight to a dearer model | **A backup on the same level first:** paid GLM, then free GLM, then Neon (until 17 December the free one came first) | `nextAfter` in `index.ts` |
 | R2 | Forgot a failure at once | **Remembers who is down,** from one task to the next. Rest is 1 minute, then 2, then 4, up to 15. A slow model rests too | `memory.ts` |
 | R3 | A model the service does not have ended the session, and Pi reported success (E004) | **The next model takes over** in the same session. The missing one rests for an hour | `message_end` in `index.ts` |
 | R4 | A test command that ran no tests counted as a pass, 9 times out of 13 | **A pass counts only when a passing test can be seen** in the output | `TEST_PASS` in `state.ts` |

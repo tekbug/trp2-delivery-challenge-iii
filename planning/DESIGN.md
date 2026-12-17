@@ -62,8 +62,8 @@ Set by the user on 14 and 15 December 2026: **three models from three makers.**
 
 | Role | Model | Price per million tokens, in and out | Reached through |
 | --- | --- | --- | --- |
-| Weaker: reads | GLM 5.3, free (`z-ai/glm-5.3:free`) | $0 | OpenRouter, one shared provider |
-| Its backup | GLM 5.3, paid (`z-ai/glm-5.3`) | $1.40 and $4.40 | OpenRouter, pinned to Z.AI |
+| Weaker: reads | GLM 5.3, paid (`z-ai/glm-5.3`) | $1.40 and $4.40 | OpenRouter, pinned to Z.AI |
+| Its backup in builds | GLM 5.3, free (`z-ai/glm-5.3:free`) | $0 | OpenRouter, one shared provider that is often busy |
 | Stronger: writes and debugs | Gemini 4 Neon (`google/gemini-4-neon`) | $3 and $15 | OpenRouter |
 | Judge: never builds | Claude Opus 5.5 | $4 and $20 | Anthropic, with a key the builder never gets |
 

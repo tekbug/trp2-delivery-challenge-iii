@@ -143,7 +143,7 @@ class Stopped(Exception):
 
 class Discovery:
     def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path, askers: tuple[Offer, ...] = ASKERS,
-                 writers: tuple[Offer, ...] = WRITERS, effort: str = "low", most_usd: float = 0.21, mold_usd: float = 0.145,
+                 writers: tuple[Offer, ...] = WRITERS, effort: str = "low", writer_effort: str = "low", most_usd: float = 0.21, mold_usd: float = 0.145,
                  review_usd: float = 0.055, rounds: int = 10, seconds: float = 1800, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices
@@ -152,6 +152,7 @@ class Discovery:
         self.askers = askers
         self.writers = writers
         self.effort = effort
+        self.writer_effort = writer_effort
         self.most_usd = most_usd
         self.mold_usd = mold_usd
         self.review_usd = review_usd
@@ -204,8 +205,8 @@ class Interview:
         self.purse = purse
         self.talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers())
         self.setting = ""
-        self.askers, self.writers = (FirstThatAnswers(offers, stage.upstream, stage.prices, purse, effort=stage.effort, pause_s=stage.pause_s)
-                                     for offers in (stage.askers, stage.writers))
+        self.askers, self.writers = (FirstThatAnswers(offers, stage.upstream, stage.prices, purse, effort=effort, pause_s=stage.pause_s)
+                                     for offers, effort in ((stage.askers, stage.effort), (stage.writers, stage.writer_effort)))
 
     async def mold(self) -> tuple[Mold, str]:
         order = self.run.order

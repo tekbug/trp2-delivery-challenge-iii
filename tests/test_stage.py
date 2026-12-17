@@ -19,7 +19,7 @@ from tests.conftest import NOW, WORLD
 from tests.fake_models import FakeModels
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = ("z-ai/glm-5.3:free", "z-ai/glm-5.3", "google/gemini-4-neon")
+MODELS = ("z-ai/glm-5.3", "z-ai/glm-5.3:free", "google/gemini-4-neon")
 KEY = "upstream-key-the-builder-must-never-see"
 WRITE = ("write", {"path": "add.mjs", "content": "export const add = (a, b) => a + b;\n"})
 LOOK = ("bash", {"command": "ls"})
@@ -153,7 +153,7 @@ async def test_a_model_that_goes_quiet_halfway_is_cut_off_paid_for_and_asked_aga
     assert work.outcome == "passed", f"{work.note} {calls}"
     assert "a + b" in (product / "add.mjs").read_text()
     assert [c["status"] for c in calls[:3]] == ["quiet", "quiet", 200] and all(2 <= c["seconds"] < 5 for c in calls[:2])
-    free, paid = calls[0], calls[1]
+    paid, free = calls[0], calls[1]
     assert free["usd"] == 0 and free["model"].endswith(":free") and paid["usd"] > 0, "we pay for what it had read and said"
     assert stages[0]["cost_usd"] == pytest.approx(paid["usd"] + fake.cost * (len(fake.asked) - 2), abs=1e-5)
 

@@ -60,7 +60,7 @@ We ran the Week 1 router in real Pi with a scripted model service ([E004](../exp
 not a hard budget, it could not recover when a model was missing, and Pi reports success after a failed call. On 15 December we made
 our own copy and closed the first two ([ROUTER.md](ROUTER.md)). The third belongs to the stage runner.
 
-For this week the router chooses between **free GLM 5.3** (weaker, reads, with paid GLM as its backup) and **Gemini 4 Neon** (stronger, writes). **Claude Opus 5.5** is
+For this week the router chooses between **GLM 5.3** (weaker, reads, paid, with the free one as its backup) and **Gemini 4 Neon** (stronger, writes). **Claude Opus 5.5** is
 the judge and never builds. [DESIGN.md](DESIGN.md) has the reasons and the prices.
 
 ## What we guess, and why
