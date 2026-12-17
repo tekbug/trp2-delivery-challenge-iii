@@ -47,7 +47,7 @@ An id is "" when it is not known. Read everything else with the services.
 `decision` ("approved" or "rejected") and `by`. Its `approval_id` is the one that the request for approval returned.
 - Scheduled jobs: kinds that start with `schedule.`, with at least `job` in `payload`, and often the period it is for, such as `"week": "2026-W51"` \
 (an ISO week, Monday to Sunday). Without one, the period follows from `virtual_now`. No customer is waiting, and the same job can come twice.
-- Events that no rule speaks of, for example `refund.settled` some time after each refund, with `refund_id` and `order_id`. They are news and no request: do nothing, and answer `handled`.
+- Events that no rule speaks of, for example the news that something the app did has now settled, as a kind that ends in `.settled` and with the ids it is about. They are news and no request: do nothing, and answer `handled`.
 - The same request can come again later under another `request_id`, and the same event can come twice."""
 
 
