@@ -25,7 +25,7 @@ the tests. [planning/UNDERSTANDING.md](planning/UNDERSTANDING.md) explains the w
 | [research/](research/) | Notes from primary sources, each with its links |
 | [experiments/](experiments/) | Small runs that settle a question, with their results |
 
-Every order may spend at most $1 on models (`ORDER_BUDGET_USD`). A stage that could pass it does not start, and an agent stage that
+Every order may spend at most $1.50 on models (`ORDER_BUDGET_USD`, raised from $1 on 18 December, the user's decision). A stage that could pass it does not start, and an agent stage that
 reaches its share is refused at the gateway. To stop every agent stage and discovery at once: `touch var/STOP`. Remove the file to allow new ones.
 
 `docs/` holds the course briefs and stays out of git. Keys go in `.env`; see `.env.example`.
