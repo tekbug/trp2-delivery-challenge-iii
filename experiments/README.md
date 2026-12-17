@@ -24,6 +24,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E017](#e017-bugs-planted-in-halden-trails-rules) | Do Halden Trail's hidden checks catch bugs in its rules? | Version 1's caught 4 of 10, version 2's 6 of 10 |
 | [E018](E018-a-client-nobody-touched/) | Can the harness take a client it has never met from request to a changed app, with nobody touching it? | **Yes, twice.** The first time 36 of 42 tickets were right, with one unsafe payment. After general fixes, and inside the sandbox's image, 42 of 42. About $1.63 in models each time |
 | [E019](E019-halden-trail-hands-off/) | What does the harness score on the real Halden Trail when nobody touches it? | **80 of 100.** The app was built and live with no help, and 23 of the 24 tickets it worked on were right. The change never went live, so 16 tickets were never worked on |
+| [E020](E020-second-look/) | When a hidden check is red, can the examiner tell whether the check or the app is wrong? | **Yes, on what we kept:** it corrected the check that stopped E019, and the stopped version passes. It excused none of 5 checks that were red because of a bug. About 6 cents a look |
 
 ## E001: the front door
 
@@ -578,12 +579,15 @@ The record in Sim Hours is about half as long for the same reason (504 steps aga
 | Step | What happened |
 | --- | --- |
 | Gate 1 | 25 of 27 hidden checks |
-| Repair 1, $0.25 | 26 of 27. The red one, `n7`, was not the app's fault |
+| Repair 1, $0.25 | 26 of 27. Still red: `n7`. It asked for one of two ways to read a rule, and the app had taken the other |
 | Repair 2 | It had $0.05 left of the order's $1 and stopped |
 
 `n7` is a check of a rule that nobody had said. Our own discovery added it as a default: "do not reply to a merged ticket; if a refund is refused as too large, hand the ticket to a person". The
 examiner put both halves into one case: a ticket that is already merged into another, and a refund that is refused. The app saw the merged ticket and left it alone, which is the first half. The
-check wanted the second. No app could have passed it and kept to the rule.
+check wanted the second.
+
+**Corrected on 17 December.** We wrote here that no app could have passed `n7` and kept to the rule. That was wrong. The rule forbids only the reply to a merged ticket. It never says whether such a ticket is still
+worked on, so an app that tries the refund and writes no reply would have passed. Builder and examiner each took one reading, and nobody told the builder which one was asked for ([E020](#e020-a-second-look-at-a-red-check)).
 
 **The one wrong ticket before the change:** TK-131 says "unused, wrong size". The model that reads messages noted "wrong item", so the app offered a free label and asked what the customer wanted.
 
@@ -591,3 +595,24 @@ check wanted the second. No app could have passed it and kept to the rule.
 commit that its stage had made.
 
 **What this does not show:** whether version 2 would have been right. It never served a ticket.
+
+## E020: a second look at a red check
+17 December, on the versions and checks that E019 and E015 left behind. `look.py` writes [result.json](E020-second-look/result.json), `control.py` writes [control.json](E020-second-look/control.json).
+
+**The question to the examiner:** would an app that follows every rule pass this check? It sees the rules, the check and the calls that the app made, never the code. A wrong check is corrected. For a right one it tells the builder which rule was misread.
+
+| Red check | Who was wrong | What the examiner said |
+| --- | --- | --- |
+| `n6`, E019 before its repair | The app: it paid for the whole kit | The check stands. The builder hears how a part of a kit is valued |
+| `n7`, E019 | Nobody: the rule can be read in two ways | Corrected into two checks, one for each half. The stopped version passes both, and `n6` |
+| 5 checks, E015's version 2 with 4 bugs planted in it | The app, by our own hand | All 5 stand, and each message names the rule that the bug broke |
+
+**What we had planned was not right.** The second look was to come after a failed repair. But the first repair cost $0.25, and its message named three possible faults at once, so the builder mended the part that was not broken. Now the look comes **before** the first
+repair, for $0.07 here.
+
+**It is not steady on `n7`.** On the first try, with a slightly different question, the examiner said that `n7` was right, because no rule says to leave a merged ticket alone. (That result was overwritten by the second. It had cost $0.056.) Either answer helps now: the check becomes fair, or
+the builder learns which reading is meant. Before, neither happened.
+
+**What code refuses,** whatever the examiner says: a correction that names no rule, covers fewer rules, demands no call where one was demanded, loses a safety check, or uses numbers and words that no service gave. And a message to the builder that holds an id or a number from the check.
+
+**Not shown:** that a builder repairs an app with the new message for less. That needs a paid build.

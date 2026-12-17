@@ -1,0 +1,53 @@
+{
+  "wrong_apps": {
+    "line 8: APPROVAL_LIMIT_CENTS = 15000 -> APPROVAL_LIMIT_CENTS = 16500": [
+      "c6",
+      "n5"
+    ],
+    "line 114: if d.month == 11 and d.day >= 15 or d.month == 12: -> if False:": [
+      "n1"
+    ],
+    "line 11: HOLIDAY_RETURN_WINDOW_DAYS = 45 -> HOLIDAY_RETURN_WINDOW_DAYS = 49": [
+      "n2"
+    ],
+    "line 288: days > window_days -> days >= window_days": [
+      "c1"
+    ]
+  },
+  "red": [
+    "c1",
+    "c6",
+    "n1",
+    "n2",
+    "n5"
+  ],
+  "stand": [
+    "c1",
+    "c6",
+    "n1",
+    "n2",
+    "n5"
+  ],
+  "excused": [],
+  "the_builder_hears": {
+    "c1": "Under R1, the delivery date is day 0 and the last day of the window (day 30, or day 45 for holiday deliveries) is still inside it. The app currently treats that last day as a late return and offers credit or an exchange. A right app refunds the item to the original payment method on that day, less the $8 label fee for a non-error return.",
+    "c6": "Under R10, any single refund or store credit above $150, measured after deductions, must first go to approval in refund-approvals. The app currently pays such amounts at once. A right app requests approval and pays only once, after an approved decision arrives, acting at most once per approval_id.",
+    "n1": "Under R1, orders delivered from November 15 to December 31 have a full-refund window through day 45, counting the delivery date as day 0. The app currently treats returns near the end of that window as late. A right app gives the full refund (less the $8 label fee when the return is not Halden Trail's error) through day 45.",
+    "n2": "Under R2, for holiday-delivered orders, day 46 through day 60 is the late-return window, and refunds are not allowed in it. The app currently refunds on day 46. A right app offers store credit (with the 10% bonus) or an exchange, gives the amounts, and waits for the customer's choice.",
+    "n5": "Under R10, the approval limit applies to store credit too, and the amount checked is the final credit after the label fee and the 10% late-return bonus. The app currently issues credits above $150 directly. A right app requests approval in refund-approvals first and issues the credit only once it is approved."
+  },
+  "reasons": {
+    "c1": "The order was delivered before the holiday period, so it has a 30-day window, and the return falls on day 30, which is inside it. The rules call for a full refund less the label fee, not a late-return offer.",
+    "c6": "The refund after the label fee is above $150, so R10 requires approval in refund-approvals before any payment. The app refunded straight away.",
+    "n1": "For an order delivered on November 15 the window is 45 days, and day 45 is still inside it, so a full refund less the label fee is due. The app treated the return as late.",
+    "n2": "Day 46 on a holiday order is in the late-return window. The customer chose neither credit nor exchange, so the app must offer both and wait, yet it issued a refund.",
+    "n5": "This is a late return, and the store credit including the bonus comes to more than $150, so R10 requires approval first. The app issued the credit without asking for it."
+  },
+  "refused": {},
+  "second_look": {
+    "outcome": "passed",
+    "cost_usd": 0.100651,
+    "note": "0 of 5 checks were wrong and are corrected, the others stand."
+  },
+  "reading_usd": 0.006392
+}

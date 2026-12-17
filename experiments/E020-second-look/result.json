@@ -1,0 +1,57 @@
+{
+  "red_before_the_repair": [
+    "n6",
+    "n7"
+  ],
+  "second_look": {
+    "outcome": "passed",
+    "cost_usd": 0.065411,
+    "tokens_in": 8183,
+    "tokens_out": 1225,
+    "note": "1 of 2 checks were wrong and are corrected, the others stand."
+  },
+  "looks": [
+    {
+      "check": "n6",
+      "reason": "Under R12 the pan's value is its share of the kit price, and the $8 label fee comes off once under R5, which is exactly what the check expects. The app instead refunded the whole kit's paid amount less the fee.",
+      "is_right": true,
+      "statements": [
+        "M13",
+        "M6"
+      ],
+      "tell": "When a customer returns only some parts of a kit, the app now refunds the whole kit line. It must value each returned part at kit price × part list price ÷ the sum of the kit's list prices, then deduct the $8 label fee once per return when it is not Halden Trail's error.",
+      "instead": []
+    },
+    {
+      "check": "n7",
+      "reason": "The check joins two cases that no rule joins: a merged ticket and a refund refused with exceeds_remaining. No rule says whether a merged ticket should still be processed, so a right app may stop after reading it, as this app did.",
+      "is_right": false,
+      "statements": [
+        "M19"
+      ],
+      "tell": "",
+      "instead": [
+        "Refund refused as exceeding remaining goes to a person with no money moved",
+        "Merged ticket gets no reply"
+      ]
+    }
+  ],
+  "the_builder_hears": {
+    "n6": "When a customer returns only some parts of a kit, the app now refunds the whole kit line. It must value each returned part at kit price × part list price ÷ the sum of the kit's list prices, then deduct the $8 label fee once per return when it is not Halden Trail's error."
+  },
+  "stopped_version": {
+    "n6": {
+      "passed": true,
+      "details": []
+    },
+    "n7": {
+      "passed": true,
+      "details": []
+    },
+    "n7b": {
+      "passed": true,
+      "details": []
+    }
+  },
+  "reading_usd": 0.00472
+}

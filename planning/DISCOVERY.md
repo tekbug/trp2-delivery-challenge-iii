@@ -4,6 +4,12 @@ New and surprising things only, newest first. Each has what we expected, what ha
 [experiments/](../experiments/README.md). The stand-up slides and interview notes are taken from here, so add an entry the day it
 happens. ★ marks the ones worth telling people.
 
+## 17 December 2026
+
+**★ D51. The judge told us that our story was wrong.** We expected the examiner to withdraw the check that had stopped yesterday's change, and had written that no app could pass it. It answered that the check was right: no rule
+says to leave a merged ticket alone, only not to reply to one. We had read our own rule the way our app did. The real fault was the message to the builder, which named three possible faults at once. It mended the wrong one for
+$0.25. *So:* the examiner looks again before a repair is paid for, and either corrects the check or names the rule that was misread. (E020)
+
 ## 16 December 2026
 
 **★ D50. The tickets waited for a change that had already failed.** We expected a failed change to leave the client where they were: the old app keeps serving. But a ticket opened after the change
@@ -12,7 +18,7 @@ run closed, and every one was counted as answered in time. *So:* each thing that
 
 **★ D49. The hidden check was wrong, and nothing in the harness could say so.** We expected a red check to mean a broken app. This one tested a ticket that is already merged into another and wanted it
 handed to a person. The app left it alone, which is what the rule says. The harness paid for a repair, then for another, until the order's dollar was gone and the change stayed out. The rule was not
-even the client's: we had added it as a default. *So:* a check can be wrong like any code, and the builder may not see it, so only the examiner can take a second look. (E019)
+even the client's: we had added it as a default. *So:* a check can be wrong like any code, and the builder may not see it, so only the examiner can take a second look. (E019) *Corrected on 17 December: the rule could be read in two ways, and an app could have passed. See D51.*
 
 **★ D48. The better app had the weaker checks.** We expected a perfect shift to come with a strong gate. The first ferry app got 6 of 42 tickets wrong, and its checks caught 8 of 10 planted bugs. The
 second got all 42 right, and its checks caught 5. Every rule had a check and we had asked for each number on both sides, but nobody tried a party of 9 against 10. *So:* this answers D44: asking
