@@ -43,6 +43,10 @@ async def handle(ctx):
     loan = ctx.payload["loan_id"]
     ctx.save_state("waiting", f"A-{loan}", {"fee": FEE})
     return Reply("deferred", f"asks for ${FEE} by rules {ctx.version}")
+
+
+async def hand_over(ctx):
+    return Reply("handled", f"{ctx.payload['loan_id']} is with a person")
 """
 
 
@@ -245,7 +249,7 @@ async def test_code_finds_an_old_number_that_the_change_left_behind(tmp_path):
     assert next(s for s in mold.statements if s.id == "M2").text == FIVE["text"], "the first answer stands where the second says nothing"
 
 
-async def test_a_change_that_fails_leaves_the_old_version_to_what_it_began(tmp_path):
+async def test_when_a_change_fails_what_waited_for_it_goes_to_a_person(tmp_path):
     def breaks(product: Path, work) -> None:
         work.outcome, work.note, work.cost_usd = "failed", "the agent said nothing", 0.05
 
@@ -254,9 +258,12 @@ async def test_a_change_that_fails_leaves_the_old_version_to_what_it_began(tmp_p
             product = await shop.first_app(sim)
             await sim.call("deliver", **loan(product, 1, BEFORE))
             await sim.call("submit_order", **shop.change(product))
+            waited = await sim.call("deliver", **loan(product, 2, AFTER))
+            assert waited["status"] == "deferred" and waited["served_by_version"] == ""
             await until_state(sim, "failed", "tool-library-change")
-            held = await sim.call("deliver", **loan(product, 2, AFTER))
-            assert held["status"] == "deferred" and held["served_by_version"] == "", "rules the client took back move nothing"
+            assert (await final(door, product, loan(product, 2, AFTER)))["summary"] == "L2 is with a person"
+            assert (await sim.call("deliver", **loan(product, 4, AFTER)))["summary"] == "L4 is with a person", "rules that the client took back decide nothing"
+            assert (await sim.call("deliver", **loan(product, 5, AFTER, kind="loan.extended", loan_id="L4")))["summary"] == "L4 is with a person", "and it stays there"
             old = await sim.call("deliver", **loan(product, 3, AFTER, kind="approval.decided", approval_id="A-L1"))
             assert old["summary"] == "charged $2 by rules 1"
             assert shop.world.change_release is None

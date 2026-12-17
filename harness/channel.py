@@ -11,6 +11,7 @@ from .store import LiveRelease, Store
 
 NO_VERSION = "no version is live"
 WAITS_FOR_THE_CHANGE = "it waits for the client's new rules to go live"
+GOES_TO_A_PERSON = "the client's new rules could not be built, so it goes to a person"
 
 
 class ProductError(Exception):
@@ -39,7 +40,7 @@ class Channel:
         if row["first_answer"]:
             return json.loads(row["first_answer"])
         if not row["final_outcome"]:
-            is_live = await self._release_for(product_id, row) is not None
+            is_live = await self._release_for(product_id, row) is not None or self._gives_up_on(product_id, row) is not None
             await asyncio.wait({self._work(product_id, request_id)},
                                timeout=self.answer_within_s if is_live else min(self.answer_within_s, self.answer_without_version_s))
         return self.store.answer_once(product_id, request_id, self._answer(product_id, request_id))
@@ -83,6 +84,10 @@ class Channel:
             return None
         return next((r for r in reversed(self.store.releases(product_id)) if r.version == version), by_time)
 
+    def _gives_up_on(self, product_id: str, row: Any) -> LiveRelease | None:
+        """The version that can hand this item to a person, once its rules will not come any more. Nobody decides it by the old ones."""
+        return self.store.live_release(product_id) if self.store.rules_never_came(product_id, row["virtual_now"]) else None
+
     def _work(self, product_id: str, request_id: str) -> asyncio.Task[None]:
         key = (product_id, request_id)
         if key not in self._working:
@@ -95,17 +100,21 @@ class Channel:
         row = self.store.delivery(product_id, request_id)
         body: ProductRequest = {"request_id": request_id, "kind": row["kind"], "virtual_now": row["virtual_now"],
                 "payload": json.loads(row["payload"])}
-        waited_for = ""
+        waited_for, to_a_person = "", False
         while (live := await self._release_for(product_id, row)) is None:
+            if live := self._gives_up_on(product_id, row):
+                to_a_person = True
+                self.store.note_waiting(product_id, request_id, GOES_TO_A_PERSON)
+                break
             if waited_for != (waited_for := self._waits_for(product_id)):
                 self.store.note_waiting(product_id, request_id, waited_for)
             await asyncio.sleep(min(self.longest_pause_s, 1.0))
         give_up_at = time.monotonic() + self.give_up_after_s
         pause = self.first_pause_s
         while True:
-            live = await self._release_for(product_id, row) or live
+            live = live if to_a_person else await self._release_for(product_id, row) or live
             try:
-                outcome = await self._ask(live, body)
+                outcome = await self._ask(live, body, "hand-over" if to_a_person else "deliver")
                 self.store.note_attempt(product_id, request_id, None)
                 self.store.finish_delivery(product_id, request_id, outcome)
                 return
@@ -116,9 +125,9 @@ class Channel:
             await asyncio.sleep(pause)
             pause = min(pause * 2, self.longest_pause_s)
 
-    async def _ask(self, live: LiveRelease, body: ProductRequest) -> Delivered:
+    async def _ask(self, live: LiveRelease, body: ProductRequest, where: str) -> Delivered:
         try:
-            response = await self._http.post(f"{live.url}/deliver", json=body)
+            response = await self._http.post(f"{live.url}/{where}", json=body)
             reply = response.json() if response.status_code == 200 else None
         except (httpx2.HTTPError, ValueError) as e:
             raise ProductError(type(e).__name__) from e

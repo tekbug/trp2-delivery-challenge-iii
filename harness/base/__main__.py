@@ -15,6 +15,10 @@ from .store import ProductStore
 from .world import McpWorld
 
 
+def load_hand_over(spec: str) -> DeliveryHandler | None:
+    return getattr(importlib.import_module(spec.partition(":")[0]), "hand_over", None)
+
+
 def load_handler(spec: str) -> DeliveryHandler:
     module_name, sep, attr = spec.partition(":")
     if not sep or not module_name or not attr:
@@ -48,6 +52,7 @@ async def run_server(args: argparse.Namespace) -> None:
     store.hide(app_token, os.environ.get("PRODUCT_MODEL_KEY", ""))
     runtime = ProductRuntime(
         handler=load_handler(args.app),
+        hand_over=load_hand_over(args.app),
         store=store,
         world=McpWorld(world_url, app_token),
         version=args.version,

@@ -28,7 +28,7 @@ def create_app(runtime: ProductRuntime) -> Starlette:
                 {"error": "request_id, kind, virtual_now (non-empty strings) and payload (object) are required"},
                 status_code=400,
             )
-        reply = await runtime.deliver(request_id, kind, virtual_now, payload)
+        reply = await runtime.deliver(request_id, kind, virtual_now, payload, to_a_person=request.url.path == "/hand-over")
         return JSONResponse({"status": reply.status, "summary": reply.summary})
 
     async def begun_by(request: Request) -> JSONResponse:
@@ -39,4 +39,5 @@ def create_app(runtime: ProductRuntime) -> Starlette:
         Route("/begun-by", begun_by, methods=["POST"]),
         Route("/health", health, methods=["GET"]),
         Route("/deliver", deliver, methods=["POST"]),
+        Route("/hand-over", deliver, methods=["POST"]),
     ])

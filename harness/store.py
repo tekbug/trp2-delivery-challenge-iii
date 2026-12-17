@@ -297,9 +297,18 @@ class Store:
 
     def release_for(self, product_id: str, virtual_now: str) -> LiveRelease | None:
         """The release whose rules hold at that moment. None while the order that brought those rules is still being built."""
-        orders, made = self.orders_of(product_id), {(r.run_id, r.order_id): r for r in self.releases(product_id)}
+        made = {(r.run_id, r.order_id): r for r in self.releases(product_id)}
+        return next((made[key] for o in self._orders_since(product_id, virtual_now) if (key := (o.run_id, o.order_id)) in made), None)
+
+    def rules_never_came(self, product_id: str, virtual_now: str) -> bool:
+        """True when every order that could have brought the rules of that moment has failed."""
+        return all(o.state == "failed" for o in self._orders_since(product_id, virtual_now))
+
+    def _orders_since(self, product_id: str, virtual_now: str) -> list[Order]:
+        """The order whose rules hold at that moment, and those after it."""
+        orders = self.orders_of(product_id)
         begun = [i for i, o in enumerate(orders) if i == 0 or moment(o.virtual_now) <= moment(virtual_now)]
-        return next((made[key] for o in orders[begun[-1]:] if (key := (o.run_id, o.order_id)) in made), None) if begun else None
+        return orders[begun[-1]:] if begun else []
 
     def add_delivery(self, product_id: str, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> None:
         is_new = self.db.execute(

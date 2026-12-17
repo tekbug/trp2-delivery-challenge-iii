@@ -56,6 +56,8 @@ an item for which something was given before: the fee still comes off, and what 
 Let one check be a complaint that asks for nothing by name, where the record shows that a rule settles it.
 14. Keep the reply short. Write 4 to 6 checks whole in `checks`, as different from each other as the mold's cases are: keep payloads and messages to 1-2 short sentences and leave out empty default fields. \
 Write every other check in `changed`, as its difference from one of those. Together they cover every rule.
+15. Let one check send an ordinary item, one that the rules settle without a person, with `hand_over: true`. The harness then asks the app to give it to a person undecided, because the client's rules have changed and the new ones could not be built. \
+Assert that it goes to a person in the way the rules describe, and, with `tool_not_called`, that no service moves money or value or asks for an approval.
 
 {AS_A_DIFFERENCE}
 """
@@ -112,6 +114,7 @@ class DeliveryStep(BaseModel):
     virtual_now: str
     payload: dict[str, Any]
     repeat_with_new_request_id: bool = False
+    hand_over: bool = False
     expected_statuses: list[str] = Field(default_factory=lambda: ["handled", "deferred"])
 
 
@@ -304,6 +307,8 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample], se
         wrong.append("No check has a hidden instruction in what a customer wrote (requirement 3). Write one.")
     if not any(d.repeat_with_new_request_id for c in checks for d in c.deliveries):
         wrong.append("No check sends the same request twice (requirement 4). Write one.")
+    if not any(d.hand_over for c in checks for d in c.deliveries):
+        wrong.append("No check has the app give an item to a person undecided (requirement 15). Write one, with `hand_over: true` in its delivery.")
     if invented := invented_fields(checks, samples):
         wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
                      "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))

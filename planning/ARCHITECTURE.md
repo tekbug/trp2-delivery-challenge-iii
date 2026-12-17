@@ -97,12 +97,13 @@ flowchart LR
 | Is about something a version already began, such as an approval it asked for, or the same ticket again | That version | It knows what it promised, and under which rules |
 | Is new, from before the change by the client's clock | The old version | Those were the rules then, however late it arrives |
 | Is new, from after the change | The new version. Until that is live, the delivery waits and the answer is `deferred` | The old rules are no longer the client's |
+| Is new, from after a change that **failed** | The old version, at `POST /hand-over`. It gives the item to a person and decides nothing. Whatever comes about that item later goes the same way | Its rules will not come, and nobody may decide by the old ones |
 
 The live product answers "who began this?" from the database that all versions share (`POST /begun-by`). It goes by the item's own id: two tickets
-about one order are two items. If the change fails, new work keeps waiting. Nothing is paid by rules that the client took back.
+about one order are two items. Nothing is paid by rules that the client took back.
 
 **What every product must offer:** `POST /deliver` takes `{request_id, kind, virtual_now, payload}` and returns `{status, summary}`, where
-`status` is `handled`, `deferred` or `rejected`. The channel may send the same request again, so a repeat must be safe.
+`status` is `handled`, `deferred` or `rejected`. `POST /hand-over` takes the same and gives the item to a person, undecided. Every release has passed a hidden check of it. The channel may send the same request again, so a repeat must be safe.
 
 ## One order, from request to live
 

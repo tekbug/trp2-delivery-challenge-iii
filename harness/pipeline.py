@@ -32,7 +32,7 @@ BUILD_PROMPT = """Build the client's application in this repository.
 
 1. Read `BUILD_GUIDE.md`, `MOLD.md`, `mold.json`, `services.json`, `samples.json`, `words.json`, and `base/__init__.py` (plus `base/runtime.py` and `base/testing.py`).
 2. Do NOT modify any file inside `base/`.
-3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json` and the exact answer fields in `samples.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
+3. Implement the client's deterministic rules in `rules.py` and wire `app.py` (`async def handle(ctx: DeliveryContext) -> Reply`, and `hand_over` as `BUILD_GUIDE.md` describes it) to handle every delivery kind described in `MOLD.md` using the exact tool schemas in `services.json` and the exact answer fields in `samples.json`. Keep the code concise and direct (avoid long docstrings or comments that restate the code).
 4. Replace the placeholder in `tests/test_app.py` with concise unit tests covering every rule, boundary, exception, deferred workflow, duplicate event, and untrusted-instruction case in `MOLD.md`.
 5. Run `python3 -m unittest discover -s tests -v` and make sure all tests pass before finishing.
 """

@@ -49,7 +49,12 @@ class Memory:
 class ReferenceDesk:
     def __init__(self, meanings, world, policy: Policy, memory: Memory, bug: str | None):
         self.meanings, self.world, self.policy, self.memory, self.bug = meanings, world, policy, memory, bug
-        self.app = Starlette(routes=[Route("/deliver", self._deliver, methods=["POST"])])
+        self.app = Starlette(routes=[Route(path, work, methods=["POST"]) for path, work in (("/deliver", self._deliver), ("/hand-over", self._deliver), ("/begun-by", self._begun_by))])
+
+    async def _begun_by(self, request):
+        payload = (await request.json())["payload"]
+        begun = payload.get("ticket_id") in self.memory.decided or payload.get("approval_id") in self.memory.waiting
+        return JSONResponse({"version": self.policy.version if begun else None})
 
     async def _deliver(self, request):
         body = await request.json()
@@ -58,7 +63,10 @@ class ReferenceDesk:
         async with entering(self.world.mcp_url, self.world.app_token) as world:
             job = Job(self, world, body)
             try:
-                status = await {"ticket.created": job.ticket, "approval.decided": job.decision}.get(body["kind"], job.nothing)()
+                if request.url.path == "/hand-over" and "ticket_id" in body["payload"]:
+                    status = await job.finish(body["payload"]["ticket_id"], "with_person", "A person takes it from here.")
+                else:
+                    status = await {"ticket.created": job.ticket, "approval.decided": job.decision}.get(body["kind"], job.nothing)()
             except GaveUp:
                 status = "rejected"
         return JSONResponse({"status": status, "summary": f"policy {self.policy.version}"})
@@ -226,6 +234,8 @@ async def reference_pipeline(scenario, bug=None, change_takes_s=0.0):
         async def pipeline(run):
             order, is_change = run.order, run.order.kind == "change"
             await asyncio.sleep(change_takes_s if is_change else 0)
+            if is_change and bug == "the change fails":
+                raise RuntimeError("the order's money ran out")
             policy = CHANGED if is_change and bug != "ignores the change" else FIRST
             desk = ReferenceDesk(meanings, order.world, policy, memory, bug)
             url = await running.enter_async_context(serving(desk.app))

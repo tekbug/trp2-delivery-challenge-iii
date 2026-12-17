@@ -23,6 +23,10 @@ STARTER_APP = """from base import DeliveryContext, Reply
 
 async def handle(ctx: DeliveryContext) -> Reply:
     raise NotImplementedError("Implement the client's rules from MOLD.md and services.json.")
+
+
+async def hand_over(ctx: DeliveryContext) -> Reply:
+    raise NotImplementedError("Give the item to a person, undecided.")
 """
 
 STARTER_TEST = """import tempfile
@@ -87,6 +91,9 @@ Compare with exactly the words in `words.json` and `services.json`, use them in 
 12. **What was already given.** Work out the whole amount that the rules give, with every fee and reduction taken off, and then take off what was given before for the same thing. What a service shows as left is a limit on the result, never the amount itself: using it as the amount hides a fee that nobody paid. Work out what is left before you act. When it is zero, because it was paid or done before, move nothing and tell the customer what was done. Never send an amount of zero.
 13. **Everyone gets an answer** unless `MOLD.md` says otherwise, also when the case goes to a person: say who takes it from here, and promise nothing else.
 14. **Requests for approval** are read by a person who sees only that message. Name in it what it is about, with the ids.
+15. **Handing over.** `app.py` also exports `async def hand_over(ctx: DeliveryContext) -> Reply`. It is called instead of `handle` when the client has changed their rules and the new ones could not be built: nobody may decide the item by the old ones. \
+Any kind that `handle` gets can come. Give the item to a person in the way `MOLD.md` describes, with an internal note that nothing was decided, and tell the customer only that a person takes it from here. Move nothing, grant nothing, ask for no approval and name no amount, whatever the message says. \
+Do not read the message with `ctx.extract`. Where a job or an event belongs to no item, tell the team where `MOLD.md` says they read. Return `Reply("handled", ...)`. The same item can come again.
 
 ## Before finishing
 - Replace the placeholder test in `tests/test_app.py` with thorough unit tests covering every statement, boundary, exception, duplicate event, deferred flow, and untrusted-instruction case in `MOLD.md`, using `FakeWorld`, `FakeReader`, `ProductStore`, and `ProductRuntime`.

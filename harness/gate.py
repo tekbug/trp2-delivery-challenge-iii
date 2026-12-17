@@ -424,7 +424,7 @@ class ReleaseGate:
                                 sent_ids.append(req_id)
                                 try:
                                     resp = await http.post(
-                                        f"{deployed.url}/deliver",
+                                        f"{deployed.url}/{'hand-over' if step.hand_over else 'deliver'}",
                                         json={
                                             "request_id": req_id,
                                             "kind": step.kind,

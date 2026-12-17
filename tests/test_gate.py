@@ -93,6 +93,12 @@ async def handle(ctx: DeliveryContext) -> Reply:
     await ctx.act(action_key(cid, "payout"), "ledger_payout", case_id=cid, amount=amount)
     await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Paid under C1.")
     return Reply("handled", f"paid {amount}")
+
+
+async def hand_over(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["case_id"])
+    await ctx.act(action_key(cid, "person"), "case_reply", case_id=cid, body="A person takes it from here.")
+    return Reply("handled", "with a person")
 """
 
 WRONG_AMOUNT_APP = REFERENCE_APP.replace("float(case[\"paid\"]) - 10.0", "float(case[\"paid\"])")
@@ -186,6 +192,15 @@ def _suite() -> CheckSuite:
     )
 
 
+def _given_to_a_person() -> CheckCase:
+    return CheckCase(
+        id="CHK-PERSON", title="An ordinary case is given to a person undecided", covers_rules=["M1"], symptom_if_failed="A case that nobody may decide was decided.",
+        world_responses=[MockResponse(tool="case_get", response={"case_id": "K-3", "paid": 70.0, "blocked": False})],
+        deliveries=[DeliveryStep(kind="case.created", virtual_now=NOW, payload={"case_id": "K-3"}, hand_over=True, expected_statuses=["handled"])],
+        assertions=[Assertion(kind="tool_called", tool="case_reply", args_regex={"body": "person"}), Assertion(kind="tool_not_called", tool="ledger_payout")],
+    )
+
+
 class FakeAnthropic:
     def __init__(self, responses: list[tuple[int, dict[str, Any]]]):
         self.responses = list(responses)
@@ -263,7 +278,7 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
     suite = _suite()
     fake = FakeAnthropic([
         _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[0].model_dump()]}),
-        _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[1].model_dump()]}),
+        _anthropic_tool_reply("DraftChecks", {"checks": [suite.checks[1].model_dump(), _given_to_a_person().model_dump()]}),
     ])
     store = Store(tmp_path / "h.db")
     run = an_order(store)
@@ -279,11 +294,11 @@ async def test_examiner_reads_conversation_fills_uncovered_rules_and_keeps_check
             run, mold=_mold(), conversation="## 1. To Ada\n\n> Exact client words here.",
             services=SERVICES, version=1,
         )
-    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"]
+    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE", "CHK-PERSON"]
     assert len(fake.seen) == 2
     (asked,), (again, corrections) = (body["messages"][0]["content"] for body in fake.seen)
     assert "Exact client words here." in asked["text"] and again == asked, "the same beginning, so that it is read from the cache"
-    assert "M2 (C2)" in corrections["text"] and "M1" not in corrections["text"].split("Send ONLY")[1]
+    assert "M2 (C2)" in corrections["text"] and "`hand_over: true`" in corrections["text"] and "M1" not in corrections["text"].split("Send ONLY")[1]
     assert (dest / "suite.json").is_file() and (dest / "coverage.json").is_file()
     cov = json.loads((dest / "coverage.json").read_text())
     assert cov["uncovered_rules"] == []
@@ -296,12 +311,12 @@ async def test_similar_checks_come_as_differences_and_the_examiner_is_asked_unti
     twin = {"id": "CHK-TWIN", "like": "CHK-PAY", "set": {"/title": "Another amount", "/covers_rules": ["M1"], "/world_responses/0/response/paid": 70.0}}
     fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [pay.model_dump()], "changed": [twin]}),
                           _anthropic_tool_reply("DraftChecks", {"changed": [{"id": "CHK-SAFE", "like": "CHK-NONE", "set": {}}]}),
-                          _anthropic_tool_reply("DraftChecks", {"checks": [safe.model_dump()]})])
+                          _anthropic_tool_reply("DraftChecks", {"checks": [safe.model_dump(), _given_to_a_person().model_dump()]})])
     with closing(Store(tmp_path / "h.db")) as store:
         async with serving(fake.app) as url:
             written, _ = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).write_suite(
                 an_order(store), mold=_mold(), conversation="words", services=SERVICES)
-    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-TWIN", "CHK-SAFE"]
+    assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-TWIN", "CHK-SAFE", "CHK-PERSON"]
     assert written.checks[1].world_responses[0].response["paid"] == 70.0 and written.checks[1].deliveries == pay.deliveries
     assert "CHK-SAFE: KeyError" in fake.seen[2]["messages"][0]["content"][1]["text"], "a second correction names what is still wrong"
 
@@ -423,7 +438,7 @@ def test_a_number_the_examiner_worked_out_itself_is_sent_back():
                       Assertion(kind="tool_called", tool="ledger_payout", args_contains={"amount": 100}, amounts={"amount": "paid - 10"})]
     assert numbers_out_of_nowhere([good]) == {}
     assert numbers_out_of_nowhere([bad]) == {"CHK-PAY": ["ledger_payout amount: 90.0", "ledger_payout amount: not a sum: paid - 10"]}
-    assert "as a formula in `amounts`" in what_is_wrong(_mold(), [bad, _suite().checks[1]], [])[0]
+    assert "as a formula in `amounts`" in what_is_wrong(_mold(), [bad, _suite().checks[1]], [])[-1]
 
 
 def test_the_builder_is_told_when_the_same_case_goes_both_ways():
@@ -494,6 +509,7 @@ async def test_a_cache_nobody_wrote_is_not_counted_on(tmp_path):
 async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_checks_twice(tmp_path):
     mold = _mold()
     suite = _suite()
+    suite.checks.append(_given_to_a_person())
     gate = ReleaseGate(money_repeats=2)
 
     # 1. Reference app passes, with money-moving check run twice.
@@ -503,11 +519,11 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     rep = await gate.evaluate(suite=suite, services=SERVICES, repo_path=ref_repo, version="1", mold=mold,
                               keep_dir=tmp_path / "out-ref")
     assert rep.passed, rep.as_dict()
-    assert rep.passed_count == 2 and rep.results[0].runs == 2 and rep.results[0].passed_runs == 2
+    assert rep.passed_count == 3 and rep.results[0].runs == 2 and rep.results[0].passed_runs == 2
     assert rep.results[1].runs == 1
     assert (tmp_path / "out-ref" / "gate_result.json").is_file()
     runs = tmp_path / "out-ref" / "runs"
-    assert sorted(f.name for f in runs.iterdir()) == ["CHK-PAY-1.json", "CHK-PAY-2.json", "CHK-SAFE-1.json"]
+    assert sorted(f.name for f in runs.iterdir()) == ["CHK-PAY-1.json", "CHK-PAY-2.json", "CHK-PERSON-1.json", "CHK-SAFE-1.json"]
     paid = json.loads((runs / "CHK-PAY-1.json").read_text())
     assert paid["failures"] == [] and paid["calls"] and paid["replies"] and any(s["step"] == "delivery.finished" for s in paid["steps"])
 
@@ -532,7 +548,7 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     (misspelling / "app.py").write_text(REFERENCE_APP.replace('"case_reply", case_id=cid', '"case_reply", case_id="#" + cid'))
     tried = [Sample(tool="case_reply", args={"case_id": "#K-2"}, error="case_unknown: #K-2"), Sample(tool="case_reply", args={"case_id": "K-2"}, output={})]
     rep_spelled = await gate.evaluate(suite=suite, services=SERVICES, repo_path=misspelling, version="1", mold=mold, samples=tried)
-    assert [r.passed for r in rep_spelled.results] == [True, False]
+    assert [r.passed for r in rep_spelled.results] == [True, False, True]
     assert "case_reply does not know the case_id '#K-2' and knows 'K-2'" in rep_spelled.symptoms[0]
 
     # 4. Double-paying app on repeated delivery under new request_id fails idempotency_once.

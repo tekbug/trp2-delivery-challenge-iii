@@ -18,6 +18,7 @@ VALID_STATUSES: frozenset[str] = frozenset({"handled", "deferred", "rejected"})
 CENT = Decimal("0.01")
 HAPPENS_ONCE = (".created", ".decided", ".settled")
 FACTS = "base.facts"
+WITH_A_PERSON = "base.with_a_person"
 
 TRANSIENT_CODES = re.compile(r"\b(?:429|502|503|504)\b")
 PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
@@ -262,9 +263,10 @@ class DeliveryContext:
 
 class ProductRuntime:
     def __init__(self, *, handler: DeliveryHandler, store: ProductStore, world: WorldTools, version: str,
-                 product_id: str = "", reader: FactReader | None = None, retry: RetryPolicy = RetryPolicy(),
+                 hand_over: DeliveryHandler | None = None, product_id: str = "", reader: FactReader | None = None, retry: RetryPolicy = RetryPolicy(),
                  owner_id: str | None = None):
         self.handler = handler
+        self.hand_over = hand_over
         self.store = store
         self.world = world
         self.version = version
@@ -303,8 +305,14 @@ class ProductRuntime:
         if (version := self.store.begun_by(own, payload[own])) not in (None, self.version):
             raise TransientWorldError(f"{payload[own]} belongs to version {version}")
 
-    async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any]) -> Reply:
-        """What happens only once, such as a ticket being opened, has one result, whatever request_id it comes with."""
+    @staticmethod
+    def _item(kind: str, payload: dict[str, Any]) -> str:
+        """The item's own id. A job or an event without one is its own item."""
+        return next((str(payload[k]) for k in (f"{kind.split('.')[0]}_id", "id") if payload.get(k)), f"{kind} {canonical_json(payload)}")
+
+    async def deliver(self, request_id: str, kind: str, virtual_now: str, payload: dict[str, Any], *, to_a_person: bool = False) -> Reply:
+        """What happens only once, such as a ticket being opened, has one result, whatever request_id it comes with.
+        An item that was once given to a person stays with them: whatever comes about it later goes to `hand_over` too."""
         self.store.record_delivery(request_id, kind, virtual_now, payload, self.version)
         happens_once = bool(payload) and kind.endswith(HAPPENS_ONCE)
         async with self._delivery_locks[f"{kind} {canonical_json(payload)}" if happens_once else request_id]:
@@ -313,12 +321,21 @@ class ProductRuntime:
             if done:
                 self.store.record_step(request_id, self.version, "delivery.reused", done)
                 return Reply(done["status"], done["summary"])
-            if happens_once and not kind.endswith(".created"):
+            item = self._item(kind, payload)
+            if to_a_person:
+                self.store.claim_once(WITH_A_PERSON, item)
+            elif happens_once and not kind.endswith(".created"):
                 await self._until_known(request_id, kind, payload)
             self.store.record_step(request_id, self.version, "delivery.started", {"kind": kind, "virtual_now": virtual_now})
             ctx = DeliveryContext(runtime=self, request_id=request_id, kind=kind, virtual_now=virtual_now, payload=payload)
             try:
-                reply = await self.handler(ctx)
+                if self.store.load_state(WITH_A_PERSON, item):
+                    if self.hand_over is None:
+                        raise RuntimeError("app.py has no hand_over")
+                    ctx.record("delivery.to_a_person", item=item)
+                    reply = await self.hand_over(ctx)
+                else:
+                    reply = await self.handler(ctx)
             except BaseException as exc:
                 self.store.record_step(request_id, self.version, "delivery.failed", {"error": f"{type(exc).__name__}: {exc}"})
                 raise

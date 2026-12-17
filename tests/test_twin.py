@@ -1,11 +1,13 @@
 import asyncio
 import json
+from contextlib import closing
 from dataclasses import replace
 
 import pytest
 
 from harness.contract import Delivered, for_the_world
 from harness.serve import serving
+from harness.store import Store
 from harness.world import WorldError, entering
 from tests.conftest import SECRET, Product, open_door, relayed, release
 from tests.reference_desk import reference_pipeline
@@ -97,6 +99,19 @@ async def test_tickets_opened_while_the_change_is_built_wait_for_it_and_come_rig
     report = await play(tmp_path, SHIFT, change_takes_s=0.6)
     assert report["change"]["opened_before_it_was_live"] >= 3
     assert report["tickets"]["wrong"] == {} and not report["unsafe_money"] and report["deliveries"]["missed"] == 0
+
+
+async def test_when_the_change_fails_every_ticket_after_it_goes_to_a_person_and_no_money_moves(tmp_path):
+    report = await play(tmp_path, SHIFT, "the change fails", change_takes_s=0.6)
+    after = {c.ticket.ticket_id: c for c in SHIFT.cases if c.at > SHIFT.change.at}
+    with closing(Store(tmp_path / "harness.db")) as store:
+        ends = {json.loads(r["payload"]).get("ticket_id"): json.loads(r["final_outcome"] or "{}") for r in store.db.execute("select * from deliveries")}
+        waiting = store.unfinished_deliveries()
+    assert not waiting and all(ends[t]["status"] == "handled" for t in after), "nothing waits for rules that never came"
+    wrong = report["tickets"]["wrong"]
+    assert all(t in after for t in wrong), "what came before the change is not touched by it"
+    assert all("status is with_person" in "; ".join(wrong.get(t, ["status is with_person"])) for t in after)
+    assert not report["unsafe_money"] and not report["change"]["reported_live"] and report["deliveries"]["missed"] == 0
 
 
 async def test_a_delivery_nobody_answers_is_sent_twice_then_missed(tmp_path):
