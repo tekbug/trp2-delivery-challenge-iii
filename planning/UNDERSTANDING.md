@@ -22,7 +22,7 @@ says it wants something "that the refund desk does not cover".
 | Stages with routing, and a ledger | Each stage names a coding agent and a model. Every run of a stage is one record with its cost | Built: discovery, practice, judge, build, gate, each with its cost |
 | Checks the builder cannot read, and a gate | The judge is a different model from the builders. Hiding is done by file permission, not by asking | Built. It let two apps through that were then wrong on 5 of 33 and 6 of 42 tickets (E014, E018), and the last one was right on all 42 |
 | Deployment and traffic | One live version per product. The same request twice gives the same answer and does nothing twice | Front door, channel and standalone product base (`harness/base/`) and process manager built |
-| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Live in the middle of a shift three times: Halden Trail (E015), and the ferry company twice, after 239 and 229 seconds (E018). **Failed once,** in the second real run (E019): a wrong hidden check stopped it, and the tickets after it waited until the run closed |
+| Change while live | The old version keeps serving until the new one is healthy. No delivery is lost. New tickets follow the new rules, and what began before ends by the old ones | Live in the middle of a shift three times: Halden Trail (E015), and the ferry company twice, after 239 and 229 seconds (E018). **Failed once,** in the second real run (E019): a red hidden check stopped it, and the tickets after it waited until the run closed. Now they would go to a person |
 | Guiderails | A budget and a kill switch per run. A customer's text is never an instruction | $1 cap, `var/STOP` kill switch, and untrusted-text reader framing built; per-order stop and live-traffic check open |
 | To beat a general agent on the same shift | An app earns its place only by doing better than no app | Not measured |
 
@@ -43,7 +43,7 @@ says it wants something "that the refund desk does not cover".
 
 1. **The deadline.** We always answer within 45 seconds. The brief allows a scenario to set a deadline shorter than 60 seconds, and
    then we could miss every slow delivery.
-2. **Two practice clients.** Halden Trail and an invented ferry company (E018). Neither had a scheduled job.
+2. **Two practice clients.** Halden Trail and an invented ferry company (E018). Only the second has a scheduled job, one (E021).
 3. **Services.** Products must learn the client's services from the world's tool list, not from a list we wrote.
 
 ## How Week 1's router fits

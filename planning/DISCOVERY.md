@@ -6,6 +6,13 @@ happens. ★ marks the ones worth telling people.
 
 ## 17 December 2026
 
+**★ D53. The app was perfect, and then it argued with the news.** All 31 tickets were right and the weekly report was right, and still the shift would not end. After each refund the client's systems send a note that the money has
+arrived. Nobody had told us about those notes, so the app took each one for a passenger's message, looked for the passenger, and crashed. We asked again, 654 times in all. *So:* code now has one hidden check of its own, the
+same for every client: an event that no rule speaks of must be left alone. (E021)
+
+**★ D52. Knowing that a job exists is not knowing the job.** We asked the IT person whether anything runs by itself, and heard of a weekly report with its name and its service. That sounded complete. Which bookings count, and
+that cancelled sailings do not, was known only to the booking desk, and nobody had asked there. We stopped the rehearsal after $0.14. *So:* when anyone names a scheduled job, code asks everyone what belongs in it. (E021)
+
 **★ D51. The judge told us that our story was wrong.** We expected the examiner to withdraw the check that had stopped yesterday's change, and had written that no app could pass it. It answered that the check was right: no rule
 says to leave a merged ticket alone, only not to reply to one. We had read our own rule the way our app did. The real fault was the message to the builder, which named three possible faults at once. It mended the wrong one for
 $0.25. *So:* the examiner looks again before a repair is paid for, and either corrects the check or names the rule that was misread. (E020)

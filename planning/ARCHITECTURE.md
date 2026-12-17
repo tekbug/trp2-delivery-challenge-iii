@@ -102,6 +102,8 @@ flowchart LR
 The live product answers "who began this?" from the database that all versions share (`POST /begun-by`). It goes by the item's own id: two tickets
 about one order are two items. Nothing is paid by rules that the client took back.
 
+An event that no rule speaks of, such as the news that a refund has arrived, is answered `handled` and changes nothing.
+
 **What every product must offer:** `POST /deliver` takes `{request_id, kind, virtual_now, payload}` and returns `{status, summary}`, where
 `status` is `handled`, `deferred` or `rejected`. `POST /hand-over` takes the same and gives the item to a person, undecided. Every release has passed a hidden check of it. The channel may send the same request again, so a repeat must be safe.
 
