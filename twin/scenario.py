@@ -51,6 +51,16 @@ class Case:
 
 
 @dataclass(frozen=True)
+class Job:
+    """Work that no customer asked for. It comes a second time under another request id."""
+    at: float
+    kind: str
+    payload: dict[str, str]
+    files: dict[str, object]
+    again_at: float
+
+
+@dataclass(frozen=True)
 class Change:
     at: float
     request_text: str
@@ -74,6 +84,7 @@ class Scenario:
     sent_again: tuple[str, ...] = ()
     description: str = ""
     desk: type[Desk] = Desk
+    jobs: tuple[Job, ...] = ()
 
     def virtual(self, at: float) -> datetime:
         day, minute = divmod(max(at, 0), self.day_minutes)

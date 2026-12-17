@@ -58,6 +58,7 @@ Let one check be a complaint that asks for nothing by name, where the record sho
 Write every other check in `changed`, as its difference from one of those. Together they cover every rule.
 15. Let one check send an ordinary item, one that the rules settle without a person, with `hand_over: true`. The harness then asks the app to give it to a person undecided, because the client's rules have changed and the new ones could not be built. \
 Assert that it goes to a person in the way the rules describe, and, with `tool_not_called`, that no service moves money or value or asks for an approval.
+16. Where the rules have a scheduled job, let one check send it as its `schedule.` kind, with records just inside and just outside its period and one that the rules leave out, and with `repeat_with_new_request_id: true`. Assert what is filed, and that it is filed once.
 
 {AS_A_DIFFERENCE}
 """
@@ -76,6 +77,7 @@ CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, a
 Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
 TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
 MOST_CORRECTIONS = 2
+A_JOB = re.compile(r"\bschedule\.[a-z_]+")
 WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
 
 SECOND_LOOK = f"""You are an independent QA examiner. You wrote hidden acceptance checks for a business app, and the app still fails those below. Either the app is wrong or the check is. Decide which, for each check.
@@ -309,6 +311,8 @@ def what_is_wrong(mold: Mold, checks: list[CheckCase], samples: list[Sample], se
         wrong.append("No check sends the same request twice (requirement 4). Write one.")
     if not any(d.hand_over for c in checks for d in c.deliveries):
         wrong.append("No check has the app give an item to a person undecided (requirement 15). Write one, with `hand_over: true` in its delivery.")
+    if (jobs := {*A_JOB.findall(" ".join(s.text for s in mold.statements))} - {d.kind for c in checks for d in c.deliveries}):
+        wrong.append(f"No check sends this scheduled job (requirement 16): {', '.join(sorted(jobs))}. Write one for each.")
     if invented := invented_fields(checks, samples):
         wrong.append("In these checks an answer has fields that the real service never returned. Send each check again under the same id, with the "
                      "fields of the real answers:\n" + "\n".join(f"- {check_id}: {'; '.join(fields)}" for check_id, fields in invented.items()))

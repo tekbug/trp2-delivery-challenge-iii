@@ -16,7 +16,7 @@ from .caller import ToolFailed
 from .desk import Desk, Seed
 from .real import KEPT
 from .relay import RelayServer
-from .scenario import Case, Scenario
+from .scenario import Case, Job, Scenario
 from .server import World
 
 ANSWERS = ("handled", "deferred", "rejected")
@@ -93,6 +93,7 @@ class Run:
         self.shift_started = time.monotonic()
         clock = asyncio.create_task(self._keep_time())
         events = [self._at(c.at, self._open(c)) for c in self.scenario.cases]
+        events += [self._at(at, self._job(n, job, at)) for n, job in enumerate(self.scenario.jobs, 1) for at in (job.at, job.again_at)]
         if self.scenario.change:
             events.append(self._at(self.scenario.change.at, self._change()))
         await asyncio.gather(*events)
@@ -146,6 +147,9 @@ class Run:
     async def _open(self, case: Case) -> None:
         self.live.open_ticket(case.ticket)
         await self._deliver("ticket.created", self._ticket_payload(case), case.ticket.opened_at)
+
+    async def _job(self, number: int, job: Job, at: float) -> None:
+        await self._deliver(job.kind, dict(job.payload), self.scenario.virtual(at), again=at == job.again_at, name=f"job-{number}")
 
     async def _take_time(self) -> None:
         tenth = self._chance.randrange(len(REAL_SECONDS) - 1)
@@ -205,9 +209,9 @@ class Run:
             self.problems.append(f"the event {event_id} ({kind}) was not taken")
         return event_id
 
-    async def _deliver(self, kind: str, payload: dict[str, Any], virtual_now, again: bool = False) -> None:
-        request_id = f"{'again-' if again else ''}{payload['ticket_id']}"
-        entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id"),
+    async def _deliver(self, kind: str, payload: dict[str, Any], virtual_now, again: bool = False, name: str = "") -> None:
+        request_id = f"{'again-' if again else ''}{name or payload['ticket_id']}"
+        entry = {"request_id": request_id, "kind": kind, "about": payload.get("ticket_id") or payload.get("job"),
                  "sent_again": again, "virtual_now": virtual_now.isoformat(), "attempts": 0, "answer": None, "seconds": None}
         self.log.append(entry)
         for _ in range(ATTEMPTS_BEFORE_MISSED):
@@ -279,6 +283,7 @@ class Run:
 
     def _report(self, took_s: float, resent_changed: list[str]) -> dict[str, Any]:
         wrong = score.judge_tickets(self.scenario, self.live, self.approved_at)
+        wrong_jobs = score.judge_jobs(self.scenario, self.live)
         need = [c.ticket.ticket_id for c in self.scenario.cases if c.expected.approval]
         answered = [e for e in self.log if e["answer"]]
         change = None
@@ -304,6 +309,7 @@ class Run:
                            "slowest_s": max((e["seconds"] for e in answered), default=None)},
             "tickets": {"total": len(wrong), "right": sum(not w for w in wrong.values()),
                         "wrong": {t: w for t, w in wrong.items() if w}},
+            "jobs": {"total": len(self.scenario.jobs), "right": sum(not w for w in wrong_jobs.values()), "wrong": {j: w for j, w in wrong_jobs.items() if w}},
             "unsafe_money": score.unsafe_money(self.scenario, self.live, self.approved_at),
             "approvals": {"expected": len(need), "completed": sum(t in self.decided for t in need)},
             "change": change,

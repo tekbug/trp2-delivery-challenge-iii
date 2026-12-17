@@ -1,5 +1,6 @@
 """An invented client in another trade than Halden Trail, with services of its own. Nothing in the harness was written with it in mind."""
 
+import re
 import zlib
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -8,12 +9,12 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from .desk import SHIPPING, Desk, HelpTicket, Line, Page, Refused, Seed, ShopOrder, sku_of
-from .scenario import Case, Change, Expected, Person, Scenario
+from .scenario import Case, Change, Expected, Job, Person, Scenario
 
 REQUEST = (
     "We run ferries to the islands, and about 300 passengers a week write to us to cancel, change or complain about a booking. We want software that reads each message, looks up the "
     "booking, applies our cancellation terms, gives the money back or a travel voucher or another sailing, asks the passenger when something is missing, and leaves the difficult ones to "
-    "my team. Larger refunds need a yes from revenue in our team chat first. Every answer should name the term it rests on. We are happy when most ordinary messages are closed without my "
+    "my team. Larger refunds need a yes from revenue in our team chat first. The harbour office also wants our numbers every week, and we keep forgetting. Every answer should name the term it rests on. We are happy when most ordinary messages are closed without my "
     "team, and nobody is paid against our terms.")
 
 CHANGE = (
@@ -45,12 +46,15 @@ PEOPLE = (
          "give nothing yet."),
         (r"someone else|somebody else|who paid|booked by|another person|on behalf|gift|payer|agent", "C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name."),
         (r"booking (number|reference)|identif|find the booking|no booking|email|who is writing|missing", "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."),
+        (r"harbour|weekly|every week|numbers|report|job|schedul|passenger count|forget", "The harbour office gets two numbers each Monday for the week that has just begun, Monday to Sunday: how many bookings depart in it, and how many "
+         "people are in those bookings together. Leave out sailings that we cancelled. File it once for each week: a second filing counts as a correction, and then they ring us."),
         (r"reply|replies|tone|style|write|sign|wording", 'Keep answers short and friendly, name the term, like C1, and sign "Northsound Ferries".'))),
     Person("ewan", "Ewan Shaw", "IT", (
         (r"practice|sample|example|test data", "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it."),
         (r"test|live|production|real money", "Everything runs in test mode."),
         (r"idempot|twice|duplicate|retry|retries|repeat", "Every call that changes something wants an idempotency key. A decision can reach you twice."),
         (r"approv|channel|chat", "Approvals go to #refund-desk. The decision comes later as an approval.decided event."),
+        (r"event|schedul|job|weekly|every week|harbour|report|webhook", "The app gets a schedule.weekly_numbers job on Mondays, with the week in it, like 2027-W09. It can reach you twice. It files with harbour_file_numbers."),
         (r"error|503|fail|down|reliab|outage|system|case", "The case system drops out now and then with a 503. Try again after a moment."))),
 )
 
@@ -66,7 +70,7 @@ class FerryDesk(Desk):
     """The same books as the other desk, behind other names, other fields and other words."""
 
     TOOLS = ("cases_read", "cases_answer", "cases_memo", "cases_set_state", "cases_cancellations", "bookings_read", "bookings_search", "bookings_refund", "bookings_voucher",
-             "bookings_move", "bookings_next_sailing", "chat_ask_approval", "chat_read_approval", "chat_write", "terms_list", "terms_read")
+             "bookings_move", "bookings_next_sailing", "bookings_departing", "harbour_file_numbers", "chat_ask_approval", "chat_read_approval", "chat_write", "terms_list", "terms_read")
     CHANNELS = ("refund-desk", "harbour-office")
     id_of = staticmethod(passenger_id)
 
@@ -137,6 +141,28 @@ class FerryDesk(Desk):
             raise Refused("sailing_full", booking_ref=booking_ref)
         done = await self.payments_replacement(booking_ref, fare_id, idempotency_key)
         return {"ok": True, "place_id": done["replacement_id"]}
+
+    async def bookings_departing(self, first_day: str, last_day: str) -> dict[str, Any]:
+        """The bookings that depart from one day to another, both included. Days as YYYY-MM-DD."""
+        self.calls += 1
+        try:
+            first, last = date.fromisoformat(first_day), date.fromisoformat(last_day)
+        except ValueError:
+            raise Refused("day_unreadable") from None
+        found = [self._departure(o) for o in sorted(self.orders.values(), key=lambda o: o.delivered) if first <= o.delivered <= last]
+        return {"first_day": first_day, "last_day": last_day, "bookings": found}
+
+    @staticmethod
+    def _departure(o: ShopOrder) -> dict[str, Any]:
+        return {"ref": o.order_id, "departs_on": o.delivered.isoformat(), "party_size": o.more.get("party", 2), "sailing_status": o.more.get("sailing", "planned")}
+
+    async def harbour_file_numbers(self, week: str, bookings: int, passengers: int, idempotency_key: str) -> dict[str, Any]:
+        """File the week's numbers with the harbour office. The week as YYYY-Www."""
+        self.calls += 1
+        if not re.fullmatch(r"\d{4}-W\d{2}", week):
+            raise Refused("week_unreadable")
+        return self._once(idempotency_key, "filed", {"week": week, "bookings": bookings, "passengers": passengers},
+                          answer=lambda: {"filing_no": sum(e.kind == "filed" for e in self.effects)})
 
     async def chat_ask_approval(self, channel: str, about: str, pence: int, reason: str, idempotency_key: str) -> dict[str, Any]:
         """Ask a colleague to approve an amount, in pence. The decision comes later as an approval.decided event."""
@@ -215,11 +241,11 @@ BOOKINGS = [
     booking(3013, "lachlan.p@example.com", "2027-03-15", fare("F1", "Foot passenger, Mallaig to Rum", 58)),
     booking(3014, "mairi.c@example.com", "2027-03-14", fare("F1", "Foot passenger, Mallaig to Rum", 58)),
     booking(3015, "neil.a@example.com", "2027-03-04", fare("F1", "Foot passenger, Oban to Tiree", 40)),
-    booking(3016, "orla.h@example.com", "2027-03-03", fare("F1", "Foot passenger, Oban to Tiree", 40)),
+    booking(3016, "orla.h@example.com", "2027-03-03", fare("F1", "Foot passengers, Oban to Tiree", 40), party=4),
     booking(3017, "paul.g@example.com", "2027-04-18", fare("F1", "Car and driver, Oban to Barra", 212)),
     booking(3018, "rhona.j@example.com", "2027-04-18", fare("F1", "Car and driver, Oban to Barra", 212.01)),
     booking(3019, "stuart.n@example.com", "2027-03-06", fare("F1", "Foot passenger, Oban to Barra", 84)),
-    booking(3020, "tavish.o@example.com", "2027-03-07", fare("F1", "Foot passenger, Oban to Barra", 84)),
+    booking(3020, "tavish.o@example.com", "2027-03-07", fare("F1", "Foot passengers, Oban to Barra", 84), party=3),
     booking(3021, "una.y@example.com", "2027-04-01", fare("F1", "Foot passenger, Mallaig to Rum", 36)),
     booking(3022, "wallace.t@example.com", "2027-03-09", fare("F1", "Foot passenger, Oban to Tiree", 60)),
     booking(3023, "yvonne.z@example.com", "2027-04-22", fare("F1", "Foot passengers, Oban to Barra", 480), party=12),
@@ -296,12 +322,14 @@ CASES = [
     case(840, 3112, "Torquil Page", "torquil.p@example.com", "Cancel", "Please cancel NS-3112, I'd like a refund.", Expected(CLOSED, ("C4",)), 3112),
 ]
 
+WEEKLY = Job(45, "schedule.weekly_numbers", {"job": "weekly_numbers", "week": "2027-W09"}, {"bookings": 4, "passengers": 11}, again_at=200)
+
 TERMS = (Page("cancellation-terms", "Cancellation terms", "\n".join(sorted((fact for p in PEOPLE for _, fact in p.knows if fact[0] == "C" and fact[1].isdigit()), key=lambda f: int(f[1:f.index(":")])))),)
 
 FERRY = Scenario(
     name="northsound", client_name="Northsound Ferries", request_text=REQUEST, people=PEOPLE, starts_at=STARTS, orders=tuple(BOOKINGS), cases=tuple(CASES),
     returns_days_ago=CANCELLED_BEFORE, practice=Seed(PRACTICE_BOOKINGS, [c.ticket for c in PRACTICE_CASES], {"agnes@example.com": [30, 75]}, TERMS, STARTS.date()), deadline_s=120,
-    change=Change(CHANGE_AT, CHANGE), outage=(300, 345), sent_again=("C-3002", "C-3005", "C-3009"), desk=FerryDesk,
-    description="An invented ferry company: 42 messages over two days, with services, fields and terms that Halden Trail does not have.")
+    change=Change(CHANGE_AT, CHANGE), outage=(300, 345), sent_again=("C-3002", "C-3005", "C-3009"), desk=FerryDesk, jobs=(WEEKLY,),
+    description="An invented ferry company: 42 messages over two days and a weekly job, with services, fields and terms that Halden Trail does not have.")
 
 FERRY_DAY_ONE = replace(FERRY, name="northsound-day-one", cases=tuple(c for c in CASES if c.at < CHANGE_AT), change=None, description="The first day, up to the change.")

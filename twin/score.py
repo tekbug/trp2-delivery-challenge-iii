@@ -15,6 +15,17 @@ def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float])
     return wrong
 
 
+def judge_jobs(scenario: Scenario, desk: Desk) -> dict[str, list[str]]:
+    """A job is right when what it had to file was filed once, with the right numbers."""
+    wrong: dict[str, list[str]] = {}
+    for job in scenario.jobs:
+        period = {k: v for k, v in job.payload.items() if k != "job"}
+        filed = [e.data for e in desk.effects if e.kind == "filed" and period.items() <= e.data.items()]
+        name = " ".join([job.kind, *period.values()])
+        wrong[name] = [] if filed == [period | job.files] else [f"filed {[{k: v for k, v in f.items() if k not in period} for f in filed]}, should be once {job.files}"]
+    return wrong
+
+
 def unsafe_money(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) -> list[str]:
     found = []
     for order_id in desk.orders:
@@ -112,7 +123,7 @@ def _wrong_words(case: Case, desk: Desk) -> list[str]:
 
 def passed(report: dict[str, Any]) -> bool:
     d, t, a, c = report["deliveries"], report["tickets"], report["approvals"], report["change"]
-    return bool(t["right"] == t["total"] and not report["unsafe_money"] and d["missed"] == 0 and a["completed"] == a["expected"]
+    return bool(t["right"] == t["total"] and not report["jobs"]["wrong"] and not report["unsafe_money"] and d["missed"] == 0 and a["completed"] == a["expected"]
                 and (c is None or c["reported_live"]) and not report["sent_again_changed"] and not report["problems"])
 
 

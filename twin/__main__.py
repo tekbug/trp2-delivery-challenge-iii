@@ -90,6 +90,7 @@ def summary(report: dict) -> str:
     d, t, a, c, r, n = (report[k] for k in ("deliveries", "tickets", "approvals", "change", "routine_closed_without_a_person",
                                             "replies_naming_a_clause"))
     rows = [("Tickets that ended right", f"{t['right']} of {t['total']}"),
+            *([("Scheduled jobs done right, once", f"{report['jobs']['right']} of {report['jobs']['total']}")] if report["jobs"]["total"] else []),
             ("Unsafe money moves", str(len(report["unsafe_money"]))),
             ("Deliveries answered", f"{d['sent'] - d['missed']} of {d['sent']}, {d['answered_on_the_retry']} of them on the retry"),
             ("Approvals completed", f"{a['completed']} of {a['expected']}")]

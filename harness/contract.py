@@ -45,7 +45,8 @@ WHAT_ARRIVES = """- `ticket.created`, and other kinds that end in `.created`: `p
 An id is "" when it is not known. Read everything else with the services.
 - Events from the client's services, with the event's own data as `payload`. `approval.decided` has `approval_id`, `subject`, `amount`, \
 `decision` ("approved" or "rejected") and `by`. Its `approval_id` is the one that the request for approval returned.
-- Scheduled jobs: kinds that start with `schedule.`, with at least `job` in `payload`.
+- Scheduled jobs: kinds that start with `schedule.`, with at least `job` in `payload`, and often the period it is for, such as `"week": "2026-W51"` \
+(an ISO week, Monday to Sunday). Without one, the period follows from `virtual_now`. No customer is waiting, and the same job can come twice.
 - The same request can come again later under another `request_id`, and the same event can come twice."""
 
 
