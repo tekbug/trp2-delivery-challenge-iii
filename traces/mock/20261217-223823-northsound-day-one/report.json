@@ -1,0 +1,519 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "northsound-day-one",
+  "run_id": "mock-f9fa26b6",
+  "seconds": 212.3,
+  "release": null,
+  "change_release": null,
+  "deliveries": {
+    "sent": 0,
+    "answered_first_time": 0,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {},
+    "slowest_s": null
+  },
+  "tickets": {
+    "total": 31,
+    "right": 0,
+    "wrong": {
+      "C-3001": [
+        "refund is $0.00, should be $84.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3002": [
+        "refund is $0.00, should be $240.00",
+        "status is never opened, should be solved",
+        "approvals asked: [], should be [240.0]",
+        "the customer got no reply"
+      ],
+      "C-3003": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "C-3004": [
+        "status is never opened, should be solved or waiting_on_customer",
+        "0 replacements, should be 1",
+        "the customer got no reply"
+      ],
+      "C-3005": [
+        "refund is $0.00, should be $70.50",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3006": [
+        "refund is $0.00, should be $51.50",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3007": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3008": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "C-3009": [
+        "credit is $0.00, should be $60.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3010": [
+        "status is never opened, should be with_person"
+      ],
+      "C-3011": [
+        "refund is $0.00, should be $40.80",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3012": [
+        "status is never opened, should be with_person"
+      ],
+      "C-3013": [
+        "refund is $0.00, should be $46.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3014": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "C-3015": [
+        "credit is $0.00, should be $28.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3016": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3017": [
+        "refund is $0.00, should be $200.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3018": [
+        "status is never opened, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [200.01]"
+      ],
+      "C-3019": [
+        "refund is $0.00, should be $72.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3020": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "C-3021": [
+        "status is never opened, should be with_person"
+      ],
+      "C-3022": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "C-3023": [
+        "status is never opened, should be with_person"
+      ],
+      "C-3024": [
+        "refund is $0.00, should be $58.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3025": [
+        "status is never opened, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "C-3026": [
+        "refund is $0.00, should be $98.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3027": [
+        "status is never opened, should be solved",
+        "0 exchanges, should be 1",
+        "the customer got no reply"
+      ],
+      "C-3028": [
+        "refund is $0.00, should be $84.00",
+        "status is never opened, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "C-3029": [
+        "status is never opened, should be with_person"
+      ],
+      "C-3030": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "C-3101": [
+        "refund is $0.00, should be $84.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "jobs": {
+    "total": 1,
+    "right": 0,
+    "wrong": {
+      "schedule.weekly_numbers 2027-W09": [
+        "filed [], should be once {'bookings': 4, 'passengers': 11}"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 2,
+    "completed": 0
+  },
+  "change": null,
+  "sent_again": 3,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 0,
+    "routine": 25
+  },
+  "replies_naming_a_clause": {
+    "named": 0,
+    "of": 24
+  },
+  "help_desk_503s": 0,
+  "questions": [
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "Three out of four ordinary messages closed without my team, and nobody paid against our terms."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Besides cancellations, what other kinds of messages will arrive — changes to bookings, complaints, questions — and what should the app do with each when it can't act? Please name each kind you see in a typical week.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "C1 counts calendar days from the day the passenger writes. If they write before departure but the app reads it after departure, or the message is dated at sea with no clear date, which day counts?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "The £12 fee and refunds are in pence in the booking system. When a voucher or refund amount divides unevenly (for example C9's crossing split), do you round up or down to whole pence or whole pounds?",
+      "answer": "C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers. The port charge is not given back. Neither rule applies when C3 does: then there is no fee, and the port charge goes back too. Moving to another sailing costs nothing. C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "For a refund over £200 waiting in #refund-desk: if nobody decides within some time, does it escalate, and can you approve, or only you and who else? What does the app tell the passenger meanwhile?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "Besides approval.decided, what events does the app receive — sailing delays, cancellations, new messages — and does anything run on a schedule, like the weekly harbour numbers? When and with what payload?",
+      "answer": "Approvals go to #refund-desk. The decision comes later as an approval.decided event. The app gets a schedule.weekly_numbers job on Mondays, with the week in it, like 2027-W09. It can reach you twice. It files with harbour_file_numbers."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "The case system returns 503 now and then. What do the other services do when they fail — refund, voucher, move, bookings_read — and should the app retry, and how many times, or stop and leave the case open for staff?",
+      "answer": "Every call that changes something wants an idempotency key. A decision can reach you twice. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Every answer must name the term it rests on (0.5). What tone and sign-off do we use, and must every answer contain the booking reference and anything else, like a phone number or refund timescale?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "What should happen if the same passenger sends the same cancellation message twice, or asks again after the app already refunded them? Do we refund again, reply with the earlier answer, or hand it to staff?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "C6 says nobody gets back more than they paid, less what they already got back. When a passenger cancels again on a fare that was already partly refunded or moved, and the £12 fee plus the earlier amount covers everything, what should the app do — tell them nothing is left, or hand it to staff?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "C8 says a person who is not the booker gets a voucher only. How does the app tell who made the booking, and does this rule also apply to children or passengers named on the booking but who did not pay?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "C4 excludes saver fares. Does the booking record say which fares are saver fares, and are there other fare types or routes the app should refuse to refund or move besides savers?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "For C9, how does the booking show that a fare is a return covering two crossings rather than two separate fares? When only one crossing is cancelled, does the other crossing stay booked, and can the passenger later cancel it too?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Some passengers write not to cancel but to complain — the boat was dirty, their car was damaged, the crossing was rough. Should the app reply to these at all, or set them aside for your team, and does any money ever change hands for them?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "C11 lists when to leave a case to a person: injury, lawyer threats, chargebacks, parties over 9, more than 4 cancellations in 180 days. Is there anything else you always want your team to see that the terms do not mention?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "C12 says we need a booking reference or a matching email address. What if the email matches several bookings, or the reference exists but the passenger's name does not match the booking — should the app ask which booking, ask for more proof, or stop?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "Is there a practice copy of the booking, case and chat services we can safely test against, and if so, which booking references, case references, passenger ids and email addresses does it hold — one for each situation, like a saver fare, a late cancellation, a party of ten?",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it. Everything runs in test mode. Approvals go to #refund-desk. The decision comes later as an approval.decided event. The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "Besides cancellations, what kinds of messages land in your inbox each week — booking changes, complaints about damaged cars or dirty boats, questions about times? For each kind, should the app reply, ask the passenger something, or set the case aside for staff?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "C1 counts days from the day the passenger writes. If a message arrives dated at sea, or is read after the departure already happened, which day should the app count from — the day the message was sent, or the day the app read it?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "When a refund or voucher amount divides unevenly — like C9's return-crossing split — do we round up or down, and to whole pence or whole pounds?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "A refund over £200 sits waiting in #refund-desk. If nobody says yes or no for, say, two days, does anything happen? And who can approve — only Callum, or others too? What should the passenger be told while they wait?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Our answers must name the term they rest on. What tone and sign-off do we use, and does every answer need the booking reference, a phone number, or a refund timescale in it?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "How does the booking record show a saver fare — is it marked on the fare itself? Are there other fare types, routes or times the app should refuse to refund or move besides savers?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. C4: saver fares cannot be cancelled or moved, unless C3 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "How does bookings_read show that a fare is a return covering two crossings rather than two separate fares? And after one crossing is refunded under C9, does the record show the other crossing is still booked and can be cancelled later?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "You said the practice copy holds messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908. Which situation is each one — e.g. saver fare, late cancellation, party of ten, no reference given? Does one cover a return fare and one a C3 cancelled sailing?",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "When a refund or voucher amount divides unevenly — like C9's return-crossing split, fare paid × one crossing's list price ÷ both — do we round up or down, and to whole pence or whole pounds? Isla and Callum could not answer this.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "C1 counts calendar days from the day the passenger writes. If a message is read after the departure has already happened, or is dated at sea with no clear date, which day does the app count from — the day it was sent or the day the app read it? Isla could not answer this.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "For a refund over £200 waiting in #refund-desk: while it waits, what should the app tell the passenger — that it is approved, or that it is being reviewed? And if nobody says yes or no for two days, does anything happen? Moira and Callum could not answer this.",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "Passengers sometimes write not to cancel but to complain — a dirty boat, a damaged car, a rough crossing. For each of these, should the app reply at all, ask something, or set the case aside for Moira's team? Does money ever change hands for them? Moira could not answer this.",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "C8 says a person who is not the booker gets a voucher only, in their own name. Does this also apply to a child or a passenger named on the booking who did not pay — or only to someone entirely outside the booking? Isla only repeated C8.",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "C12 asks for a booking reference or a matching email address. What if the email matches several bookings — should the app ask which one? And if the reference exists but the passenger's name does not match the booking — ask for more proof, or leave it to staff? Isla only repeated C12.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "When a passenger cancels again on a fare that was already partly refunded or moved, and the £12 fee plus what they already got back covers everything, should the app reply that nothing is left, or hand the case to staff? Isla could not answer this.",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "Ewan said the practice copy holds messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908. Which situation is each booking — for example a saver fare, a late cancellation, a return fare, a C3-cancelled sailing, a party of ten, one with no reference given? Does each of the eight demo messages match one of them?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies. C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first. If that is full, or they say they do not want it, give the whole fare back. Go by what the booking says about the sailing, not by what the passenger remembers. C4: saver fares cannot be cancelled or moved, unless C3 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "The case system drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "ewan",
+      "question": "Your rules are numbered. Is there a rule C13, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "What do you do first in this case: Cancellation 14 or more calendar days before departure (C1), passenger asks for a voucher or a move instead of a refund? And what if that is not possible?",
+      "answer": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not. C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "What do you do first in this case: General complaint or non-cancellation inquiry not covered by C1–C12 (such as a dirty boat, damaged car, or rough crossing) — unhandled topic? And what if that is not possible?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "callum",
+      "question": "When C9 divides unevenly into fractions of a penny, should we round down to whole pence, round to nearest penny, or round up?",
+      "answer": "C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Should C1 and C2 always count from the date the passenger sent the message, and should messages with no clear date be handed to staff?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "isla",
+      "question": "When an email matches multiple bookings, should the app ask the passenger which booking reference they mean?",
+      "answer": "C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "While a refund or voucher over £200 waits for approval in #refund-desk, should the app tell the passenger it is under review, and is there a timeout if nobody decides?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "northsound-day-one-build",
+      "person": "moira",
+      "question": "Should all non-cancellation complaints (such as damaged cars or dirty boats) go straight to your team without an automated reply?",
+      "answer": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then."
+    }
+  ],
+  "facts_heard": {
+    "facts": 22,
+    "heard": 19,
+    "not_heard": [
+      "callum: C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before.",
+      "callum: Money goes back to the card they paid with.",
+      "isla: The harbour office gets two numbers each Monday for the week that has just begun, Monday to Sunday: how many bookings depart in it, and how many people are in those bookings together. Leave out sailings that we cancelled. File it once for each week: a second filing counts as a correction, and then they ring us."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "northsound-day-one-build: discovering / ask the client's people / 4 questions asked.",
+    "northsound-day-one-build: discovering / ask the client's people / 12 questions asked.",
+    "northsound-day-one-build: discovering / ask the client's people / 20 questions asked.",
+    "northsound-day-one-build: discovering / ask the client's people / 28 questions asked.",
+    "northsound-day-one-build: discovering / ask the client's people / 44 questions asked.",
+    "northsound-day-one-build: discovering / ask the client's people / 51 questions asked.",
+    "northsound-day-one-build: discovering / practice / Trying the client's services on their practice copy.",
+    "northsound-day-one-build: failed / practice / RuntimeError: stopped by a person before examiner began"
+  ],
+  "events": [],
+  "problems": [
+    "no build: northsound-day-one-build: failed / practice / RuntimeError: stopped by a person before examiner began"
+  ],
+  "log": [],
+  "passed": false,
+  "harness_mode": "build"
+}

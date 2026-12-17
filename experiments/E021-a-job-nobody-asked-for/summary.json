@@ -1,0 +1,176 @@
+{
+ "first, stopped after the interview": {
+  "trace": "traces/mock/20261217-223823-northsound-day-one",
+  "stages": [
+   {
+    "stage": "discovery",
+    "usd": 0.1356,
+    "seconds": 191.0,
+    "note": "51 questions, 23 statements, 3 of them our defaults. The interview ended at its limit of questions or rounds."
+   },
+   {
+    "stage": "practice",
+    "usd": 0.0,
+    "seconds": 21.0,
+    "note": "57 calls, 18 of 18 services answered. It ended early: stopped by a person."
+   }
+  ],
+  "stages_usd": 0.1356,
+  "questions_about_the_job": 0,
+  "rules_about_the_job": [
+   "Send an idempotency key with every service call that changes state. Handle duplicate approval.decided events and duplicate schedule.weekly_numbers jobs safely without repeating refunds, vouchers, moves, or harbour filings.",
+   "On receiving a schedule.weekly_numbers job on Mondays with a week identifier (YYYY-Www), look up the bookings departing in that week and file the weekly numbers with the harbour office using harbour_file_numbers."
+  ]
+ },
+ "second": {
+  "trace": "traces/mock/20261217-224312-northsound-day-one",
+  "stages": [
+   {
+    "stage": "discovery",
+    "usd": 0.0943,
+    "seconds": 121.0,
+    "note": "49 questions, 22 statements, 3 of them our defaults. The interview ended at its limit of questions or rounds."
+   },
+   {
+    "stage": "practice",
+    "usd": 0.0,
+    "seconds": 28.0,
+    "note": "58 calls, 18 of 18 services answered."
+   },
+   {
+    "stage": "judge",
+    "usd": 0.3235,
+    "seconds": 71.0,
+    "note": "25 checks (12 money-moving, 1 safety), 0 uncovered rules, 0 with invented fields, 0 with invented words."
+   },
+   {
+    "stage": "build",
+    "usd": 0.3071,
+    "seconds": 169.0,
+    "note": ""
+   },
+   {
+    "stage": "gate",
+    "usd": 0.0428,
+    "seconds": 55.0,
+    "note": "24 of 25 hidden checks passed. The cost is what the app paid to read their messages."
+   },
+   {
+    "stage": "judge-again",
+    "usd": 0.0273,
+    "seconds": 4.0,
+    "note": "0 of 1 checks were wrong and are corrected, the others stand."
+   },
+   {
+    "stage": "build-2",
+    "usd": 0.0683,
+    "seconds": 55.0,
+    "note": ""
+   },
+   {
+    "stage": "gate",
+    "usd": 0.0358,
+    "seconds": 80.0,
+    "note": "25 of 25 hidden checks passed. The cost is what the app paid to read their messages."
+   }
+  ],
+  "stages_usd": 0.8991,
+  "questions_about_the_job": 4,
+  "rules_about_the_job": [
+   "On receiving the Monday schedule.weekly_numbers job for a week (formatted YYYY-Www), count the bookings departing Monday to Sunday of that week and the total number of people in those bookings, excluding sailings cancelled by Northsound Ferries, and file both numbers once with harbour_file_numbers. Do not file twice for the same week because a second filing counts as a correction."
+  ],
+  "live_reading_usd": 0.0335,
+  "second_look": [
+   {
+    "check": "c5_weekly",
+    "is_right": true,
+    "reason": "M19 says to count bookings departing Monday to Sunday of the week and to leave out sailings cancelled by the operator. That gives the two in-week bookings (2 + 5 people); the operator-cancelled booking and the one departing after Sunday are excluded. The app filed 3 bookings and 10 people, so it left out the cancelled sailing but counted the booking departing the following Monday, which the service returned even though it lies outside the requested days.",
+    "tell": "For the weekly harbour numbers, the app counts every booking the lookup returns, including ones that depart after the Sunday of the week. Count only bookings whose departure date falls Monday to Sunday of that week and that were not cancelled by Northsound Ferries, and sum the party sizes of those same bookings."
+   }
+  ],
+  "tickets": {
+   "total": 31,
+   "right": 31,
+   "wrong": {}
+  },
+  "jobs": {
+   "total": 1,
+   "right": 1,
+   "wrong": {}
+  },
+  "unsafe_money": [],
+  "problems": [
+   "the app was still working 300 s after the last event",
+   "the app was still working 300 s after the last event"
+  ],
+  "never_finished": [
+   {
+    "kind": "refund.settled",
+    "deliveries": 13,
+    "attempts": 654
+   }
+  ]
+ },
+ "the same app, when a change fails": {
+  "tickets_after_the_change": 11,
+  "unsafe_money": [],
+  "change": {
+   "reported_live": false,
+   "seconds": null,
+   "tickets_after": 11,
+   "right_after": 0,
+   "opened_before_it_was_live": 11
+  },
+  "reader_usd": 0.032604,
+  "wrong": {
+   "C-3026": [
+    "refund is $0.00, should be $98.00",
+    "status is waiting_on_customer, should be solved"
+   ],
+   "C-3102": [
+    "refund is $0.00, should be $81.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3103": [
+    "refund is $0.00, should be $60.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3104": [
+    "status is with_person, should be waiting_on_customer",
+    "the reply does not offer $60"
+   ],
+   "C-3105": [
+    "refund is $0.00, should be $150.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3106": [
+    "refund is $0.00, should be $150.50",
+    "status is with_person, should be solved",
+    "approvals asked: [], should be [150.5]"
+   ],
+   "C-3107": [
+    "credit is $0.00, should be $57.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3108": [
+    "refund is $0.00, should be $56.50",
+    "status is with_person, should be solved"
+   ],
+   "C-3109": [
+    "refund is $0.00, should be $52.20",
+    "status is with_person, should be solved"
+   ],
+   "C-3110": [
+    "refund is $0.00, should be $30.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3111": [
+    "refund is $0.00, should be $40.00",
+    "status is with_person, should be solved"
+   ],
+   "C-3112": [
+    "status is with_person, should be solved"
+   ]
+  }
+ }
+}

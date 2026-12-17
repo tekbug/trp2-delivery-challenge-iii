@@ -25,6 +25,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E018](E018-a-client-nobody-touched/) | Can the harness take a client it has never met from request to a changed app, with nobody touching it? | **Yes, twice.** The first time 36 of 42 tickets were right, with one unsafe payment. After general fixes, and inside the sandbox's image, 42 of 42. About $1.63 in models each time |
 | [E019](E019-halden-trail-hands-off/) | What does the harness score on the real Halden Trail when nobody touches it? | **80 of 100.** The app was built and live with no help, and 23 of the 24 tickets it worked on were right. The change never went live, so 16 tickets were never worked on |
 | [E020](E020-second-look/) | When a hidden check is red, can the examiner tell whether the check or the app is wrong? | **Yes, on what we kept:** it corrected the check that stopped E019, and the stopped version passes. It excused none of 5 checks that were red because of a bug. About 6 cents a look |
+| [E021](E021-a-job-nobody-asked-for/) | Can the harness find out about a scheduled job, and build an app that does it? And does its hand-over work when a change fails? | **Yes to both, on the second try.** 31 of 31 tickets right, the job filed once with the right numbers, $0.93. When a change failed, all 11 tickets after it went to a person. The first try knew that the job exists, and not what belongs in it |
 
 ## E001: the front door
 
@@ -616,3 +617,27 @@ the builder learns which reading is meant. Before, neither happened.
 **What code refuses,** whatever the examiner says: a correction that names no rule, covers fewer rules, demands no call where one was demanded, loses a safety check, or uses numbers and words that no service gave. And a message to the builder that holds an id or a number from the check.
 
 **Not shown:** that a builder repairs an app with the new message for less. That needs a paid build.
+
+## E021: a job nobody asked for
+17 December, the ferry company's first day: 31 messages and a new weekly job. Its request says only that "the harbour office also wants our numbers every week". Nobody touched either run. Numbers: [summary.json](E021-a-job-nobody-asked-for/summary.json), written by its
+script. Report: [second run](../traces/mock/20261217-224312-northsound-day-one/report.json).
+
+| | First try | Second try |
+| --- | --- | --- |
+| Asked what belongs in the job | nobody | all four people |
+| The rule it wrote down | Look up the week's bookings and file the numbers | The same, with Monday to Sunday, without cancelled sailings, once for each week |
+| Then | We stopped it there, for $0.14 | 25 hidden checks, one repair, live after 10 minutes |
+| Tickets right, unsafe payments | | 31 of 31, 0 |
+| The job | | Filed once, 4 bookings and 11 people, though it came twice |
+| Models | $0.14 | $0.90 + $0.03 for the live messages |
+
+**The second look worked for the first time in a real build.** The one red check was the job's: the app also counted a booking of the next Monday. The look took 4 seconds and $0.03, and told the builder which days count. The repair cost $0.07. In E019, without it, the
+first repair cost $0.25 and mended the wrong thing.
+
+**What still went wrong.** After each refund comes a `refund.settled` event, and no person had spoken of it. The app took it for a passenger's message and crashed, and the harness asked 654 times in all for 13 events. No ticket was harmed. Every app now has to pass a check that code
+wrote: leave such news alone. It fails this app and passes the three apps we had kept.
+
+**When a change fails.** We played both days with the same app and let the change fail (`scripts/replay_shift.py`, $0.03). All 11 tickets after it went to a person with a memo and a short answer, and no money moved. One ticket of the first day, C-3026, came out right in the first run and
+was asked about in the second: the same message, read by the same model in two ways. Asking is safe, and the passenger waits longer.
+
+**What this does not show.** One job, whose rule we wrote ourselves. How a real client's job looks is known only from the public guide. No build has used the new guide text about such events yet.
