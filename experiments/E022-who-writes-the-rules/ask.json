@@ -1,0 +1,34 @@
+{
+ "problem": "",
+ "seconds": 52,
+ "usd": 0.058935,
+ "note": "48 questions, 21 statements, 0 of them our defaults. The interview ended at its limit of questions or rounds.",
+ "questions": 48,
+ "brought_nothing_new": 39,
+ "facts": 22,
+ "heard": 20,
+ "used": 20,
+ "not_heard": [
+  "callum: C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both.",
+  "callum: Money goes back to the card they paid with."
+ ],
+ "heard_but_not_used": [],
+ "rules_by_name": [
+  "C1",
+  "C10",
+  "C11",
+  "C12",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C8",
+  "C9"
+ ],
+ "the_weekly_job": [
+  "On schedule.weekly_numbers each Monday for week just begun Monday-Sunday: file via harbour_file_numbers two numbers: bookings departing in it and total people in them; leave out sailings we cancelled; file once per week YYYY-Www."
+ ],
+ "defaults": []
+}

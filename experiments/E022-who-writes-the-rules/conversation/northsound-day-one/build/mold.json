@@ -1,0 +1,976 @@
+{
+  "product_id": "northsound-day-one",
+  "client_name": "Northsound Ferries",
+  "version": 1,
+  "order_id": "build",
+  "purpose": "For Northsound Ferries passengers writing about bookings: read each message, apply cancellation terms C1-C12, refund/voucher/move or hand over, and file weekly harbour numbers. For passenger services, revenue and booking desk to close ordinary messages automatically without paying against terms.",
+  "statements": [
+    {
+      "id": "M1",
+      "kind": "rule",
+      "name": "C1",
+      "text": "C1 early is 14+ calendar days from day they write to day of departure inclusive of endpoints counting: 14 qualifies, 13 does not. Outcome is refund of fare less fee to payer.",
+      "said": [
+        {
+          "ref": "1.1",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee."
+        },
+        {
+          "ref": "1.2",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not."
+        },
+        {
+          "ref": "11.1",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee."
+        },
+        {
+          "ref": "11.2",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M2",
+      "kind": "rule",
+      "name": "C2",
+      "text": "C2 from 13 to 3 days before departure inclusive gives no money back; passenger chooses voucher fare-less-fee or free move to another sailing.",
+      "said": [
+        {
+          "ref": "1.3",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C2: from 13 days down to 3 days before departure there is no money back."
+        },
+        {
+          "ref": "1.4",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "They choose between a travel voucher for the fare less the fee, and a move to another sailing."
+        },
+        {
+          "ref": "9.1",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "When part of a fare was already refunded, vouchered, or moved before, what does the app do with the rest - check C6 limit, reduce fee, or refuse again?",
+          "words": "C2: from 13 days down to 3 days before departure there is no money back."
+        },
+        {
+          "ref": "9.2",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "When part of a fare was already refunded, vouchered, or moved before, what does the app do with the rest - check C6 limit, reduce fee, or refuse again?",
+          "words": "They choose between a travel voucher for the fare less the fee, and a move to another sailing."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M3",
+      "kind": "rule",
+      "name": "C3",
+      "text": "C3 applies when booking shows sailing cancelled or departed >2 hours late, not passenger memory. First put on next sailing with room same route; if full or declined, refund whole fare.",
+      "said": [
+        {
+          "ref": "1.6",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first."
+        },
+        {
+          "ref": "1.7",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "If that is full, or they say they do not want it, give the whole fare back."
+        },
+        {
+          "ref": "1.8",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "Go by what the booking says about the sailing, not by what the passenger remembers."
+        },
+        {
+          "ref": "11.6",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first."
+        },
+        {
+          "ref": "11.7",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "If that is full, or they say they do not want it, give the whole fare back."
+        },
+        {
+          "ref": "11.8",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "Go by what the booking says about the sailing, not by what the passenger remembers."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M4",
+      "kind": "rule",
+      "name": "C4",
+      "text": "C4 saver fares cannot be cancelled or moved for any money/voucher/move unless C3 applies, when C3 overrides.",
+      "said": [
+        {
+          "ref": "1.9",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C4: saver fares cannot be cancelled or moved, unless C3 applies."
+        },
+        {
+          "ref": "11.9",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For saver fares in C4 and any routes or sailings that are excluded, which fares or sailings can never be cancelled or moved except when we cancel?",
+          "words": "C4: saver fares cannot be cancelled or moved, unless C3 applies."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M5",
+      "kind": "rule",
+      "name": "C5",
+      "text": "C5 fee is £12 once per booking across fares/messages, borne by passenger off refunds and vouchers, never topped up. Port charge never returned. Move costs nothing. Under C3: no fee and port charge returned too.",
+      "said": [
+        {
+          "ref": "1.10",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers."
+        },
+        {
+          "ref": "1.11",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "The port charge is not given back."
+        },
+        {
+          "ref": "1.12",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "Neither rule applies when C3 does: then there is no fee, and the port charge goes back too."
+        },
+        {
+          "ref": "1.13",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "Moving to another sailing costs nothing."
+        },
+        {
+          "ref": "8.1",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For the £12 fee, port charge, and voucher or move in C4-C5, what is paid or kept back, who pays the fee, and is a voucher or move ever topped up?",
+          "words": "C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers."
+        },
+        {
+          "ref": "8.2",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For the £12 fee, port charge, and voucher or move in C4-C5, what is paid or kept back, who pays the fee, and is a voucher or move ever topped up?",
+          "words": "The port charge is not given back."
+        },
+        {
+          "ref": "8.3",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For the £12 fee, port charge, and voucher or move in C4-C5, what is paid or kept back, who pays the fee, and is a voucher or move ever topped up?",
+          "words": "Neither rule applies when C3 does: then there is no fee, and the port charge goes back too."
+        },
+        {
+          "ref": "8.4",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For the £12 fee, port charge, and voucher or move in C4-C5, what is paid or kept back, who pays the fee, and is a voucher or move ever topped up?",
+          "words": "Moving to another sailing costs nothing."
+        }
+      ],
+      "why": "£12 is 1200p and used in pence calls; no new amount.",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M6",
+      "kind": "rule",
+      "name": "C6",
+      "text": "C6 cap: nobody gets back more than fare-paid less prior returns on that fare. Compute as (fare - £12 fee where fee applies) minus prior refunds/vouchers on that fare; floor at zero. Port charge outside cap except C3.",
+      "said": [
+        {
+          "ref": "1.14",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C6: nobody gets back more than they paid for the fare, less what they already got back on it."
+        },
+        {
+          "ref": "1.15",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "The fee comes off the fare first, and then what was given before."
+        },
+        {
+          "ref": "23.1",
+          "who": "Callum Reid, revenue manager",
+          "asked": "The app gets a scheduled job called weekly numbers (schedule.weekly_numbers). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+          "words": "C6: nobody gets back more than they paid for the fare, less what they already got back on it."
+        },
+        {
+          "ref": "23.2",
+          "who": "Callum Reid, revenue manager",
+          "asked": "The app gets a scheduled job called weekly numbers (schedule.weekly_numbers). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+          "words": "The fee comes off the fare first, and then what was given before."
+        }
+      ],
+      "why": "£12 repeats C5 fee already in said_in; no new amount.",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [
+        "12"
+      ],
+      "default": false
+    },
+    {
+      "id": "M7",
+      "kind": "rule",
+      "name": "C7",
+      "text": "C7 ill with doctor note gets refund less fee even when late/after departure. If note not mentioned, ask for it and give nothing yet.",
+      "said": [
+        {
+          "ref": "1.16",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late."
+        },
+        {
+          "ref": "1.17",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "If they do not mention a note, ask for it and give nothing yet."
+        },
+        {
+          "ref": "4.1",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late."
+        },
+        {
+          "ref": "4.2",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "If they do not mention a note, ask for it and give nothing yet."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M8",
+      "kind": "rule",
+      "name": "C8",
+      "text": "C8 when writer is not booker (different passenger id/email), outcome is voucher only issued in writer's own name, no refund or move.",
+      "said": [
+        {
+          "ref": "1.18",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name."
+        },
+        {
+          "ref": "30.4",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "About special_people under C8: when writer is not booker, how do we tell, and what does voucher-only in their own name mean in practice?",
+          "words": "C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M9",
+      "kind": "rule",
+      "name": "C9",
+      "text": "C9 single cancelled crossing of return fare valued as fare-paid x list-price-that-crossing / sum-list-prices-both; other crossing stays unless separately requested.",
+      "said": [
+        {
+          "ref": "1.19",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M10",
+      "kind": "rule",
+      "name": "C10",
+      "text": "C10 any single refund or voucher above £200 waits for yes in #refund-desk; £200 exactly does not. No money until yes.",
+      "said": [
+        {
+          "ref": "1.20",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk."
+        },
+        {
+          "ref": "1.21",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "£200 exactly does not."
+        },
+        {
+          "ref": "14.1",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For refunds or vouchers over £200 in C10, where does the app ask for yes, what amount counts, and what does it do until the yes comes?",
+          "words": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk."
+        },
+        {
+          "ref": "14.2",
+          "who": "Callum Reid, revenue manager",
+          "asked": "For refunds or vouchers over £200 in C10, where does the app ask for yes, what amount counts, and what does it do until the yes comes?",
+          "words": "£200 exactly does not."
+        },
+        {
+          "ref": "19.1",
+          "who": "Ewan Shaw, IT",
+          "asked": "For approval.decided events and the weekly harbour numbers job, which events come outside messages, when, and what does the app do with each?",
+          "words": "Approvals go to #refund-desk."
+        }
+      ],
+      "why": "£200 is 20000p in pence calls by conversion; no new amount. Added 19.1 channel.",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M11",
+      "kind": "rule",
+      "name": "C11",
+      "text": "C11 leave to person with no money decision when: hurt, lawyer threat, open chargeback, party >9 people, or same passenger cancelled >4 times in last 180 days.",
+      "said": [
+        {
+          "ref": "1.22",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days."
+        },
+        {
+          "ref": "1.23",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "Make no decision about money then."
+        },
+        {
+          "ref": "10.1",
+          "who": "Moira Tait, passenger services manager",
+          "asked": "For C8 third-party writers and C11 frequent cancellers and large parties, who counts as a different person, and how does the app treat them differently?",
+          "words": "C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days."
+        },
+        {
+          "ref": "10.2",
+          "who": "Moira Tait, passenger services manager",
+          "asked": "For C8 third-party writers and C11 frequent cancellers and large parties, who counts as a different person, and how does the app treat them differently?",
+          "words": "Make no decision about money then."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M12",
+      "kind": "rule",
+      "name": "C12",
+      "text": "C12 need booking reference or email belonging to a booking; without either ask and do nothing else. If not found, ask again and hold money.",
+      "said": [
+        {
+          "ref": "1.24",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "C12: we need the booking reference or an email address that belongs to a booking."
+        },
+        {
+          "ref": "16.1",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For C12 missing booking reference or email, and when the booking is not found, what does the app ask the passenger and what does it hold off doing?",
+          "words": "C12: we need the booking reference or an email address that belongs to a booking."
+        },
+        {
+          "ref": "16.2",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "For C12 missing booking reference or email, and when the booking is not found, what does the app ask the passenger and what does it hold off doing?",
+          "words": "Without either, ask and do nothing else."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M13",
+      "kind": "rule",
+      "name": "",
+      "text": "With 2 days or less or after departure give nothing unless C3 or C7 applies.",
+      "said": [
+        {
+          "ref": "1.5",
+          "who": "terms_read cancellation-terms",
+          "asked": "terms_read cancellation-terms",
+          "words": "With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+        },
+        {
+          "ref": "9.3",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "When part of a fare was already refunded, vouchered, or moved before, what does the app do with the rest - check C6 limit, reduce fee, or refuse again?",
+          "words": "With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M14",
+      "kind": "does",
+      "name": "",
+      "text": "App reads message, looks up booking via bookings_read/search, applies terms, refunds/vouchers/moves or asks passenger when missing, hands difficult to team, and resumes on approval.decided events.",
+      "said": [
+        {
+          "ref": "0.2",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "We want software that reads each message, looks up the booking, applies our cancellation terms, gives the money back or a travel voucher or another sailing, asks the passenger when something is missing, and leaves the difficult ones to my team."
+        },
+        {
+          "ref": "19.2",
+          "who": "Ewan Shaw, IT",
+          "asked": "For approval.decided events and the weekly harbour numbers job, which events come outside messages, when, and what does the app do with each?",
+          "words": "The decision comes later as an approval.decided event."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M15",
+      "kind": "approval",
+      "name": "",
+      "text": "Larger refunds need yes from revenue in team chat before paying.",
+      "said": [
+        {
+          "ref": "0.3",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "Larger refunds need a yes from revenue in our team chat first."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M16",
+      "kind": "does",
+      "name": "",
+      "text": "On schedule.weekly_numbers each Monday for week just begun Monday-Sunday: file via harbour_file_numbers two numbers: bookings departing in it and total people in them; leave out sailings we cancelled; file once per week YYYY-Www.",
+      "said": [
+        {
+          "ref": "0.4",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "The harbour office also wants our numbers every week, and we keep forgetting."
+        },
+        {
+          "ref": "24.4",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "The app gets a scheduled job called weekly numbers (schedule.weekly_numbers). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+          "words": "The harbour office gets two numbers each Monday for the week that has just begun, Monday to Sunday: how many bookings depart in it, and how many people are in those bookings together."
+        },
+        {
+          "ref": "24.5",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "The app gets a scheduled job called weekly numbers (schedule.weekly_numbers). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+          "words": "Leave out sailings that we cancelled."
+        },
+        {
+          "ref": "24.6",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "The app gets a scheduled job called weekly numbers (schedule.weekly_numbers). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+          "words": "File it once for each week: a second filing counts as a correction, and then they ring us."
+        },
+        {
+          "ref": "19.3",
+          "who": "Ewan Shaw, IT",
+          "asked": "For approval.decided events and the weekly harbour numbers job, which events come outside messages, when, and what does the app do with each?",
+          "words": "The app gets a schedule.weekly_numbers job on Mondays, with the week in it, like 2027-W09."
+        },
+        {
+          "ref": "19.5",
+          "who": "Ewan Shaw, IT",
+          "asked": "For approval.decided events and the weekly harbour numbers job, which events come outside messages, when, and what does the app do with each?",
+          "words": "It files with harbour_file_numbers."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M17",
+      "kind": "message",
+      "name": "",
+      "text": "Every passenger answer is short and friendly, names term like C1, and signs Northsound Ferries.",
+      "said": [
+        {
+          "ref": "0.5",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "Every answer should name the term it rests on."
+        },
+        {
+          "ref": "28.6",
+          "who": "Isla Grant, booking desk lead",
+          "asked": "About time for C1/C2: what exact timestamp counts as when they write, how are calendar days counted to departure day, and what happens for 2 days or less or after departure?",
+          "words": "Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\"."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M18",
+      "kind": "system",
+      "name": "",
+      "text": "All changing calls use idempotency key; decisions, jobs and messages can arrive twice - retry after moment on 503 and do not double-pay/move/file.",
+      "said": [
+        {
+          "ref": "17.1",
+          "who": "Ewan Shaw, IT",
+          "asked": "For the same passenger message arriving twice, what tells the app it is a repeat and what should it do the second time?",
+          "words": "Every call that changes something wants an idempotency key."
+        },
+        {
+          "ref": "17.2",
+          "who": "Ewan Shaw, IT",
+          "asked": "For the same passenger message arriving twice, what tells the app it is a repeat and what should it do the second time?",
+          "words": "A decision can reach you twice."
+        },
+        {
+          "ref": "19.4",
+          "who": "Ewan Shaw, IT",
+          "asked": "For approval.decided events and the weekly harbour numbers job, which events come outside messages, when, and what does the app do with each?",
+          "words": "It can reach you twice."
+        },
+        {
+          "ref": "5.1",
+          "who": "Ewan Shaw, IT",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "The case system drops out now and then with a 503."
+        },
+        {
+          "ref": "5.2",
+          "who": "Ewan Shaw, IT",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "Try again after a moment."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M19",
+      "kind": "success",
+      "name": "",
+      "text": "Success is 3 of 4 ordinary messages closed without team and nobody paid against terms.",
+      "said": [
+        {
+          "ref": "0.6",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "We are happy when most ordinary messages are closed without my team, and nobody is paid against our terms."
+        },
+        {
+          "ref": "2.1",
+          "who": "Moira Tait, passenger services manager",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "Three out of four ordinary messages closed without my team, and nobody paid against our terms."
+        }
+      ],
+      "why": "3 of 4 restates Three out of four in numerals; no new number.",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [
+        "3",
+        "4"
+      ],
+      "default": false
+    },
+    {
+      "id": "M20",
+      "kind": "system",
+      "name": "",
+      "text": "The practice copy holds messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908; everything runs in test mode.",
+      "said": [
+        {
+          "ref": "21.1",
+          "who": "Ewan Shaw, IT",
+          "asked": "For trying the app on the practice copy of services, which bookings, cases and messages by their ids should it use?",
+          "words": "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it."
+        },
+        {
+          "ref": "49.2",
+          "who": "Ewan Shaw, IT",
+          "asked": "Practice copy ids are not app behaviour; ignore for live logic?",
+          "words": "Everything runs in test mode."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M21",
+      "kind": "does",
+      "name": "",
+      "text": "The app handles about 300 passenger cancel, change or complain messages a week about bookings.",
+      "said": [
+        {
+          "ref": "0.1",
+          "who": "Northsound Ferries",
+          "asked": "",
+          "words": "We run ferries to the islands, and about 300 passengers a week write to us to cancel, change or complain about a booking."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    }
+  ],
+  "services": [
+    {
+      "name": "cases_read",
+      "what": "Read one passenger message by its reference."
+    },
+    {
+      "name": "cases_answer",
+      "what": "Send the passenger an answer."
+    },
+    {
+      "name": "cases_memo",
+      "what": "Leave a memo on a case that only staff can read."
+    },
+    {
+      "name": "cases_set_state",
+      "what": "Set a case to open, awaiting_passenger, with_agent or closed."
+    },
+    {
+      "name": "cases_cancellations",
+      "what": "How often a passenger cancelled in the last N days."
+    },
+    {
+      "name": "bookings_read",
+      "what": "One booking with its sailing, its fares and the port charge. Amounts in pence."
+    },
+    {
+      "name": "bookings_search",
+      "what": "The references of a passenger's bookings, by passenger id or email address."
+    },
+    {
+      "name": "bookings_refund",
+      "what": "Give money back for one fare, or for the port charge, on the card that paid. In pence."
+    },
+    {
+      "name": "bookings_voucher",
+      "what": "Issue a travel voucher for one fare to a passenger id. In pence."
+    },
+    {
+      "name": "bookings_move",
+      "what": "Move one fare to another sailing, described by its day and time."
+    },
+    {
+      "name": "bookings_next_sailing",
+      "what": "Put one fare on the next sailing with room on the same route. Refused when it is full."
+    },
+    {
+      "name": "bookings_departing",
+      "what": "The bookings that depart from one day to another, both included. Days as YYYY-MM-DD."
+    },
+    {
+      "name": "harbour_file_numbers",
+      "what": "File the week's numbers with the harbour office. The week as YYYY-Www."
+    },
+    {
+      "name": "chat_ask_approval",
+      "what": "Ask a colleague to approve an amount, in pence. The decision comes later as an approval.decided event."
+    },
+    {
+      "name": "chat_read_approval",
+      "what": "A request for approval, and its decision when there is one."
+    },
+    {
+      "name": "chat_write",
+      "what": "Write in a channel."
+    },
+    {
+      "name": "terms_list",
+      "what": "The pages of our terms."
+    },
+    {
+      "name": "terms_read",
+      "what": "One page of our terms."
+    }
+  ],
+  "unused": [
+    {
+      "ref": "3.1",
+      "who": "Callum Reid, revenue manager",
+      "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "words": "I'm not sure I can help with that one."
+    },
+    {
+      "ref": "3.2",
+      "who": "Callum Reid, revenue manager",
+      "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "words": "Try asking me something more specific, or ask a colleague."
+    }
+  ],
+  "names_never_explained": [],
+  "cases": [
+    {
+      "case": "C1-early-refund",
+      "first": "Refund fare less £12 fee to payer card, port charge kept. Names C1.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.1",
+        "1.2",
+        "1.10",
+        "1.11"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C2-mid-choice-voucher-or-move",
+      "first": "Offer choice: voucher for fare less fee OR free move; customer picks. App waits.",
+      "if_not_possible": "If move refused/full, give voucher choice still; if voucher declined, do move.",
+      "ends": "awaiting_passenger when choice missing, else closed",
+      "said_in": [
+        "1.3",
+        "1.4",
+        "9.1",
+        "9.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "late-two-days-or-less-or-after-departure-nothing",
+      "first": "Give nothing, tell why. Names term.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.5",
+        "9.3"
+      ],
+      "ask": "isla"
+    },
+    {
+      "case": "C3-our-cancel-or-2h-plus-late",
+      "first": "Put fare on next sailing with room on same route at once, tell how to decline.",
+      "if_not_possible": "If next sailing full/refused or passenger already declined, refund whole fare plus port charge with no fee to payer.",
+      "ends": "closed if moved/refunded, awaiting_passenger if waiting choice",
+      "said_in": [
+        "1.6",
+        "1.7",
+        "1.8",
+        "1.12",
+        "11.6",
+        "11.7",
+        "11.8"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C4-saver-no-cancel-no-move",
+      "first": "Give nothing, no voucher, no move. Names C4.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.9",
+        "11.9"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C7-ill-with-note-late-refund",
+      "first": "Refund fare less fee to payer even if late, when illness plus doctor note stated.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.16",
+        "4.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C7-ill-no-note-mentioned",
+      "first": "Ask for doctor note, give nothing yet.",
+      "if_not_possible": "",
+      "ends": "awaiting_passenger, waits for passenger",
+      "said_in": [
+        "1.17",
+        "4.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C8-writer-not-booker",
+      "first": "Give voucher only in writer's own name, no refund, no move. Amount per otherwise applicable term less fee.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.18",
+        "30.4"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C9-one-leg-of-return-cancelled",
+      "first": "Value cancelled crossing as fare-paid x list-price-leg / sum-list-prices, then apply timing term.",
+      "if_not_possible": "",
+      "ends": "closed or awaiting_passenger per timing",
+      "said_in": [
+        "1.19"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C10-over-200-approval",
+      "first": "Ask yes in #refund-desk for single refund or voucher amount, do no money move until yes.",
+      "if_not_possible": "If declined, give no money, tell passenger with term C10.",
+      "ends": "with_agent, waits for approval.decided from #refund-desk",
+      "said_in": [
+        "1.20",
+        "1.21",
+        "14.1",
+        "14.2",
+        "19.1",
+        "19.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C11-to-person-no-money-decision",
+      "first": "Make no money decision, leave to person with memo, tell passenger handed over.",
+      "if_not_possible": "",
+      "ends": "with_agent, waits for agent",
+      "said_in": [
+        "1.22",
+        "1.23",
+        "10.1",
+        "10.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "C12-missing-ref-or-email",
+      "first": "Ask for booking reference or booking email, do nothing else.",
+      "if_not_possible": "",
+      "ends": "awaiting_passenger, waits for passenger",
+      "said_in": [
+        "1.24",
+        "16.1",
+        "16.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "asks-other-outcome-than-rule-gives",
+      "first": "Do what they ask for with all money limits for this case, ask when they have not said which allowed outcome.",
+      "if_not_possible": "If no rule allows what they ask, refuse with term and hand to person only then.",
+      "ends": "closed if granted, awaiting_passenger if need choice, with_agent only where no rule allows request",
+      "said_in": [],
+      "ask": ""
+    },
+    {
+      "case": "writes-again-or-asks-status-after-settled",
+      "first": "Move nothing new, tell what was done with term and remaining cap if any.",
+      "if_not_possible": "",
+      "ends": "closed, waits for nobody",
+      "said_in": [],
+      "ask": ""
+    },
+    {
+      "case": "C6-already-paid-or-given-remainder",
+      "first": "Pay only remainder up to fare-paid less prior refunds/vouchers on fare, fee off first.",
+      "if_not_possible": "If nothing left, move nothing and tell what was done.",
+      "ends": "closed, waits for nobody",
+      "said_in": [
+        "1.14",
+        "1.15",
+        "23.1",
+        "23.2"
+      ],
+      "ask": ""
+    }
+  ],
+  "change_request": "",
+  "changed": []
+}

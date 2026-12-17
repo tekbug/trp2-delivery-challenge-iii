@@ -26,6 +26,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E019](E019-halden-trail-hands-off/) | What does the harness score on the real Halden Trail when nobody touches it? | **80 of 100.** The app was built and live with no help, and 23 of the 24 tickets it worked on were right. The change never went live, so 16 tickets were never worked on |
 | [E020](E020-second-look/) | When a hidden check is red, can the examiner tell whether the check or the app is wrong? | **Yes, on what we kept:** it corrected the check that stopped E019, and the stopped version passes. It excused none of 5 checks that were red because of a bug. About 6 cents a look |
 | [E021](E021-a-job-nobody-asked-for/) | Can the harness find out about a scheduled job, and build an app that does it? And does its hand-over work when a change fails? | **Yes to both, on the second try.** 31 of 31 tickets right, the job filed once with the right numbers, $0.93. When a change failed, all 11 tickets after it went to a person. The first try knew that the job exists, and not what belongs in it |
+| [E022](E022-who-writes-the-rules/) | Does Spark 1.3 ask the client and write the rules better, and can Gemini Decision 2 check them? | **No change for Friday.** As an interviewer Spark passed and tied with GLM, 20 of 22 facts each. As a writer it failed its first draft, and hides its own ideas among the client's rules. Decision 2 flagged both bad rules, and 29 of 42 good ones |
 
 ## E001: the front door
 
@@ -641,3 +642,20 @@ wrote: leave such news alone. It fails this app and passes the three apps we had
 was asked about in the second: the same message, read by the same model in two ways. Asking is safe, and the passenger waits longer.
 
 **What this does not show.** One job, whose rule we wrote ourselves. How a real client's job looks is known only from the public guide. No build has used the new guide text about such events yet.
+
+## E022: who writes the rules
+18 December. The user's proposal, with the [pass marks](E022-who-writes-the-rules/PASS-MARKS.md) committed before anything ran. One try each, $0.24 in all at OpenRouter.
+
+| Test | Result | By the marks |
+| --- | --- | --- |
+| 1. Spark writes the first draft from two saved conversations ([write.json](E022-who-writes-the-rules/write.json)) | Ferry: no rule for C4, C7, C8, C9 and C12. The weekly job without what counts, and no question about it. Halden: all 12 rules, nothing about merged tickets | Failed |
+| The same at high effort | Cut off: it thought and wrote past the $0.15 of the test | Failed |
+| 2. Decision 2 checks 44 rules ([check.json](E022-who-writes-the-rules/check.json)) | Both bad rules flagged, at 0.83 and 0.91. Also 29 of the 42 others, among them "wait a moment and try again" at 0.96. A tenth of a cent | Failed: at most 3 were allowed |
+| 3. Spark asks and writes, with code's correction round ([ask.json](E022-who-writes-the-rules/ask.json)) | 20 of 22 facts, all 12 rules, the job complete, 39 of 48 questions brought nothing new, $0.06, 52 seconds | Passed |
+
+**What the marks did not ask.** In test 3 Spark marked none of its 21 rules as its own idea, where Neon marked 3 of 22. Yet C8 now says "no refund or move", and C12 "if not found, ask again", which nobody said. C1 counts days "inclusive of endpoints", which gives 15 where the client
+says 14. It wrote no rule for an approval that is refused. Code cannot see this, because each rule does point at a real sentence.
+
+**What we do.** GLM goes on asking: Spark heard no more than it did, and GLM has two real runs behind it. Neon goes on writing. Nothing checks the rules, as before. Both bad rules of the past already have a fix of their own: everyone is asked what belongs in a job (E021), and the examiner names a rule that was misread (E020).
+
+**What this does not show.** One client of our own, one try each. The mock's people know 22 facts and both models found 20, so it cannot show a better interviewer. Neon's first drafts were not kept, so test 1 compares a first draft with corrected rules.

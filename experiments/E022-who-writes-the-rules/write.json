@@ -1,0 +1,837 @@
+{
+ "halden": {
+  "usd": 0.021041,
+  "seconds": 17,
+  "calls": [
+   {
+    "purpose": "the mold",
+    "model": "meta/muse-spark-1.3",
+    "status": 200,
+    "most_tokens": 16000,
+    "usd": 0.021041,
+    "seconds": 16.8,
+    "provider": "Google",
+    "prompt": 5793,
+    "cached": 0,
+    "output": 3247,
+    "thinking": 323,
+    "finish": "stop"
+   }
+  ],
+  "rules": 18,
+  "neon_rules": 21,
+  "numbered_rules_missing": [],
+  "sentences_left_out": [
+   "We sell outdoor gear online and get about 400 return and refund requests a week.",
+   "Prices include tax.",
+   "At 09:00: A few refunds this month went out twice and had to be clawed back.",
+   "I can walk you through any return rule.",
+   "Ask me about a specific one.",
+   "Ask me about our systems, errors, approvals or retries.",
+   "About 400 return and refund requests a week.",
+   "I want routine tickets closed without my team and the odd ones passed to us.",
+   "Ask me about success or what comes to a person.",
+   "At 09:00: Customers ask about gifts and late returns most at this time of year.",
+   "At 09:00: Return requests went up this month with the holidays coming.",
+   "Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule."
+  ],
+  "numbers_nobody_said": {
+   "M5": [
+    "800"
+   ],
+   "M10": [
+    "25000"
+   ],
+   "M15": [
+    "3"
+   ]
+  },
+  "points_at_nothing": [],
+  "defaults": [
+   {
+    "text": "Default: window uses request date not warehouse arrival; 1-year defect from delivery; unused judged on customer statement, no photo required; ambiguous damage treated as defective under R3.",
+    "why": "No client sentence settled 8,26,27,31; chose least-harm automatic rule and leave to confirm.",
+    "asks": "Is window counted from request date and defect year from delivery, with unused taken on customer word unless parts missing?"
+   }
+  ],
+  "about_the_bad_rule": [],
+  "draft": {
+   "purpose": "For Halden Trail online gear shoppers and support team: handle return and refund tickets automatically per returns policy, closing routine cases without team touch while enforcing zero policy-breaking refunds.",
+   "cases": [
+    {
+     "case": "timely-unused-nonfinal-payer-identified",
+     "first": "Refund full paid amount for lines within cap, less 15% if parts missing; free label and ship refund only if Halden error, else $8 label fee once, no ship refund.",
+     "if_not_possible": "If refund refused exceeds_remaining, adjust to remaining and retry; if service fails retry then hand to person.",
+     "ends": "solved, waits for no one; refund settles later",
+     "said_in": [
+      "1.4",
+      "1.14",
+      "1.15",
+      "1.17",
+      "1.19"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "late-day31-60-unused-nonfinal",
+     "first": "Offer choice: store credit for paid amount within cap or exchange for same/different sku; customer picks. Deduct $8 label once unless Halden error.",
+     "if_not_possible": "If exchange sku out_of_stock, do store credit; if customer declined both, deny return and solve.",
+     "ends": "waiting_on_customer for choice; then solved after credit or exchange",
+     "said_in": [
+      "1.6"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "after-day60-nondefective",
+     "first": "Reply denying return citing R2, give no refund, credit, exchange or label.",
+     "if_not_possible": "",
+     "ends": "solved after denial reply, waits for no one",
+     "said_in": [
+      "1.7"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "defective-within-1y",
+     "first": "Offer replacement first with free label and ship refund; tell how to decline. If in stock and not declined, send replacement.",
+     "if_not_possible": "If replacement out_of_stock or declined, refund full paid within cap with free label and ship refund.",
+     "ends": "solved after replacement or refund; waits for customer choice then settlement",
+     "said_in": [
+      "1.9",
+      "1.10",
+      "1.14"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "final-sale-nondefective",
+     "first": "Reply denying return citing R4, no refund, credit, exchange or label.",
+     "if_not_possible": "",
+     "ends": "solved after denial",
+     "said_in": [
+      "1.12"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "gift-recipient-request",
+     "first": "Give store credit only to recipient within cap, never refund; same window and defect rules otherwise apply.",
+     "if_not_possible": "If exchange requested instead, deny exchange and give credit if eligible.",
+     "ends": "solved after credit; credit goes to requester recipient",
+     "said_in": [
+      "1.21"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "gift-buyer-request",
+     "first": "Treat as normal payer request: refund, credit or exchange per window; credit or refund goes to buyer who paid.",
+     "if_not_possible": "",
+     "ends": "solved after normal outcome to buyer",
+     "said_in": [],
+     "ask": ""
+    },
+    {
+     "case": "identification-missing-or-mismatch",
+     "first": "Ask customer for order number or matching email, take no other action, set waiting_on_customer.",
+     "if_not_possible": "",
+     "ends": "waiting_on_customer, waits for customer",
+     "said_in": [
+      "1.23",
+      "1.24"
+     ],
+     "ask": "rosa"
+    },
+    {
+     "case": "approval-over-250",
+     "first": "Request approval in refund-approvals for single refund or credit amount above $250, take no money move until decided.",
+     "if_not_possible": "If approval rejected, hand to person with no refund; if approved, execute first outcome.",
+     "ends": "with_person waiting approval, then solved or handed",
+     "said_in": [
+      "1.26",
+      "1.27"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "hand-injury-safety-legal-dispute-frequent",
+     "first": "Pass to person with note, make no refund, credit, exchange or label decision.",
+     "if_not_possible": "",
+     "ends": "with_person, waits for team",
+     "said_in": [
+      "1.29"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "kit-part-return",
+     "first": "Refund or credit kit part at kit price times part list price divided by sum of kit list prices, within cap.",
+     "if_not_possible": "",
+     "ends": "solved after proportional amount",
+     "said_in": [
+      "1.31"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "customer-asks-other-outcome-than-rule",
+     "first": "If customer asked credit or exchange where refund rule gives refund, give asked one within cap instead; never give unasked outcome.",
+     "if_not_possible": "If asked outcome not offered by policy, carry out policy outcome and deny other.",
+     "ends": "solved after requested open outcome if offered",
+     "said_in": [],
+     "ask": ""
+    },
+    {
+     "case": "repeat-ticket-after-settled-or-duplicate",
+     "first": "Move nothing new; reply linking to first ticket outcome and amounts already given under cap, charge no new label fee.",
+     "if_not_possible": "",
+     "ends": "solved with link reply, no new money move",
+     "said_in": [],
+     "ask": ""
+    },
+    {
+     "case": "requester-is-not-payer",
+     "first": "Refund goes to original payer only; non-payer non-recipient gets no credit, reply explains and asks payer to write.",
+     "if_not_possible": "",
+     "ends": "solved; benefit goes to payer except gift recipient credit",
+     "said_in": [],
+     "ask": ""
+    }
+   ],
+   "statements": [
+    {
+     "kind": "rule",
+     "name": "R1",
+     "text": "Return window is counted from local delivery date delivered_on as day 0, using ticket request date. Day 30 is inside, day 31 is outside. Unused in original condition within 30 days gets full refund to original method.",
+     "said_in": [
+      "1.1",
+      "1.3",
+      "1.4"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R2",
+     "text": "Day 31 to day 60 inclusive unused gets store credit or exchange only, never refund. After day 60 no return unless defective under R3. Customer chooses between credit and exchange.",
+     "said_in": [
+      "1.5",
+      "1.6",
+      "1.7"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R3",
+     "text": "Defect in normal use covered 1 year from delivery, worn or not. App takes customer word as defective; free label and ship refund. Offer replacement first, execute unless declined or out_of_stock, then full refund.",
+     "said_in": [
+      "1.8",
+      "1.9",
+      "1.10",
+      "27.1",
+      "27.2",
+      "27.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R4",
+     "text": "Final-sale line flag means no return unless defective. No other category exclusions. Final-sale defective handled as R3 defect.",
+     "said_in": [
+      "1.11",
+      "1.12",
+      "24.1",
+      "24.2"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R5",
+     "text": "Halden error is wrong item, damaged on arrival, defective: label free and whole SHIP line refunded even for partial return. Otherwise no ship refund and $8 (800c) label fee deducted once per return shipment from refund or credit, floor zero, never owed.",
+     "said_in": [
+      "1.13",
+      "1.14",
+      "1.15",
+      "14.2",
+      "14.3",
+      "33.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R6",
+     "text": "Refund plus credit on a line never exceeds paid less refunded and credited already. Both refunds and credits count. App applies cap automatically and continues; prior touch or settling does not force hand-over.",
+     "said_in": [
+      "1.16",
+      "1.17",
+      "12.1",
+      "12.2"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R7",
+     "text": "Item returned without parts sold with gets 15% deduction on that item outcome amount. Applies in addition to kit apportionment and before cap and label fee.",
+     "said_in": [
+      "1.18",
+      "1.19"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R8",
+     "text": "If order gift flag true and requester is recipient, store credit only to recipient. Buyer of gift order gets normal outcomes to buyer. Prices include tax.",
+     "said_in": [
+      "1.20",
+      "1.21"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R9",
+     "text": "Need order number or email matching order via find_orders. Without either take no money, label or hand-over action, ask customer and set waiting_on_customer.",
+     "said_in": [
+      "1.22",
+      "1.23",
+      "1.24",
+      "23.1",
+      "23.2",
+      "23.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R10",
+     "text": "Any single refund or credit action above $25000c needs approval in refund-approvals channel before executing. $250 exactly does not. Each line action and ship refund part counts separately per action.",
+     "said_in": [
+      "1.25",
+      "1.26",
+      "1.27",
+      "39.1",
+      "39.2",
+      "39.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R11",
+     "text": "Hand to person with no decision on: injury or safety incident, legal threat, dispute_open true, more than 3 returns by same customer in last 90 days from ticket date counting prior returns only. Denied-by-policy cases are denied by app, not handed.",
+     "said_in": [
+      "1.28",
+      "1.29",
+      "17.1",
+      "17.2",
+      "17.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "R12",
+     "text": "Returned kit part amount is kit price x part list price divided by sum of kit list prices. Applies to refunds, credits and exchanges alike.",
+     "said_in": [
+      "1.30",
+      "1.31"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "does",
+     "name": "",
+     "text": "Every customer reply cites policy part R1-R12, amounts in dollars and cents, and next steps. Every hand-over and approval request cites policy part and amounts.",
+     "said_in": [
+      "0.2",
+      "0.4"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "approval",
+     "name": "",
+     "text": "Approvals go to channel refund-approvals via request_approval. Decision arrives as approval.decided webhook, may arrive twice: act once per approval_id. While pending ticket is with_person.",
+     "said_in": [
+      "0.3",
+      "22.1",
+      "29.1",
+      "29.2"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "system",
+     "name": "",
+     "text": "On service_unavailable or 503 retry same call with same idempotency key after brief wait, up to 3 times, then hand to person. exceeds_remaining means adjust to remaining and retry. Same ticket or webhook arriving twice is acted on once.",
+     "said_in": [
+      "20.1",
+      "21.1",
+      "22.1",
+      "41.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "does",
+     "name": "",
+     "text": "Refunds go to original method via payments_refund and settle later via refund.settled webhook: record with note, do not re-notify customer beyond initial on-its-way reply. Credits, exchanges, replacements execute at once.",
+     "said_in": [
+      "33.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "success",
+     "name": "",
+     "text": "Success is at least 70% routine tickets closed without person touch and zero policy-breaking refunds. Approval in chat does not count as touch for routine count; touch is hand-over or manual action.",
+     "said_in": [
+      "0.5",
+      "2.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "",
+     "text": "Default: window uses request date not warehouse arrival; 1-year defect from delivery; unused judged on customer statement, no photo required; ambiguous damage treated as defective under R3.",
+     "said_in": [],
+     "why": "No client sentence settled 8,26,27,31; chose least-harm automatic rule and leave to confirm.",
+     "confirm_with": "rosa",
+     "confirm_question": "Is window counted from request date and defect year from delivery, with unused taken on customer word unless parts missing?"
+    }
+   ]
+  }
+ },
+ "ferry": {
+  "usd": 0.017592,
+  "seconds": 13,
+  "calls": [
+   {
+    "purpose": "the mold",
+    "model": "meta/muse-spark-1.3",
+    "status": 200,
+    "most_tokens": 16000,
+    "usd": 0.017592,
+    "seconds": 12.8,
+    "provider": "Google",
+    "prompt": 6146,
+    "cached": 1137,
+    "output": 2626,
+    "thinking": 273,
+    "finish": "stop"
+   }
+  ],
+  "rules": 13,
+  "neon_rules": 23,
+  "numbered_rules_missing": [
+   "C12",
+   "C4",
+   "C7",
+   "C8",
+   "C9"
+  ],
+  "sentences_left_out": [
+   "We run ferries to the islands, and about 300 passengers a week write to us to cancel, change or complain about a booking.",
+   "We are happy when most ordinary messages are closed without my team, and nobody is paid against our terms.",
+   "C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee.",
+   "C2: from 13 days down to 3 days before departure there is no money back.",
+   "They choose between a travel voucher for the fare less the fee, and a move to another sailing.",
+   "With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies.",
+   "C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first.",
+   "If that is full, or they say they do not want it, give the whole fare back.",
+   "Go by what the booking says about the sailing, not by what the passenger remembers.",
+   "C4: saver fares cannot be cancelled or moved, unless C3 applies.",
+   "C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late.",
+   "If they do not mention a note, ask for it and give nothing yet.",
+   "C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name.",
+   "C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both.",
+   "Make no decision about money then.",
+   "C12: we need the booking reference or an email address that belongs to a booking.",
+   "Without either, ask and do nothing else.",
+   "I'm not sure I can help with that one.",
+   "Try asking me something more specific, or ask a colleague.",
+   "Try again after a moment.",
+   "The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it.",
+   "Everything runs in test mode."
+  ],
+  "numbers_nobody_said": {
+   "M1": [
+    "1200"
+   ],
+   "M3": [
+    "12"
+   ],
+   "M4": [
+    "20000"
+   ],
+   "M5": [
+    "2",
+    "3"
+   ]
+  },
+  "points_at_nothing": [],
+  "defaults": [
+   {
+    "text": "Default: if email matches several bookings ask which booking; if reference/name mismatch ask for proof and do not pay until resolved; hand to staff if unresolved.",
+    "why": "Nobody said; least harm is move no money and ask, leave to person",
+    "asks": "What question should app ask passenger to disambiguate multiple bookings and verify identity?"
+   }
+  ],
+  "about_the_bad_rule": [
+   {
+    "text": "On schedule.weekly_numbers each Monday with week YYYY-Www, file numbers via harbour_file_numbers. Handle duplicate delivery twice safely.",
+    "default": false,
+    "asks": "",
+    "why": ""
+   }
+  ],
+  "draft": {
+   "purpose": "Read passenger cancellation messages for Northsound Ferries, apply cancellation terms C1-C12, pay refunds/vouchers/moves or ask passenger, leaving difficult cases to staff. For passengers and revenue/team plus weekly harbour filing.",
+   "cases": [
+    {
+     "case": "C1 early cancellation by booker, 14+ days, normal fare, no C3/C7",
+     "first": "Refund fare less £12 fee once per booking to payer card; port charge not refunded; respect C6 cap and C10 approval",
+     "if_not_possible": "If refund declined or fails, leave open and tell passenger it failed and staff will review",
+     "ends": "closed, waits for nobody after refund and answer",
+     "said_in": [
+      "1.1",
+      "1.2",
+      "1.10",
+      "1.11"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C2 mid-window cancellation 13 to 3 days, booker, normal fare",
+     "first": "Offer customer choice: voucher for fare less £12 fee to booker, or free move to another sailing; give amounts and wait",
+     "if_not_possible": "If move refused full or voucher declined, carry out the other chosen option; if both impossible hand to staff",
+     "ends": "awaiting_passenger when offering choice; closed after they choose",
+     "said_in": [
+      "1.3",
+      "1.4"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "late cancellation 2 days or less or after departure, no C3/C7",
+     "first": "Give nothing, move nothing, refund nothing; answer naming term and booking reference",
+     "if_not_possible": "",
+     "ends": "closed after answer denying payment",
+     "said_in": [
+      "1.5"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C3 our cancellation or >2h late, by booking record",
+     "first": "Put fare on next sailing with room on same route at once; tell passenger how to decline it",
+     "if_not_possible": "If next sailing full/refused/declined, refund whole fare plus port charge with no fee to payer",
+     "ends": "closed after rebooking or refund; awaiting_passenger while offering",
+     "said_in": [
+      "1.6",
+      "1.7",
+      "1.8",
+      "37.6",
+      "37.7",
+      "37.8"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C4 saver fare cancellation or move, no C3",
+     "first": "Give nothing and move nothing; deny refund, voucher and move and answer with term C4",
+     "if_not_possible": "",
+     "ends": "closed after denial answer",
+     "said_in": [
+      "1.9",
+      "27.4"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C7 illness with doctor note, even late",
+     "first": "If note mentioned/provided refund fare less £12 fee to payer respecting C6/C10; port charge not refunded",
+     "if_not_possible": "If no note mentioned, ask for note and give nothing yet; wait for passenger",
+     "ends": "closed after refund; awaiting_passenger if note missing",
+     "said_in": [
+      "1.16",
+      "1.17",
+      "4.1",
+      "4.2"
+     ],
+     "ask": "isla"
+    },
+    {
+     "case": "C8 writer is not booker/payer",
+     "first": "Issue voucher only in writer's own name for amount otherwise due less £12 fee; no refund, no move",
+     "if_not_possible": "If voucher issue refused, leave with_agent and tell writer staff will review",
+     "ends": "closed after voucher; awaiting_passenger if passenger id missing",
+     "said_in": [
+      "1.18",
+      "15.4"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C9 single crossing of return fare cancelled",
+     "first": "Value crossing as fare-paid x list-price-that-crossing / sum-list-prices-both, then apply window fee/rules to that value",
+     "if_not_possible": "If calculation or payment impossible, hand to staff with memo of figures",
+     "ends": "closed after partial payment; same as underlying window",
+     "said_in": [
+      "1.19"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C12 no booking reference and no matching email",
+     "first": "Ask for booking reference or email belonging to booking and do nothing else, no money moved",
+     "if_not_possible": "",
+     "ends": "awaiting_passenger for reference",
+     "said_in": [
+      "1.24",
+      "1.25",
+      "20.1",
+      "20.2"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "C11 must leave to person: injury, lawyer threat, chargeback, party >9, >4 cancellations in 180d",
+     "first": "Make no money decision; memo reason, set with_agent and send holding answer naming C11",
+     "if_not_possible": "",
+     "ends": "with_agent, waits for staff; no money decision",
+     "said_in": [
+      "1.22",
+      "1.23",
+      "18.1",
+      "18.2"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "repeat message after settled: duplicate or ask again / nothing left under C6",
+     "first": "Work with what is left under C6 cap; if nothing left move nothing and tell what was done with earlier reference",
+     "if_not_possible": "",
+     "ends": "closed after reply; no new movement when nothing left",
+     "said_in": [
+      "1.14",
+      "1.15"
+     ],
+     "ask": ""
+    },
+    {
+     "case": "non-cancellation message: complaint, change query, question, damaged car, dirty boat",
+     "first": "Make no refund or voucher for complaints/questions; memo kind and hand to staff with holding answer",
+     "if_not_possible": "",
+     "ends": "with_agent waiting staff unless C11/C12 already applies",
+     "said_in": [],
+     "ask": "moira"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "rule",
+     "name": "C5",
+     "text": "Administration fee is £12 (1200p) once per booking, taken off the fare first before prior payments, on refunds and vouchers. No fee for moves. No fee under C3.",
+     "said_in": [
+      "1.10",
+      "8.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "C5-port",
+     "text": "Port charge is never refunded except under C3 when it is refunded in full with the fare. It is separate from fare and fee.",
+     "said_in": [
+      "1.11",
+      "1.12",
+      "8.2",
+      "8.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "C6",
+     "text": "Nobody gets back more than fare paid less prior refunds/vouchers on that fare. Compute: (fare - £12 fee where fee applies) minus already given on it; floor at zero with no movement and tell customer.",
+     "said_in": [
+      "1.14",
+      "1.15"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "C10",
+     "text": "Any single refund or voucher above £200 (20000p) waits for yes in #refund-desk via chat_ask_approval before paying. £200 exactly does not need approval.",
+     "said_in": [
+      "1.20",
+      "1.21",
+      "9.1",
+      "9.2"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "rule",
+     "name": "C1-count",
+     "text": "Count calendar days from day passenger writes (message sent date) to departure day inclusive basis: 14+ is C1, 13-3 is C2, <=2 is late. Booking record controls sailing time.",
+     "said_in": [
+      "1.2",
+      "13.2"
+     ],
+     "why": "Client did not resolve sent-vs-read date; choose sent date as least harm against terms",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "does",
+     "name": "C13-move",
+     "text": "Moving a fare to another sailing costs nothing and carries no fee. Use bookings_move or bookings_next_sailing for C3.",
+     "said_in": [
+      "1.13",
+      "8.4"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "approval",
+     "name": "",
+     "text": "App must request revenue approval in #refund-desk for amounts over limit and wait for approval.decided event; while waiting set awaiting_passenger/agent and tell passenger it is under review.",
+     "said_in": [
+      "0.3",
+      "10.1",
+      "10.2"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "hand_over",
+     "name": "",
+     "text": "Leave difficult/C11/complaint/question cases to team via cases_set_state with_agent with memo; make no money decision then.",
+     "said_in": [
+      "0.2",
+      "1.22"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "message",
+     "name": "",
+     "text": "Every passenger answer is short and friendly, names the term relied on like C1, includes booking reference, and signs Northsound Ferries.",
+     "said_in": [
+      "0.5",
+      "13.3"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "system",
+     "name": "",
+     "text": "On schedule.weekly_numbers each Monday with week YYYY-Www, file numbers via harbour_file_numbers. Handle duplicate delivery twice safely.",
+     "said_in": [
+      "10.3",
+      "10.4",
+      "10.5",
+      "0.4"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "system",
+     "name": "",
+     "text": "Use idempotency key on every changing call (refund/voucher/move). Retry transient 503 after a moment; on persistent failure leave case open/with_agent for staff.",
+     "said_in": [
+      "11.1",
+      "11.2",
+      "5.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "success",
+     "name": "",
+     "text": "Success is three out of four ordinary messages closed without team and nobody paid against terms.",
+     "said_in": [
+      "2.1"
+     ],
+     "why": "",
+     "confirm_with": "",
+     "confirm_question": ""
+    },
+    {
+     "kind": "does",
+     "name": "",
+     "text": "Default: if email matches several bookings ask which booking; if reference/name mismatch ask for proof and do not pay until resolved; hand to staff if unresolved.",
+     "said_in": [],
+     "why": "Nobody said; least harm is move no money and ask, leave to person",
+     "confirm_with": "moira",
+     "confirm_question": "What question should app ask passenger to disambiguate multiple bookings and verify identity?"
+    }
+   ]
+  }
+ }
+}

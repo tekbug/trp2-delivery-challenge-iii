@@ -1,0 +1,1 @@
+{"finished": false, "error": "CutOff: the mold was cut off at 14596 tokens, all that the money allowed", "limit_usd": 0.15, "note": "The script stops at the first cut-off reply and kept nothing else. Copied from its output by hand, 18 December 2026."}

@@ -12,3 +12,5 @@ One try each. If a test fails, that job stays as it is for Friday's run.
 | **3. Spark asks and writes** for the ferry company, against the mock | At least 20 of 22 facts, as GLM had. All 12 rules. The weekly job complete. Fewer questions that bring nothing new than GLM's 42 of 49. At most $0.15 and 5 minutes | GLM asks |
 
 Not shown by this: how either does on a client we do not know, and whether the sandbox offers them.
+
+**Added after test 1 had failed, and before this ran:** one more try of test 1 with Spark at high effort, with the same marks. Our harness runs every writer at low effort, and Neon does well there. If Spark passes only at high effort, that is a reason to test it again later, not to use it on Friday.

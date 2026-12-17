@@ -1,4 +1,4 @@
-"""Tests the user's proposal against PASS-MARKS.md. `python experiments/E022-who-writes-the-rules/run.py write|check|ask`"""
+"""Tests the user's proposal against PASS-MARKS.md. `python experiments/E022-who-writes-the-rules/run.py write|write-high|check|ask`"""
 
 import asyncio
 import json
@@ -60,13 +60,13 @@ def kept(name: str) -> tuple[Mold, Conversation]:
     return mold, Conversation(order["client_name"], order["request_text"], {a.persona_id: a.persona_id for a in answers if not a.is_page}, before_the_draft)
 
 
-async def write() -> dict:
+async def write(effort: str = "low") -> dict:
     found = {}
     with tempfile.TemporaryDirectory() as tmp:
         for name in SETS:
             neon, talk = kept(name)
             purse = Purse(0.15)
-            spark = MeteredModel(Upstream(OPENROUTER_URL, os.environ["OPEN_ROUTER_API_KEY"]), SPARK, prices(Path(tmp)), purse)
+            spark = MeteredModel(Upstream(OPENROUTER_URL, os.environ["OPEN_ROUTER_API_KEY"]), SPARK, prices(Path(tmp)), purse, effort=effort)
             setting = "\n".join([f"The client: {talk.client_name}", "", "Their people:", *(f"- {p}" for p in talk.people), "", "The services the app may use:", *(f"- {s.name}: {s.what}" for s in neon.services)])
             started = time.monotonic()
             draft = await spark.ask([{"role": "system", "content": WRITER}, {"role": "user", "content": f"{setting}\n\n{talk.script()}\n\nWrite the mold."}], Draft, purpose="the mold", least_tokens=4000)
@@ -137,6 +137,6 @@ if __name__ == "__main__":
     logging.disable(logging.INFO)
     read_env_file(ROOT / ".env")
     which = sys.argv[1]
-    result = asyncio.run({"write": write, "check": check, "ask": ask}[which]())
+    result = asyncio.run({"write": write, "write-high": lambda: write("high"), "check": check, "ask": ask}[which]())
     (HERE / f"{which}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     print(f"written: {which}.json")
