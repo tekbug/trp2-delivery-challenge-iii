@@ -654,7 +654,7 @@ was asked about in the second: the same message, read by the same model in two w
 | 3. Spark asks and writes, with code's correction round ([ask.json](E022-who-writes-the-rules/ask.json)) | 20 of 22 facts, all 12 rules, the job complete, 39 of 48 questions brought nothing new, $0.06, 52 seconds | Passed |
 
 **What the marks did not ask.** In test 3 Spark marked none of its 21 rules as its own idea, where Neon marked 3 of 22. Yet C8 now says "no refund or move", and C12 "if not found, ask again", which nobody said. C1 counts days "inclusive of endpoints", which gives 15 where the client
-says 14. It wrote no rule for an approval that is refused. Code cannot see this, because each rule does point at a real sentence.
+says 14. Code cannot see this, because each rule does point at a real sentence.
 
 **What we do.** GLM goes on asking: Spark heard no more than it did, and GLM has two real runs behind it. Neon goes on writing. Nothing checks the rules, as before. Both bad rules of the past already have a fix of their own: everyone is asked what belongs in a job (E021), and the examiner names a rule that was misread (E020).
 
