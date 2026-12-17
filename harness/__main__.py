@@ -114,7 +114,8 @@ async def serve(mode: str) -> None:
                 anthropic_key = os.environ.get("SIMHOURS_MODEL_API_KEY") or os.environ.get("ANTHROPIC_API_KEY", "")
                 examiner = (
                     Examiner(upstream=Upstream(anthropic_url, anthropic_key), checks_dir=work / "checks",
-                             stop_file=stop_file, model=OPUS_MODEL, builder_models=build_models)
+                             stop_file=stop_file, model=OPUS_MODEL, builder_models=build_models,
+                             effort=os.environ.get("JUDGE_EFFORT") or "low", most_usd=1.0 if os.environ.get("JUDGE_EFFORT") == "high" else 0.60)
                     if anthropic_key else None
                 )
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None

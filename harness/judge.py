@@ -26,7 +26,8 @@ Items of a list count from 0, and the number after the last one adds an item. `n
 
 EXAMINER_PROMPT = f"""You are an independent QA examiner writing hidden holdout acceptance checks for a business app.
 You read ONLY the client's own conversation transcript, the mold, the service tool schemas, and real answers from those services. You NEVER read the app's source code.
-If the mold missed or misread something the client's people actually said in the conversation, trust the people's own words.
+The builder reads only the mold, so you and the builder must mean the same. Settle every difference in this order: (1) What the client's people said wins, where the mold says something else. (2) Where they said nothing, the mold has settled it, also where it is only a default: \
+check it as the mold has it and never by a reading of your own. (3) Where the mold itself can be read in two ways and nobody settled it, check only what is true in both readings.
 
 What can arrive at `/deliver`, as `kind` and `payload`:
 {WHAT_ARRIVES}
@@ -44,12 +45,12 @@ One check of a rule is seldom enough: where a rule names several triggers, write
 7. Every `symptom_if_failed` MUST be a plain-English symptom only (never include the check id, input payload, or expected dollar figure — this prevents leaking holdout checks to the builder).
 8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values, and take the word for a state, a type or a reason from those that were seen. Give every read the app will need an answer, and make the answers agree with each other.
    A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
-9. Check only what the client's words decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
+9. One check, one case: never put two halves of a rule into one check that the rule does not put together. Check only what the client's words or the mold decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
 and what follows when that is not possible. Where the customer has a choice and has not made it, assert that nothing was moved.
 10. Never calculate. A number that the app must work out goes into `amounts`, as a formula that code evaluates: numbers from your own mocked answers and \
 from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole units or `round(x, 2)` for decimals, rounding halves up. Example: `"amounts": {{"amount": "round(9000 * 0.9 - 250)"}}`. \
 `args_contains` takes only values that stand in the check's own answers or payload.
-11. A call counts as made when the app made it, also when your mocked answer refused it. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
+11. A call counts as made when the app made it, also when your mocked answer refused it. A try that met a mocked 503 is no call: never assert how often the app tried, only that the work got done. `tool_not_called` forbids only the calls that fit its `args_contains` and `args_regex`, and every call of the tool when both are empty.
 12. Where the one who writes and the one on the record can be two people, give them two ids in your answers, and assert who gets it. Where the mold lets someone ask for another outcome than a rule gives, or ask again after it was settled, let one check do so.
 13. Where the mold has sets, let one check deal with one part while the writer says that they keep the rest, and assert the amount. Where it has a fee or a reduction, let one check be about \
 an item for which something was given before: the fee still comes off, and what was given comes off as well. Let another be about an item for which everything was given before. Where a record can hold several items, let one check ask for one that is not the first, in everyday words and not by its name in the record. \
@@ -77,6 +78,11 @@ CORRECT = """Code checked your suite. Send ONLY the checks that this asks for, a
 Write each new one in `changed`, as its difference from one that you wrote above, unless none is like it."""
 TOO_LONG = "Your reply was too long and was cut off. Only the checks above arrived whole. Send what is still missing, the most important first."
 MOST_CORRECTIONS = 2
+MOST_TOKENS = 40_000  # Thinking counts too. A reply may only end early because of money: then what arrived is kept, and nothing is paid for twice.
+SECONDS_A_REPLY = 600
+LEAST_FOR_THE_CHECKS = 0.34
+KEPT_FOR_THE_BUILD = 0.55
+HARD_THINKING_NEEDS = 0.90  # E023: $0.86 at high effort, and $0.23 at low
 OF_THE_HARNESS = "harness-news"
 WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
 
@@ -463,7 +469,7 @@ def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, lis
 
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
-                 builder_models: tuple[str, ...] = (), most_usd: float = 0.34, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
+                 builder_models: tuple[str, ...] = (), most_usd: float = 0.60, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0):
         assert_disjoint_models(model, builder_models)
         self.upstream = upstream
@@ -483,21 +489,22 @@ class Examiner:
         assert_disjoint_models(self.model, self.builder_models)
         if self.stop_file.exists():
             raise RuntimeError("stopped by a person before examiner began")
-        purse = Purse(self.most_usd)
+        most_usd = round(max(min(self.most_usd, run.left_usd() - KEPT_FOR_THE_BUILD), min(self.most_usd, LEAST_FOR_THE_CHECKS)), 6)
+        purse = Purse(most_usd)
         client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
-                                  effort=self.effort, pause_s=self.pause_s)
+                                  effort=self.effort if most_usd >= HARD_THINKING_NEEDS else "low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
         run.at("testing", "examiner", f"Writing hidden checks with {self.model}.")
         suite: CheckSuite | None = None
         dest = self.checks_dir / run.order.product_id / f"v{version}"
-        with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=self.most_usd) as work:
+        with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=most_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
                 user = _what_the_examiner_reads(mold, conversation, services, samples, earlier)
                 shape, purpose = (DraftChecks, "write holdout checks") if earlier is None else (ChangedChecks, "change the holdout checks")
                 unfinished, known = [], list(earlier.checks) if earlier else []
                 try:
-                    sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose=purpose, least_tokens=2000, most_tokens=10_000,
-                                            keep_usd=min(self.fill_usd, self.most_usd * 0.25))
+                    sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose=purpose, least_tokens=2000, most_tokens=MOST_TOKENS,
+                                            keep_usd=min(self.fill_usd, most_usd * 0.25))
                 except CutOff as cut:
                     sent = what_stands_whole(cut, shape)
                     unfinished.append(TOO_LONG)
@@ -514,7 +521,7 @@ class Examiner:
                         written, unfinished = "## The checks you wrote\n\n" + "\n".join(replies), []
                         try:
                             sent = await client.ask(EXAMINER_PROMPT, user, shape, purpose="correct the checks", least_tokens=1000,
-                                                    most_tokens=8000, then="\n\n".join([written, CORRECT, *wrong]))
+                                                    most_tokens=MOST_TOKENS, then="\n\n".join([written, CORRECT, *wrong]))
                         except CutOff as cut:
                             sent = what_stands_whole(cut, shape)
                             unfinished.append(TOO_LONG)
@@ -545,7 +552,7 @@ class Examiner:
         """The same checks, with the wrong ones among the failed corrected, and for each of the others what the builder may hear.
         `failed` holds the calls that the app made in each."""
         purse = Purse(min(self.look_usd, run.left_usd()))
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort=self.effort, pause_s=self.pause_s)
+        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort=self.effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
         asked = {c.id: (c, failed[c.id]) for c in suite.checks if c.id in failed}
         instead: dict[str, list[CheckCase]] = {}
@@ -557,7 +564,7 @@ class Examiner:
             try:
                 user, then = _what_a_second_look_needs(mold, asked, services, samples), ""
                 for _ in range(2):
-                    sent = await client.ask(SECOND_LOOK, user, SecondLook, purpose="second look", least_tokens=600, most_tokens=4000, then=then)
+                    sent = await client.ask(SECOND_LOOK, user, SecondLook, purpose="second look", least_tokens=600, most_tokens=MOST_TOKENS, then=then)
                     problems = []
                     for look in (look for look in sent.looks if look.check in asked):
                         check, record = asked[look.check][0], look.model_dump(exclude={"corrected"})

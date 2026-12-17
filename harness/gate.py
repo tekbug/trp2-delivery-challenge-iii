@@ -181,15 +181,15 @@ def evaluate_assertions(case: CheckCase, *, side_effects: list[dict[str, Any]], 
 
 def _check_one(a: Assertion, *, side_effects: list[dict[str, Any]], all_calls: list[dict[str, Any]],
                sent_request_ids: list[str]) -> list[str]:
-    made = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and c.get("error") != UNAVAILABLE]
-    matched = [c for c in made if _fits(c["args"], a)]
+    tried = [c for c in all_calls if c["tool"] == a.tool and not c.get("duplicate_key") and _fits(c["args"], a)]
+    matched = [c for c in tried if c.get("error") != UNAVAILABLE]
     if a.kind == "tool_not_called":
         if matched:
             return [f"forbidden call of {a.tool} was made {len(matched)} time(s)"]
         return []
     if a.kind == "tool_called":
         min_c = 1 if a.min_count is None else a.min_count
-        if len(matched) < min_c:
+        if len(matched) < min_c and not (matched and len(tried) >= min_c):
             return [f"expected {a.tool} at least {min_c} time(s), saw {len(matched)}"]
         if a.max_count is not None and len(matched) > a.max_count:
             return [f"expected {a.tool} at most {a.max_count} time(s), saw {len(matched)}"]

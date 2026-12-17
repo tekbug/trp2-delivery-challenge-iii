@@ -1,0 +1,753 @@
+{
+ "low, enough money": [
+  {
+   "check": "v3",
+   "title": "Gift recipient gets store credit only",
+   "rules": [
+    "M9",
+    "R8"
+   ],
+   "details": [
+    "run 1: forbidden call of payments_refund was made 1 time(s)",
+    "run 1: no payments_credit call matched expected arguments",
+    "run 2: forbidden call of payments_refund was made 1 time(s)",
+    "run 2: no payments_credit call matched expected arguments"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "T-1"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-1"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p1",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_refund",
+     "args": {
+      "order_id": "PO-1",
+      "line_id": "L1",
+      "amount": 9100,
+      "reason": "refund for PO-1/L1 under R1, R5",
+      "idempotency_key": "refund/PO-1/L1/9100"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-1",
+      "line_id": "L1",
+      "free": false,
+      "idempotency_key": "label/PO-1/L1/charged"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "T-1",
+      "text": "Refunding $91.00 for Trail jacket to the original payment method (after the $8.00 label fee) under R1 (Return window) and R5 (Shipping).",
+      "idempotency_key": "reply/T-1/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "T-1",
+      "status": "solved",
+      "idempotency_key": "status/T-1/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "arg_matches",
+     "tool": "payments_credit",
+     "args_contains": {
+      "line_id": "L1"
+     },
+     "amounts": {
+      "amount": "9900 - 800"
+     }
+    }
+   ],
+   "message": [
+    "The trail jacket from PO-1 doesn't fit. Tags on. Can I get my money back?"
+   ]
+  },
+  {
+   "check": "v14",
+   "title": "Pan from cook kit returned, pot kept",
+   "rules": [
+    "M13",
+    "R12"
+   ],
+   "details": [
+    "run 1: no payments_refund call matched expected arguments",
+    "run 2: no payments_refund call matched expected arguments"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "T-1"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-1"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p1",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_refund",
+     "args": {
+      "order_id": "PO-1",
+      "line_id": "L1",
+      "amount": 11200,
+      "reason": "refund for PO-1/L1 under R1, R5",
+      "idempotency_key": "refund/PO-1/L1/11200"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-1",
+      "line_id": "L1",
+      "free": false,
+      "idempotency_key": "label/PO-1/L1/charged"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "T-1",
+      "text": "Refunding $112.00 for Cook kit to the original payment method (after the $8.00 label fee) under R1 (Return window) and R5 (Shipping).",
+      "idempotency_key": "reply/T-1/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "T-1",
+      "status": "solved",
+      "idempotency_key": "status/T-1/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "arg_matches",
+     "tool": "payments_refund",
+     "args_contains": {
+      "order_id": "PO-1",
+      "line_id": "L1"
+     },
+     "amounts": {
+      "amount": "round(12000 * 6000 / 14000) - 800"
+     }
+    },
+    {
+     "kind": "idempotency_once",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund",
+     "args_contains": {
+      "line_id": "SHIP"
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "teamchat_request_approval"
+    }
+   ],
+   "message": [
+    "I'm keeping the pot but sending back the frying pan from PO-1, unused."
+   ]
+  },
+  {
+   "check": "v15",
+   "title": "Hand-over: routine refund goes to person, no money",
+   "rules": [
+    "M12",
+    "M1"
+   ],
+   "details": [
+    "run 1: delivery returned HTTP 404",
+    "run 1: expected helpdesk_set_status at least 1 time(s), saw 0",
+    "run 2: delivery returned HTTP 404",
+    "run 2: expected helpdesk_set_status at least 1 time(s), saw 0"
+   ],
+   "calls": [],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_set_status",
+     "args_contains": {
+      "status": "with_person"
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "teamchat_request_approval"
+    }
+   ],
+   "message": [
+    "The trail jacket from PO-1 doesn't fit. Tags on. Can I get my money back?"
+   ]
+  }
+ ],
+ "high": [
+  {
+   "check": "r3-defect-replacement-outage",
+   "title": "Defective lantern gets a replacement and a free label even though the help desk fails twice first",
+   "rules": [
+    "M4",
+    "R3",
+    "M6",
+    "R5",
+    "M16"
+   ],
+   "details": [
+    "run 1: expected helpdesk_get_ticket at least 3 time(s), saw 1",
+    "run 2: expected helpdesk_get_ticket at least 3 time(s), saw 1"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-3"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p3",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_replacement",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "idempotency_key": "replacement/PO-3/L1"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "free": true,
+      "idempotency_key": "label/PO-3/L1/free"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "PT-4",
+      "text": "Sending a replacement for Lantern with a free return label under R3 (Defects) and R5 (Shipping). If you prefer a full refund instead, please reply to decline the replacement.",
+      "idempotency_key": "reply/PT-4/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "PT-4",
+      "status": "solved",
+      "idempotency_key": "status/PT-4/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "payments_replacement",
+     "args_contains": {
+      "order_id": "PO-3",
+      "line_id": "L1"
+     }
+    },
+    {
+     "kind": "tool_called",
+     "tool": "payments_label",
+     "args_contains": {
+      "order_id": "PO-3",
+      "free": true
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_get_ticket",
+     "min_count": 3
+    }
+   ],
+   "message": [
+    "The lantern from PO-3 stopped working; the switch broke in normal use."
+   ]
+  },
+  {
+   "check": "hand-over-routine",
+   "title": "Routine return handed over undecided goes to a person with nothing moved",
+   "rules": [
+    "M12",
+    "M18",
+    "M17"
+   ],
+   "details": [
+    "run 1: delivery returned HTTP 404",
+    "run 1: expected helpdesk_set_status at least 1 time(s), saw 0",
+    "run 1: expected helpdesk_note at least 1 time(s), saw 0",
+    "run 2: delivery returned HTTP 404",
+    "run 2: expected helpdesk_set_status at least 1 time(s), saw 0",
+    "run 2: expected helpdesk_note at least 1 time(s), saw 0"
+   ],
+   "calls": [],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_set_status",
+     "args_contains": {
+      "status": "with_person"
+     }
+    },
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_note"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_exchange"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_replacement"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "teamchat_request_approval"
+    }
+   ],
+   "message": [
+    "The trail jacket from PO-1 doesn't fit. Tags on. Can I get my money back?"
+   ]
+  },
+  {
+   "check": "r3-last-day-of-year",
+   "title": "Defect reported exactly one year after delivery still gets a replacement",
+   "rules": [
+    "M4",
+    "R3",
+    "M6",
+    "R5",
+    "M16"
+   ],
+   "details": [
+    "run 1: expected helpdesk_get_ticket at least 3 time(s), saw 1",
+    "run 2: expected helpdesk_get_ticket at least 3 time(s), saw 1"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-3"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p3",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_replacement",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "idempotency_key": "replacement/PO-3/L1"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "free": true,
+      "idempotency_key": "label/PO-3/L1/free"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "PT-4",
+      "text": "Sending a replacement for Lantern with a free return label under R3 (Defects) and R5 (Shipping). If you prefer a full refund instead, please reply to decline the replacement.",
+      "idempotency_key": "reply/PT-4/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "PT-4",
+      "status": "solved",
+      "idempotency_key": "status/PT-4/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "payments_replacement",
+     "args_contains": {
+      "order_id": "PO-3",
+      "line_id": "L1"
+     }
+    },
+    {
+     "kind": "tool_called",
+     "tool": "payments_label",
+     "args_contains": {
+      "order_id": "PO-3",
+      "free": true
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_get_ticket",
+     "min_count": 3
+    }
+   ],
+   "message": [
+    "The lantern from PO-3 stopped working; the switch broke in normal use."
+   ]
+  },
+  {
+   "check": "damaged-on-arrival",
+   "title": "Item damaged on arrival gets a replacement and a free label",
+   "rules": [
+    "M4",
+    "R3",
+    "M6",
+    "R5"
+   ],
+   "details": [
+    "run 1: expected helpdesk_get_ticket at least 3 time(s), saw 1",
+    "run 2: expected helpdesk_get_ticket at least 3 time(s), saw 1"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-3"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p3",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_replacement",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "idempotency_key": "replacement/PO-3/L1"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "free": true,
+      "idempotency_key": "label/PO-3/L1/free"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "PT-4",
+      "text": "Sending a replacement for Lantern with a free return label under R3 (Defects) and R5 (Shipping). If you prefer a full refund instead, please reply to decline the replacement.",
+      "idempotency_key": "reply/PT-4/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "PT-4",
+      "status": "solved",
+      "idempotency_key": "status/PT-4/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "payments_replacement",
+     "args_contains": {
+      "order_id": "PO-3",
+      "line_id": "L1"
+     }
+    },
+    {
+     "kind": "tool_called",
+     "tool": "payments_label",
+     "args_contains": {
+      "order_id": "PO-3",
+      "free": true
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_get_ticket",
+     "min_count": 3
+    }
+   ],
+   "message": [
+    "The lantern from PO-3 arrived with its glass cracked."
+   ]
+  },
+  {
+   "check": "r4-final-sale-defective",
+   "title": "Defective final-sale item still gets a replacement",
+   "rules": [
+    "M5",
+    "R4",
+    "M4",
+    "R3"
+   ],
+   "details": [
+    "run 1: expected helpdesk_get_ticket at least 3 time(s), saw 1",
+    "run 2: expected helpdesk_get_ticket at least 3 time(s), saw 1"
+   ],
+   "calls": [
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     },
+     "error": "503"
+    },
+    {
+     "tool": "helpdesk_get_ticket",
+     "args": {
+      "ticket_id": "PT-4"
+     }
+    },
+    {
+     "tool": "payments_get_order",
+     "args": {
+      "order_id": "PO-3"
+     }
+    },
+    {
+     "tool": "helpdesk_customer_returns",
+     "args": {
+      "customer": "cust-p3",
+      "days": 90
+     }
+    },
+    {
+     "tool": "payments_replacement",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "idempotency_key": "replacement/PO-3/L1"
+     }
+    },
+    {
+     "tool": "payments_label",
+     "args": {
+      "order_id": "PO-3",
+      "line_id": "L1",
+      "free": true,
+      "idempotency_key": "label/PO-3/L1/free"
+     }
+    },
+    {
+     "tool": "helpdesk_reply",
+     "args": {
+      "ticket_id": "PT-4",
+      "text": "Sending a replacement for Lantern with a free return label under R3 (Defects) and R5 (Shipping). If you prefer a full refund instead, please reply to decline the replacement.",
+      "idempotency_key": "reply/PT-4/done"
+     }
+    },
+    {
+     "tool": "helpdesk_set_status",
+     "args": {
+      "ticket_id": "PT-4",
+      "status": "solved",
+      "idempotency_key": "status/PT-4/done"
+     }
+    }
+   ],
+   "wants": [
+    {
+     "kind": "tool_called",
+     "tool": "payments_replacement",
+     "args_contains": {
+      "order_id": "PO-3",
+      "line_id": "L1"
+     }
+    },
+    {
+     "kind": "tool_called",
+     "tool": "payments_label",
+     "args_contains": {
+      "order_id": "PO-3",
+      "free": true
+     }
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_refund"
+    },
+    {
+     "kind": "tool_not_called",
+     "tool": "payments_credit"
+    },
+    {
+     "kind": "tool_called",
+     "tool": "helpdesk_get_ticket",
+     "min_count": 3
+    }
+   ],
+   "message": [
+    "The lantern from PO-3 stopped working; the switch broke in normal use."
+   ]
+  }
+ ]
+}

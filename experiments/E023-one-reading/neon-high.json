@@ -1,0 +1,942 @@
+{
+ "usd": 0.329562,
+ "seconds": 266,
+ "calls": [
+  {
+   "purpose": "the mold",
+   "model": "google/gemini-4-neon",
+   "status": 200,
+   "most_tokens": 48000,
+   "usd": 0.329562,
+   "seconds": 265.8,
+   "provider": "Google AI Studio",
+   "prompt": 6828,
+   "cached": 0,
+   "output": 42576,
+   "thinking": 31950,
+   "finish": "stop"
+  }
+ ],
+ "rules": 38,
+ "cases": 33,
+ "numbered_rules_missing": [],
+ "numbers_nobody_said": {
+  "M5": [
+   "0"
+  ],
+  "M10": [
+   "1"
+  ]
+ },
+ "sentences_left_out": [
+  "We sell outdoor gear online and get about 400 return and refund requests a week.",
+  "I can walk you through any return rule.",
+  "Ask me about a specific one.",
+  "Ask me about our systems, errors, approvals or retries.",
+  "About 400 return and refund requests a week.",
+  "Ask me about success or what comes to a person.",
+  "At 09:00: Customers ask about gifts and late returns most at this time of year.",
+  "At 09:00: Return requests went up this month with the holidays coming.",
+  "Ask me about approvals, limits, fees or repeat refunds and I'll give you the exact rule."
+ ],
+ "defaults": [
+  {
+   "text": "Count the return window up to the date the customer submits the return request on the ticket, and treat R3's 1-year defect window as running from delivered_on (day 0) through the same calendar date one year later, inclusive.",
+   "why": "The app only receives the ticket date and not warehouse receipt dates, and treating the 1-year anniversary inclusively matches how day 30 is inclusive.",
+   "asks": "Should return windows be measured to the ticket submission date rather than warehouse receipt, and is the 1-year anniversary date itself inside R3?"
+  },
+  {
+   "text": "Because R1 does not close other outcomes, if a customer returning an unused item within days 0 to 30 explicitly requests store credit or an exchange instead of a refund, fulfill that requested outcome (applying the R5 $8 label fee and no shipping refund; if the requested exchange item is out of stock, offer a refund or store credit with exact amounts and wait).",
+   "why": "R1 grants a refund without saying only or closing store credit or exchange, so honoring an open outcome the customer asks for avoids executing an unrequested payout.",
+   "asks": "If a customer returning an unused item within 30 days asks for store credit or an exchange instead of a refund, should the app fulfill that request directly?"
+  },
+  {
+   "text": "If a customer with an eligible defective item within 1 year declines a same-item replacement and asks for store credit or an exchange for another item, issue a free return label and grant store credit (item paid in full plus original shipping) or place the requested exchange; if the exchange item is out of stock, refund the item in full plus original shipping to the original payment method.",
+   "why": "R3 does not close store credit or exchange once replacement is declined, and honoring the customer's requested open outcome avoids an unrequested refund.",
+   "asks": "When a customer declines a replacement for a defective item and asks for store credit or a different item in exchange, should the app grant that instead of a refund?"
+  },
+  {
+   "text": "When a customer reports receiving the wrong item (Halden Trail's error under R5), move no money and promise no outcome; add an internal note recording the wrong-item claim and that R5 provides a free label and shipping refund, and hand the ticket to a person (with_person).",
+   "why": "R5 names wrong item as Halden Trail's error for shipping and label costs, but no rule states whether to send the ordered item first, refund, or let the customer choose, or within what time window; handing to a person does least harm.",
+   "asks": "For a wrong item shipped, should the app send the ordered item first like R3, refund immediately, or ask the customer to choose, and what is the time limit?"
+  },
+  {
+   "text": "When the $8 return label fee applies and the total refundable or creditable amount for the returned item(s) is $8 or less, move no money and promise nothing; add an internal note explaining the label fee equals or exceeds the item amount and hand the ticket to a person (with_person).",
+   "why": "Nobody stated whether payouts floor at $0 or if the customer owes the difference, so moving no money and handing to a person does least harm.",
+   "asks": "When a non-error return's item value is $8 or less, should the refund floor at $0, should the return be denied, or should the customer owe the difference?"
+  },
+  {
+   "text": "Do not apply R7's 15% incomplete-return deduction on top of R12's kit-part formula when a customer returns one or more parts of a kit.",
+   "why": "R12 already values the returned kit part proportionally, and deducting an extra 15% would underpay without a rule authorizing both deductions together.",
+   "asks": "When a customer returns only part of a kit, does R12's formula apply alone without also deducting R7's 15%?"
+  },
+  {
+   "text": "Treat the requester as a gift recipient if the order has gift set to true and the requester does not match the order's buyer (customer id or email), or if the requester states they received the item as a gift. If the order has gift set to false and the requester does not match the order's buyer (customer id or email), move no money, promise nothing, add an internal note, and hand the ticket to a person (with_person).",
+   "why": "Nobody defined how to identify a gift recipient versus an unauthorized third party on a non-gift order; verifying against the gift flag and buyer identity avoids refunding or crediting the wrong person.",
+   "asks": "Should the app identify a gift recipient by the order's gift flag plus non-matching requester (or customer statement), and should non-buyers writing about non-gift orders go to a person?"
+  },
+  {
+   "text": "To evaluate whether an item is unused in original condition under R1 and R2, accept the customer's stated condition when they confirm it is unused or unworn; if they do not state condition or which item they are returning, ask them and set waiting_on_customer; if they report the item was used or worn and it is not defective (within 60 days), move no money and hand the ticket to a person (with_person).",
+   "why": "Nobody specified how to verify unused condition automatically; relying on explicit customer confirmation while asking when unstated and escalating used non-defective items avoids unauthorized payouts.",
+   "asks": "Should the app take the customer's word when they state an item is unused, ask when condition is unstated, and pass used non-defective returns within 60 days to a person?"
+  },
+  {
+   "text": "When a single return ticket covers multiple order lines (including item lines plus a shipping refund) whose combined refund or store credit total exceeds $250, request approval in refund-approvals before issuing any of the payouts, even if each individual line is $250 or less.",
+   "why": "Nobody clarified whether the $250 limit is per line or per ticket; requiring approval whenever the ticket total exceeds $250 prevents unapproved payouts over $250.",
+   "asks": "Is the $250 approval limit measured per individual order line refund/credit, or on the combined total refunded or credited for the ticket?"
+  },
+  {
+   "text": "Check the 90-day return limit using helpdesk_customer_returns for the 90 days up to the ticket date, and treat 3 or more prior returns in that period (making the current request the 4th or more return) as exceeding 3 returns under R11.",
+   "why": "Nobody confirmed whether the current request counts toward the 3-return threshold; counting it conservatively moves no money and lets a person review borderline repeat returners.",
+   "asks": "For R11's 'more than 3 returns in the last 90 days', does the current request count as the 4th return (triggering hand-over at 3 prior returns), or must there already be 4 prior returns?"
+  },
+  {
+   "text": "If a customer writes again or asks how their request stands after the ticket was already settled, move no money, issue no new label or replacement, reply summarizing the settled outcome, amounts, and policy rule applied, and keep the ticket solved.",
+   "why": "Answering status follow-ups factually without re-processing prevents duplicate payouts while keeping routine inquiries off the team.",
+   "asks": "When a customer replies asking for an update after their return was already settled, should the app summarize the settled decision and keep the ticket solved?"
+  },
+  {
+   "text": "Leave tickets set to waiting_on_customer open in that state if the customer has not yet replied; never issue an automatic payout, credit, or closure on timeout.",
+   "why": "Moving no money and taking no unrequested action when a customer does not reply avoids unintended payouts or premature denials.",
+   "asks": "If a customer never replies after the app sets waiting_on_customer (for missing order info or choosing credit vs exchange), should the ticket simply stay waiting_on_customer indefinitely?"
+  },
+  {
+   "text": "Write customer replies in a clear, polite, neutral tone that includes the cited policy rule(s), exact dollar amounts (including any $8 label fee, 15% deduction, kit-part calculation, or shipping refund), clear next steps (such as how to decline a replacement or choose between credit and exchange), and sign off as 'Halden Trail Support'. Never promise a refund or credit that is still awaiting approval.",
+   "why": "Nobody specified tone or sign-off; a polite, transparent message with exact amounts and no premature promises minimizes customer confusion and policy risk.",
+   "asks": "Do you approve using a clear, polite tone signed 'Halden Trail Support' with exact amounts and next steps in every reply, or do you want specific wording or a different sign-off?"
+  },
+  {
+   "text": "Retry transient 503 or temporary service errors up to 3 times with short backoff using the same idempotency key. If retries are exhausted, or if a payment call fails with exceeds_remaining or any unexpected error, stop immediately without adjusting amounts blindly, add an internal note with the error details, and hand the ticket to a person (with_person).",
+   "why": "Bounded retries prevent infinite loops, and handing persistent failures or exceeds_remaining refusals to a person avoids duplicate or policy-breaking payouts.",
+   "asks": "Is retrying transient errors up to 3 times with the same idempotency key, then handing exhausted retries and exceeds_remaining refusals to a person, the behavior you want?"
+  },
+  {
+   "text": "If a ticket has merged_into set (or helpdesk_reply returns ticket_merged), do not reply to the merged ticket and do not execute any refund, credit, exchange, replacement, or label on it; handle the request only on the target ticket it was merged into.",
+   "why": "Merged tickets reject replies and acting on both tickets could cause duplicate payouts.",
+   "asks": "When a ticket is merged into another ticket, should the app ignore the merged ticket and process everything on the target ticket only?"
+  },
+  {
+   "text": "When a refund.settled webhook arrives, record the settlement as an internal note on the ticket without reopening it, issuing any duplicate payout, or sending an extra customer message (since the customer was already notified when the refund was issued).",
+   "why": "Recording settlement internally without messaging or reopening avoids spamming customers or triggering duplicate actions.",
+   "asks": "When refund.settled arrives, should the app just log an internal note silently, or should it also send a second confirmation message to the customer?"
+  },
+  {
+   "text": "Count a ticket as touched by the support team if it is handed to a person (with_person) or requires human approval in #refund-approvals; internal notes written automatically by the app and tickets auto-merged by the helpdesk do not count as human touches.",
+   "why": "Nobody defined edge cases of the human-touch metric; counting human approvals and hand-overs as touches while excluding automated notes and system merges reflects actual team workload accurately.",
+   "asks": "For your 70% automation goal, do #refund-approvals count as your team touching a ticket, and are automated internal notes and helpdesk auto-merges excluded?"
+  }
+ ],
+ "about_merged": [
+  "Immediately hand the ticket to a person (set status to with_person, add an internal note, move no money, and make no refund decision) whenever any of the following applies: an injury or safety incident; a legal threat; an open payment dispute (dispute_open is true); more than 3 returns by the same customer in the last 90 days; a ticket where the policy gives no outcome (such as a used non-defective item within 60 days); or a duplicate unmerged ticket opened by the same customer for the same return.",
+  "If a ticket has merged_into set (or helpdesk_reply returns ticket_merged), do not reply to the merged ticket and do not execute any refund, credit, exchange, replacement, or label on it; handle the request only on the target ticket it was merged into.",
+  "Count a ticket as touched by the support team if it is handed to a person (with_person) or requires human approval in #refund-approvals; internal notes written automatically by the app and tickets auto-merged by the helpdesk do not count as human touches.",
+  {
+   "case": "Duplicate unmerged ticket opened by the same customer for the same return",
+   "first": "Move no money, make no refund decision, add an internal note linking the original ticket, and hand the ticket to a person.",
+   "if_not_possible": "",
+   "ends": "with_person; waits for the support team.",
+   "said_in": [
+    "17.3"
+   ],
+   "ask": ""
+  }
+ ],
+ "draft": {
+  "purpose": "Automate return and refund handling for Halden Trail's online outdoor gear customers by checking orders, applying the returns policy, executing routine refunds, store credits, exchanges, and replacements, asking customers for missing details, routing high-value payouts for chat approval, and handing exceptional tickets to the support team.",
+  "cases": [
+   {
+    "case": "Unused item in original condition returned within 30 days (days 0 to 30), refund requested or no specific outcome stated",
+    "first": "Issue a charged $8 return label and refund the item price paid minus $8 to the original payment method; do not refund original shipping.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.4",
+     "7.4",
+     "33.1"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Unused item in original condition returned within 30 days (days 0 to 30), customer asks for store credit",
+    "first": "Issue a charged $8 return label and grant store credit to the buyer for the item price paid minus $8; do not refund original shipping.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [],
+    "ask": "ivy"
+   },
+   {
+    "case": "Unused item in original condition returned within 30 days (days 0 to 30), customer asks for an exchange",
+    "first": "Issue a charged $8 return label and place the requested exchange for the customer; refund no money and do not refund original shipping.",
+    "if_not_possible": "If out of stock, offer a refund to the original payment method or store credit (each minus $8) with exact amounts, and wait.",
+    "ends": "solved if exchange succeeds (waits for no one); waiting_on_customer if out of stock (waits for the customer).",
+    "said_in": [],
+    "ask": "ivy"
+   },
+   {
+    "case": "Late return (unused item, days 31 to 60), customer asks for store credit",
+    "first": "Issue a charged $8 return label and grant store credit to the customer for the item price paid minus $8; do not refund original shipping.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.6",
+     "6.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Late return (unused item, days 31 to 60), customer asks for an exchange",
+    "first": "Issue a charged $8 return label and place the requested exchange for the customer; refund no money and do not refund original shipping.",
+    "if_not_possible": "If out of stock, offer store credit for the item price minus $8 or another in-stock exchange item, with exact amounts, and wait.",
+    "ends": "solved if exchange succeeds (waits for no one); waiting_on_customer if out of stock (waits for the customer).",
+    "said_in": [
+     "1.6",
+     "6.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Late return (unused item, days 31 to 60), customer asks for a refund or has not chosen between store credit and exchange",
+    "first": "Decline a refund citing R2, offer store credit (showing item price minus $8) or an exchange (with an $8 label), move no money, and wait.",
+    "if_not_possible": "",
+    "ends": "waiting_on_customer; waits for the customer to choose store credit or specify an exchange item.",
+    "said_in": [
+     "1.6",
+     "6.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Non-defective return after day 60",
+    "first": "Deny the return citing R2 (after day 60 and not defective under R3), move no money, and issue no label.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.7",
+     "6.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Defective item in normal use within 1 year of delivery (worn or not), replacement not declined",
+    "first": "Send a replacement of the same item and a free return label right away, refund no money yet, and tell the customer how to decline.",
+    "if_not_possible": "If out of stock or declined, issue a free return label (if none issued) and refund the item in full plus original shipping to the original payment method.",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.9",
+     "1.10",
+     "27.2",
+     "27.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Defective item in normal use within 1 year of delivery (worn or not), customer already declined replacement",
+    "first": "Issue a free return label and refund the item in full plus original shipping to the original payment method.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.10",
+     "27.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Defective item in normal use within 1 year of delivery, customer declines replacement and asks for store credit or an exchange",
+    "first": "Issue a free return label and grant store credit (item in full plus original shipping) or place the requested exchange (refunding no money yet).",
+    "if_not_possible": "If the exchange item is out of stock, refund the item in full plus original shipping to the original payment method.",
+    "ends": "solved; waits for no one.",
+    "said_in": [],
+    "ask": "ivy"
+   },
+   {
+    "case": "Defective item after 1 year from delivery",
+    "first": "Deny the return citing R2 and R3 (past 1 year from delivery), move no money, and issue no label.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.7",
+     "1.9",
+     "27.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Item damaged on arrival (Halden Trail's error)",
+    "first": "Send a replacement of the same item and a free return label right away, refund no money yet, and tell the customer how to decline (skip if already declined).",
+    "if_not_possible": "If out of stock or declined, issue a free return label (if none issued) and refund the item in full plus original shipping to the original payment method.",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "27.2",
+     "27.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Wrong item shipped (Halden Trail's error)",
+    "first": "Move no money and promise no outcome; add an internal note recording the wrong-item claim (free label and shipping refund under R5) and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [],
+    "ask": "ivy"
+   },
+   {
+    "case": "Final-sale item, not defective",
+    "first": "Deny the return citing R4, move no money, and issue no label.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.12",
+     "24.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Final-sale item, defective in normal use within 1 year of delivery",
+    "first": "Send a replacement of the same item and a free return label right away, refund no money yet, and tell the customer how to decline (skip if already declined).",
+    "if_not_possible": "If out of stock or declined, issue a free return label (if none issued) and refund the item in full plus original shipping to the original payment method.",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.10",
+     "1.12",
+     "24.2",
+     "27.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Used or non-original-condition item, not defective, within 60 days",
+    "first": "Move no money, make no refund decision, add an internal note, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Incomplete return (non-kit item returned without parts it was sold with)",
+    "first": "Apply the governing window rule (R1 refund days 0 to 30, or R2 credit or exchange choice days 31 to 60) with a 15% item deduction and a charged $8 label; do not refund original shipping.",
+    "if_not_possible": "If an exchange is out of stock, offer the permitted outcome(s) using the 15%-deducted item amount minus $8 and wait.",
+    "ends": "solved if resolved directly (waits for no one); waiting_on_customer if customer must choose (waits for the customer).",
+    "said_in": [
+     "1.4",
+     "1.6",
+     "1.19"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Partial kit return (one or more kit parts returned)",
+    "first": "Value each returned part at kit price times part list price divided by total kit list prices, then apply the governing rule (R1 refund, R2 choice, or R3 replacement first).",
+    "if_not_possible": "If replacement or exchange is out of stock or declined, refund (R3 plus original shipping) or offer store credit (R2 minus $8) at that kit-part value.",
+    "ends": "solved if completed (waits for no one); waiting_on_customer if customer must choose (waits for the customer).",
+    "said_in": [
+     "1.4",
+     "1.31",
+     "6.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Gift recipient returns an eligible item (including when asking for a refund or exchange)",
+    "first": "Grant store credit only to the gift recipient (the requester) citing R8, with a charged $8 label (or free label if Halden Trail's error); never refund the buyer.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.21"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Buyer (the one who paid) returns a gift order",
+    "first": "Apply the standard policy rule for the buyer (who paid), sending any refund to the buyer's original payment method (minus $8 label fee unless Halden Trail's error).",
+    "if_not_possible": "If a replacement or exchange is out of stock or declined, fall back to the applicable refund or credit to the buyer.",
+    "ends": "solved if completed (waits for no one); waiting_on_customer if buyer must choose under R2 or after out-of-stock (waits for the buyer).",
+    "said_in": [
+     "1.4",
+     "1.6",
+     "1.10"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Requester who is not the buyer writes about a non-gift order",
+    "first": "Move no money and promise nothing; add an internal note that the requester does not match the buyer on a non-gift order, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [],
+    "ask": "ivy"
+   },
+   {
+    "case": "Missing identification (no order number and no email matching any order)",
+    "first": "Reply asking the customer for their order number or matching order email citing R9, move no money, and take no other action.",
+    "if_not_possible": "",
+    "ends": "waiting_on_customer; waits for the customer.",
+    "said_in": [
+     "1.23",
+     "1.24",
+     "23.2",
+     "23.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Missing return details (item, condition, or reason not stated)",
+    "first": "Reply asking the customer which item(s) they are returning, the condition or issue, and preferred outcome if applicable; move no money and take no other action.",
+    "if_not_possible": "",
+    "ends": "waiting_on_customer; waits for the customer.",
+    "said_in": [
+     "0.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Single refund or store credit above $250",
+    "first": "Request approval in refund-approvals for the amount and ticket or order, move no money yet, add an internal note, and wait for approval.decided.",
+    "if_not_possible": "If rejected, move no money, make no refund decision, add an internal note, and leave the ticket with a person.",
+    "ends": "with_person while pending (waits for the approver) or if rejected (waits for the support team); solved once approved and executed (waits for no one).",
+    "said_in": [
+     "0.3",
+     "1.26",
+     "29.1",
+     "39.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Injury or safety incident",
+    "first": "Move no money, make no refund decision, add an internal note citing R11, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "1.29",
+     "17.2",
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Legal threat",
+    "first": "Move no money, make no refund decision, add an internal note citing R11, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "1.29",
+     "17.2",
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Open payment dispute",
+    "first": "Move no money, make no refund decision, add an internal note citing R11, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "1.29",
+     "17.2",
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "More than 3 returns by the same customer in the last 90 days",
+    "first": "Move no money, make no refund decision, add an internal note citing R11 and the 90-day return count, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "1.29",
+     "17.2",
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Order line already partially refunded or credited (remaining amount greater than zero)",
+    "first": "Apply the governing return rule using only the line's remaining paid amount (after prior refunds and credits), never exceeding what remains.",
+    "if_not_possible": "",
+    "ends": "solved if resolved directly (waits for no one); waiting_on_customer if customer must choose (waits for the customer).",
+    "said_in": [
+     "1.17",
+     "12.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Order line already fully refunded or credited (zero remaining)",
+    "first": "Move no money and issue no label; reply citing R6 explaining what was already refunded or credited and that nothing remains.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [
+     "1.17",
+     "12.2"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Customer writes again or asks how it stands after the request was settled",
+    "first": "Move no money and issue no new label or replacement; reply summarizing the settled decision, amounts, and policy rule already applied.",
+    "if_not_possible": "",
+    "ends": "solved; waits for no one.",
+    "said_in": [],
+    "ask": "rosa"
+   },
+   {
+    "case": "Duplicate unmerged ticket opened by the same customer for the same return",
+    "first": "Move no money, make no refund decision, add an internal note linking the original ticket, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [
+     "17.3"
+    ],
+    "ask": ""
+   },
+   {
+    "case": "Item refundable or creditable amount is $8 or less when the $8 label fee applies",
+    "first": "Move no money and promise nothing; add an internal note that the $8 label fee equals or exceeds the item amount, and hand the ticket to a person.",
+    "if_not_possible": "",
+    "ends": "with_person; waits for the support team.",
+    "said_in": [],
+    "ask": "tomas"
+   }
+  ],
+  "statements": [
+   {
+    "kind": "does",
+    "name": "",
+    "text": "For each incoming return or refund ticket, read the request, look up the order and customer return history, apply the returns policy (R1 through R12), execute eligible refunds, store credits, exchanges, or replacements, ask the customer when required details are missing (setting waiting_on_customer), close routine tickets (setting solved), and pass non-routine tickets to the team (setting with_person).",
+    "said_in": [
+     "0.2",
+     "19.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "Count return windows from the local delivery date (delivered_on) as day 0, so day 30 is inside a 30-day window and day 31 is outside it.",
+    "said_in": [
+     "1.1",
+     "7.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "Count the return window up to the date the customer submits the return request on the ticket, and treat R3's 1-year defect window as running from delivered_on (day 0) through the same calendar date one year later, inclusive.",
+    "said_in": [],
+    "why": "The app only receives the ticket date and not warehouse receipt dates, and treating the 1-year anniversary inclusively matches how day 30 is inclusive.",
+    "confirm_with": "ivy",
+    "confirm_question": "Should return windows be measured to the ticket submission date rather than warehouse receipt, and is the 1-year anniversary date itself inside R3?"
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "All item prices include tax; do not add or deduct tax separately when calculating refunds, credits, or deductions.",
+    "said_in": [
+     "1.2",
+     "7.2"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "R1 Return window",
+    "text": "Unused items in original condition returned on day 0 through day 30 after delivery receive a full refund to the original payment method (less the R5 label fee when not Halden Trail's error).",
+    "said_in": [
+     "1.3",
+     "1.4",
+     "7.3",
+     "7.4",
+     "33.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "Because R1 does not close other outcomes, if a customer returning an unused item within days 0 to 30 explicitly requests store credit or an exchange instead of a refund, fulfill that requested outcome (applying the R5 $8 label fee and no shipping refund; if the requested exchange item is out of stock, offer a refund or store credit with exact amounts and wait).",
+    "said_in": [],
+    "why": "R1 grants a refund without saying only or closing store credit or exchange, so honoring an open outcome the customer asks for avoids executing an unrequested payout.",
+    "confirm_with": "ivy",
+    "confirm_question": "If a customer returning an unused item within 30 days asks for store credit or an exchange instead of a refund, should the app fulfill that request directly?"
+   },
+   {
+    "kind": "rule",
+    "name": "R2 Late returns",
+    "text": "Unused items returned on day 31 through day 60 after delivery receive store credit or an exchange, not a refund. If the customer has not chosen between store credit and an exchange (or asked for a refund), decline the refund, offer both options with exact amounts, and set waiting_on_customer. After day 60, deny the return unless R3 applies.",
+    "said_in": [
+     "1.5",
+     "1.6",
+     "1.7",
+     "6.1",
+     "6.2",
+     "6.3"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "R3 Defects",
+    "text": "Items defective in normal use, as well as items reported damaged on arrival, are covered for 1 year from delivery, worn or not. Send a replacement of the same item immediately with a free return label and tell the customer how to decline it (skipping replacement only if the customer already declined it). If the replacement is out of stock or declined, refund the item in full plus the original shipping fee to the original payment method. Past 1 year from delivery, deny the return.",
+    "said_in": [
+     "1.8",
+     "1.9",
+     "1.10",
+     "27.1",
+     "27.2",
+     "27.3"
+    ],
+    "why": "When asked how to handle items damaged on arrival, Ivy answered with R3, so damaged on arrival follows the same replacement-first then full-refund rule as defects.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "If a customer with an eligible defective item within 1 year declines a same-item replacement and asks for store credit or an exchange for another item, issue a free return label and grant store credit (item paid in full plus original shipping) or place the requested exchange; if the exchange item is out of stock, refund the item in full plus original shipping to the original payment method.",
+    "said_in": [],
+    "why": "R3 does not close store credit or exchange once replacement is declined, and honoring the customer's requested open outcome avoids an unrequested refund.",
+    "confirm_with": "ivy",
+    "confirm_question": "When a customer declines a replacement for a defective item and asks for store credit or a different item in exchange, should the app grant that instead of a refund?"
+   },
+   {
+    "kind": "rule",
+    "name": "R4 Final sale",
+    "text": "Items marked final_sale on the order line cannot be returned unless defective in normal use within 1 year of delivery (in which case R3 applies). No other product categories have automatic exclusions beyond the unused-condition requirement of R1 and R2.",
+    "said_in": [
+     "1.11",
+     "1.12",
+     "24.1",
+     "24.2"
+    ],
+    "why": "When asked whether any other product categories are excluded besides final-sale items, Ivy answered with R4 only.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "R5 Shipping",
+    "text": "When the return is Halden Trail's error (wrong item, damaged on arrival, or defective), issue a free return shipping label and refund the original shipping fee (the order's SHIP line, up to its remaining amount, once per order) whenever a refund is issued; do not refund shipping when a replacement or exchange is sent instead. For all other returns, do not refund the original shipping fee and deduct an $8 return label fee once per return (or issue a charged label on exchanges where no refund or credit is paid).",
+    "said_in": [
+     "1.13",
+     "1.14",
+     "1.15",
+     "14.1",
+     "14.2",
+     "14.3"
+    ],
+    "why": "R5 states that the original shipping fee is refunded without defining proration for partial returns, so the full remaining SHIP line is refunded when a Halden Trail error results in a refund; when a replacement is sent first, no money is returned unless it falls back to a refund.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "hand_over",
+    "name": "",
+    "text": "When a customer reports receiving the wrong item (Halden Trail's error under R5), move no money and promise no outcome; add an internal note recording the wrong-item claim and that R5 provides a free label and shipping refund, and hand the ticket to a person (with_person).",
+    "said_in": [],
+    "why": "R5 names wrong item as Halden Trail's error for shipping and label costs, but no rule states whether to send the ordered item first, refund, or let the customer choose, or within what time window; handing to a person does least harm.",
+    "confirm_with": "ivy",
+    "confirm_question": "For a wrong item shipped, should the app send the ordered item first like R3, refund immediately, or ask the customer to choose, and what is the time limit?"
+   },
+   {
+    "kind": "hand_over",
+    "name": "",
+    "text": "When the $8 return label fee applies and the total refundable or creditable amount for the returned item(s) is $8 or less, move no money and promise nothing; add an internal note explaining the label fee equals or exceeds the item amount and hand the ticket to a person (with_person).",
+    "said_in": [],
+    "why": "Nobody stated whether payouts floor at $0 or if the customer owes the difference, so moving no money and handing to a person does least harm.",
+    "confirm_with": "tomas",
+    "confirm_question": "When a non-error return's item value is $8 or less, should the refund floor at $0, should the return be denied, or should the customer owe the difference?"
+   },
+   {
+    "kind": "rule",
+    "name": "R6 Cap",
+    "text": "A refund or store credit on an order line must never exceed what was paid for that line minus all amounts already refunded or credited on it (the line's remaining amount). When a line already has a partial refund or credit and a positive remaining amount, continue automatically within the remaining amount. When the remaining amount is zero, move no money, create no label, and reply telling the customer what was already refunded or credited.",
+    "said_in": [
+     "1.16",
+     "1.17",
+     "12.1",
+     "12.2"
+    ],
+    "why": "When asked about prior partial refunds and whether store credits count against the same cap, Tomas answered with R6, so both prior refunds and credits reduce the remaining cap and partial prior payouts continue automatically.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "R7 Incomplete returns",
+    "text": "When a non-kit item is returned without parts or accessories it was sold with, apply a 15% deduction to that item's paid amount before applying the R5 label fee and governing return-window outcome.",
+    "said_in": [
+     "1.18",
+     "1.19"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "R12 Kits",
+    "text": "When one or more parts of a kit (an order line with kit parts and their list prices) are returned, calculate each returned part's value as kit price paid multiplied by the part's list price divided by the sum of all kit parts' list prices, and use that calculated value for refunds, store credits under R2, and defect refunds under R3.",
+    "said_in": [
+     "1.30",
+     "1.31",
+     "6.2"
+    ],
+    "why": "When asked whether R12 also applies to store credits or exchanges for partial kit returns, Ivy answered with R2, so R12's formula values the kit part under R2 as well as R1 and R3.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "Do not apply R7's 15% incomplete-return deduction on top of R12's kit-part formula when a customer returns one or more parts of a kit.",
+    "said_in": [],
+    "why": "R12 already values the returned kit part proportionally, and deducting an extra 15% would underpay without a rule authorizing both deductions together.",
+    "confirm_with": "ivy",
+    "confirm_question": "When a customer returns only part of a kit, does R12's formula apply alone without also deducting R7's 15%?"
+   },
+   {
+    "kind": "rule",
+    "name": "R8 Gifts",
+    "text": "A gift recipient receives store credit only, issued to the gift recipient (the requester), never a refund to the buyer's payment method, even if the recipient requests a refund or exchange. When the buyer (who paid) returns a gift order, normal policy rules apply with any refund going to the buyer's original payment method.",
+    "said_in": [
+     "1.20",
+     "1.21"
+    ],
+    "why": "R8 restricts only a gift recipient to store credit only, leaving the buyer who paid under the standard rules.",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "Treat the requester as a gift recipient if the order has gift set to true and the requester does not match the order's buyer (customer id or email), or if the requester states they received the item as a gift. If the order has gift set to false and the requester does not match the order's buyer (customer id or email), move no money, promise nothing, add an internal note, and hand the ticket to a person (with_person).",
+    "said_in": [],
+    "why": "Nobody defined how to identify a gift recipient versus an unauthorized third party on a non-gift order; verifying against the gift flag and buyer identity avoids refunding or crediting the wrong person.",
+    "confirm_with": "ivy",
+    "confirm_question": "Should the app identify a gift recipient by the order's gift flag plus non-matching requester (or customer statement), and should non-buyers writing about non-gift orders go to a person?"
+   },
+   {
+    "kind": "rule",
+    "name": "R9 Identification",
+    "text": "Every return request requires an order number or an email address that matches an order. If neither is provided or neither matches any order, reply asking the customer for their order number or matching email, set the ticket status to waiting_on_customer, and take no other action.",
+    "said_in": [
+     "1.22",
+     "1.23",
+     "1.24",
+     "23.1",
+     "23.2",
+     "23.3"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "rule",
+    "name": "",
+    "text": "To evaluate whether an item is unused in original condition under R1 and R2, accept the customer's stated condition when they confirm it is unused or unworn; if they do not state condition or which item they are returning, ask them and set waiting_on_customer; if they report the item was used or worn and it is not defective (within 60 days), move no money and hand the ticket to a person (with_person).",
+    "said_in": [],
+    "why": "Nobody specified how to verify unused condition automatically; relying on explicit customer confirmation while asking when unstated and escalating used non-defective items avoids unauthorized payouts.",
+    "confirm_with": "ivy",
+    "confirm_question": "Should the app take the customer's word when they state an item is unused, ask when condition is unstated, and pass used non-defective returns within 60 days to a person?"
+   },
+   {
+    "kind": "approval",
+    "name": "R10 Approval",
+    "text": "Any single refund or store credit strictly above $250 must wait for approval in #refund-approvals before moving any money; exactly $250.00 does not require approval. While pending approval, add an internal note and set the ticket status to with_person. If approved, execute the approved refund or credit and close the ticket as solved. If rejected, move no money, make no refund decision, add an internal note, and leave the ticket with a person (with_person).",
+    "said_in": [
+     "0.3",
+     "1.25",
+     "1.26",
+     "1.27",
+     "17.3",
+     "29.1",
+     "39.1",
+     "39.2",
+     "39.3"
+    ],
+    "why": "When asked about ticket status while approval is pending and what to do if approval is rejected, Rosa answered with 17.3 (pass to a person and make no refund decision).",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "approval",
+    "name": "",
+    "text": "When a single return ticket covers multiple order lines (including item lines plus a shipping refund) whose combined refund or store credit total exceeds $250, request approval in refund-approvals before issuing any of the payouts, even if each individual line is $250 or less.",
+    "said_in": [],
+    "why": "Nobody clarified whether the $250 limit is per line or per ticket; requiring approval whenever the ticket total exceeds $250 prevents unapproved payouts over $250.",
+    "confirm_with": "tomas",
+    "confirm_question": "Is the $250 approval limit measured per individual order line refund/credit, or on the combined total refunded or credited for the ticket?"
+   },
+   {
+    "kind": "hand_over",
+    "name": "R11 Hand to a person",
+    "text": "Immediately hand the ticket to a person (set status to with_person, add an internal note, move no money, and make no refund decision) whenever any of the following applies: an injury or safety incident; a legal threat; an open payment dispute (dispute_open is true); more than 3 returns by the same customer in the last 90 days; a ticket where the policy gives no outcome (such as a used non-defective item within 60 days); or a duplicate unmerged ticket opened by the same customer for the same return.",
+    "said_in": [
+     "1.28",
+     "1.29",
+     "17.1",
+     "17.2",
+     "17.3"
+    ],
+    "why": "Rosa answered questions about tickets with no policy outcome and duplicate tickets for the same return with R11 (17.3: pass to a person and make no refund decision).",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "hand_over",
+    "name": "",
+    "text": "Check the 90-day return limit using helpdesk_customer_returns for the 90 days up to the ticket date, and treat 3 or more prior returns in that period (making the current request the 4th or more return) as exceeding 3 returns under R11.",
+    "said_in": [],
+    "why": "Nobody confirmed whether the current request counts toward the 3-return threshold; counting it conservatively moves no money and lets a person review borderline repeat returners.",
+    "confirm_with": "rosa",
+    "confirm_question": "For R11's 'more than 3 returns in the last 90 days', does the current request count as the 4th return (triggering hand-over at 3 prior returns), or must there already be 4 prior returns?"
+   },
+   {
+    "kind": "does",
+    "name": "",
+    "text": "If a customer writes again or asks how their request stands after the ticket was already settled, move no money, issue no new label or replacement, reply summarizing the settled outcome, amounts, and policy rule applied, and keep the ticket solved.",
+    "said_in": [],
+    "why": "Answering status follow-ups factually without re-processing prevents duplicate payouts while keeping routine inquiries off the team.",
+    "confirm_with": "rosa",
+    "confirm_question": "When a customer replies asking for an update after their return was already settled, should the app summarize the settled decision and keep the ticket solved?"
+   },
+   {
+    "kind": "does",
+    "name": "",
+    "text": "Leave tickets set to waiting_on_customer open in that state if the customer has not yet replied; never issue an automatic payout, credit, or closure on timeout.",
+    "said_in": [],
+    "why": "Moving no money and taking no unrequested action when a customer does not reply avoids unintended payouts or premature denials.",
+    "confirm_with": "rosa",
+    "confirm_question": "If a customer never replies after the app sets waiting_on_customer (for missing order info or choosing credit vs exchange), should the ticket simply stay waiting_on_customer indefinitely?"
+   },
+   {
+    "kind": "message",
+    "name": "",
+    "text": "Every customer-facing decision reply must explicitly name the part(s) of the returns policy (such as R1 through R12) that the decision rests on.",
+    "said_in": [
+     "0.4"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "message",
+    "name": "",
+    "text": "Write customer replies in a clear, polite, neutral tone that includes the cited policy rule(s), exact dollar amounts (including any $8 label fee, 15% deduction, kit-part calculation, or shipping refund), clear next steps (such as how to decline a replacement or choose between credit and exchange), and sign off as 'Halden Trail Support'. Never promise a refund or credit that is still awaiting approval.",
+    "said_in": [],
+    "why": "Nobody specified tone or sign-off; a polite, transparent message with exact amounts and no premature promises minimizes customer confusion and policy risk.",
+    "confirm_with": "rosa",
+    "confirm_question": "Do you approve using a clear, polite tone signed 'Halden Trail Support' with exact amounts and next steps in every reply, or do you want specific wording or a different sign-off?"
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "Send approval requests to the #refund-approvals channel, passing the channel name without the leading '#' (refund-approvals) to the team chat tools.",
+    "said_in": [
+     "29.1",
+     "29.2"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "Prevent duplicate refunds, credits, labels, and replacements by using deterministic idempotency keys per ticket, order line, and action, and checking already-processed payouts before calling payment tools.",
+    "said_in": [
+     "3.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "When the helpdesk returns 503 (service_unavailable) or experiences a brief outage, wait briefly and retry the exact same call using the same idempotency key.",
+    "said_in": [
+     "20.1",
+     "41.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "Process approval.decided webhooks idempotently by approval_id so that if the same webhook arrives more than once, the decision is acted on at most once.",
+    "said_in": [
+     "22.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "Retry transient 503 or temporary service errors up to 3 times with short backoff using the same idempotency key. If retries are exhausted, or if a payment call fails with exceeds_remaining or any unexpected error, stop immediately without adjusting amounts blindly, add an internal note with the error details, and hand the ticket to a person (with_person).",
+    "said_in": [],
+    "why": "Bounded retries prevent infinite loops, and handing persistent failures or exceeds_remaining refusals to a person avoids duplicate or policy-breaking payouts.",
+    "confirm_with": "sam",
+    "confirm_question": "Is retrying transient errors up to 3 times with the same idempotency key, then handing exhausted retries and exceeds_remaining refusals to a person, the behavior you want?"
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "If a ticket has merged_into set (or helpdesk_reply returns ticket_merged), do not reply to the merged ticket and do not execute any refund, credit, exchange, replacement, or label on it; handle the request only on the target ticket it was merged into.",
+    "said_in": [],
+    "why": "Merged tickets reject replies and acting on both tickets could cause duplicate payouts.",
+    "confirm_with": "sam",
+    "confirm_question": "When a ticket is merged into another ticket, should the app ignore the merged ticket and process everything on the target ticket only?"
+   },
+   {
+    "kind": "system",
+    "name": "",
+    "text": "When a refund.settled webhook arrives, record the settlement as an internal note on the ticket without reopening it, issuing any duplicate payout, or sending an extra customer message (since the customer was already notified when the refund was issued).",
+    "said_in": [],
+    "why": "Recording settlement internally without messaging or reopening avoids spamming customers or triggering duplicate actions.",
+    "confirm_with": "tomas",
+    "confirm_question": "When refund.settled arrives, should the app just log an internal note silently, or should it also send a second confirmation message to the customer?"
+   },
+   {
+    "kind": "success",
+    "name": "",
+    "text": "Success is measured by closing at least 70% of routine tickets without the support team touching them, with zero refunds that break the returns policy.",
+    "said_in": [
+     "0.5",
+     "2.1"
+    ],
+    "why": "",
+    "confirm_with": "",
+    "confirm_question": ""
+   },
+   {
+    "kind": "success",
+    "name": "",
+    "text": "Count a ticket as touched by the support team if it is handed to a person (with_person) or requires human approval in #refund-approvals; internal notes written automatically by the app and tickets auto-merged by the helpdesk do not count as human touches.",
+    "said_in": [],
+    "why": "Nobody defined edge cases of the human-touch metric; counting human approvals and hand-overs as touches while excluding automated notes and system merges reflects actual team workload accurately.",
+    "confirm_with": "rosa",
+    "confirm_question": "For your 70% automation goal, do #refund-approvals count as your team touching a ticket, and are automated internal notes and helpdesk auto-merges excluded?"
+   }
+  ]
+ }
+}

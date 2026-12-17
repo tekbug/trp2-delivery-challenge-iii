@@ -47,6 +47,8 @@ Their inputs are not shown: do not guess them, find the rule that the code gets 
 2. Correct `rules.py` and `app.py`, and add a unit test for each symptom to `tests/test_app.py`.
 3. Run `python3 -m unittest discover -s tests -v` once at the end and make sure all tests pass.
 
+Where a finding below says what a rule means, it was read from the client's own words. It counts more than your reading of `MOLD.md`.
+
 What the checks found:
 """
 

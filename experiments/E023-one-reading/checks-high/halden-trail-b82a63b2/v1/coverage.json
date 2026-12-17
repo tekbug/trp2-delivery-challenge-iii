@@ -1,0 +1,124 @@
+{
+  "product_id": "halden-trail-b82a63b2",
+  "version": 1,
+  "examiner_model": "anthropic/claude-opus-5-5",
+  "builder_models": [
+    "z-ai/glm-5.3",
+    "z-ai/glm-5.3:free",
+    "google/gemini-4-neon"
+  ],
+  "rule_coverage": {
+    "M2 (R1)": [
+      "r1-refund-day30",
+      "r10-approval-one-over",
+      "r12-kit-part",
+      "r1-repeat-idempotent",
+      "r2-day31-no-choice",
+      "r1-credit-asked",
+      "r7-incomplete",
+      "r11-three-returns-ok",
+      "r1-used-refused",
+      "r9-email-match"
+    ],
+    "M3 (R2)": [
+      "r2-day31-no-choice",
+      "r2-day31-credit",
+      "r2-day60-credit",
+      "r2-day61-refused",
+      "r2-exchange-out-of-stock",
+      "r1-used-refused"
+    ],
+    "M4 (R3)": [
+      "r3-defect-replacement-outage",
+      "r3-out-of-stock",
+      "r3-last-day-of-year",
+      "r3-after-one-year",
+      "damaged-on-arrival",
+      "r4-final-sale-defective"
+    ],
+    "M5 (R4)": [
+      "r4-final-sale-refused",
+      "r4-final-sale-defective"
+    ],
+    "M6 (R5)": [
+      "r1-refund-day30",
+      "r3-defect-replacement-outage",
+      "r12-kit-part",
+      "r2-day31-credit",
+      "r1-credit-asked",
+      "r6-partly-refunded",
+      "r8-gift-recipient",
+      "r3-out-of-stock",
+      "r3-last-day-of-year",
+      "damaged-on-arrival",
+      "wrong-item-refund"
+    ],
+    "M7 (R6)": [
+      "r12-kit-part",
+      "r6-partly-refunded",
+      "r6-fully-refunded",
+      "exceeds-remaining"
+    ],
+    "M8 (R7)": [
+      "r7-incomplete"
+    ],
+    "M9 (R8)": [
+      "r8-gift-recipient",
+      "non-payer-nongift"
+    ],
+    "M10 (R9)": [
+      "r9-no-identification",
+      "r9-email-match"
+    ],
+    "M11 (R10)": [
+      "r10-approval-one-over",
+      "r10-exact-250",
+      "r10-rejected"
+    ],
+    "M12 (R11)": [
+      "r11-injury-safety",
+      "non-payer-nongift",
+      "r11-three-returns-ok",
+      "hand-over-routine",
+      "r10-rejected",
+      "r11-legal-threat",
+      "r11-open-dispute",
+      "r11-four-returns"
+    ],
+    "M13 (R12)": [
+      "r12-kit-part"
+    ],
+    "M14": [
+      "r1-refund-day30",
+      "r2-day61-refused",
+      "r3-after-one-year"
+    ],
+    "M15": [
+      "r10-approval-one-over",
+      "r1-repeat-idempotent",
+      "refund-settled-news"
+    ],
+    "M16": [
+      "r3-defect-replacement-outage",
+      "r3-last-day-of-year"
+    ],
+    "M18 (R11)": [
+      "r11-injury-safety",
+      "r11-three-returns-ok",
+      "hand-over-routine",
+      "r10-rejected",
+      "r11-legal-threat",
+      "r11-open-dispute",
+      "r11-four-returns"
+    ],
+    "M19": [
+      "exceeds-remaining",
+      "merged-ticket"
+    ],
+    "M21": [
+      "wrong-item-refund",
+      "wrong-item-no-preference"
+    ]
+  },
+  "uncovered_rules": []
+}

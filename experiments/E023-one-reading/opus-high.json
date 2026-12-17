@@ -1,0 +1,27 @@
+{
+ "usd": 0.856618,
+ "seconds": 250,
+ "note": "38 checks (38 money-moving, 1 safety), 0 uncovered rules, 0 with invented fields, 0 with invented words.",
+ "checks": 38,
+ "uncovered": [],
+ "calls": [
+  {
+   "purpose": "write holdout checks",
+   "prompt": 23232,
+   "output": 30551,
+   "usd": 0.727176,
+   "seconds": 230.5,
+   "finish": "end_turn",
+   "problem": null
+  },
+  {
+   "purpose": "correct the checks",
+   "prompt": 40797,
+   "output": 2726,
+   "usd": 0.129442,
+   "seconds": 19.5,
+   "finish": "end_turn",
+   "problem": null
+  }
+ ]
+}

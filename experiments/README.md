@@ -27,6 +27,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E020](E020-second-look/) | When a hidden check is red, can the examiner tell whether the check or the app is wrong? | **Yes, on what we kept:** it corrected the check that stopped E019, and the stopped version passes. It excused none of 5 checks that were red because of a bug. About 6 cents a look |
 | [E021](E021-a-job-nobody-asked-for/) | Can the harness find out about a scheduled job, and build an app that does it? And does its hand-over work when a change fails? | **Yes to both, on the second try.** 31 of 31 tickets right, the job filed once with the right numbers, $0.93. When a change failed, all 11 tickets after it went to a person. The first try knew that the job exists, and not what belongs in it |
 | [E022](E022-who-writes-the-rules/) | Does Spark 1.3 ask the client and write the rules better, and can Gemini Decision 2 check them? | **No change for Friday.** As an interviewer Spark passed and tied with GLM, 20 of 22 facts each. As a writer it failed its first draft, and hides its own ideas among the client's rules. Decision 2 flagged both bad rules, and 29 of 42 good ones |
+| [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
 
 ## E001: the front door
 
@@ -659,3 +660,36 @@ says 14. Code cannot see this, because each rule does point at a real sentence.
 **What we do.** GLM goes on asking: Spark heard no more than it did, and GLM has two real runs behind it. Neon goes on writing. Nothing checks the rules, as before. Both bad rules of the past already have a fix of their own: everyone is asked what belongs in a job (E021), and the examiner names a rule that was misread (E020).
 
 **What this does not show.** One client of our own, one try each. The mock's people know 22 facts and both models found 20, so it cannot show a better interviewer. Neon's first drafts were not kept, so test 1 compares a first draft with corrected rules.
+
+## E023: one reading of the rules, and high effort
+18 December. Two questions of the user, with the [pass marks](E023-one-reading/PASS-MARKS.md) committed first. About $1.42 at Anthropic and $0.36 at OpenRouter.
+
+**1. Can the two land in different places?** Yes, and it cost us the change of E019. Opus compared four rule sets with their conversations ([compare.json](E023-one-reading/compare.json)):
+
+| Kind of difference | Found in 87 rules |
+| --- | --- |
+| The rule contradicts what was said | 1, and that one follows our own instruction to act on "first this, then that" at once |
+| The rule says something that nobody said | 9 |
+| Something is left open | 5 |
+| Can be read in two ways | 5 |
+
+So the two do not misread the client. They fill the same gap in two ways. **As a step before the build it failed:** it missed the merged-ticket rule that had stopped E019, and named 4 rules of the set whose app got 31 of 31 tickets right. It is not in the harness. What is: an order for settling a
+difference. The client's words win. Where they said nothing, the written rule wins, also when it is our default. Where the rule itself has two readings, only what is true in both is checked. And the builder is told that a finding about a rule counts more than its own reading.
+
+**2. Neon at high effort writes worse rules** ([neon-high.json](E023-one-reading/neon-high.json)). $0.33 and 266 seconds for the draft, against $0.10 and 73. It wrote 17 rules of its own where low effort wrote 3, and two of them are wrong on our mock: it sends a customer with three returns to a person, and every
+wrong item too. It did settle the merged ticket clearly. Neon stays at low.
+
+**3. The judge needed money, not effort** ([bugs.json](E023-one-reading/bugs.json), the same app and the same 10 planted bugs):
+
+| Opus | Cost | Seconds | Checks | Rules without a check | Bugs caught |
+| --- | --- | --- | --- | --- | --- |
+| Low effort, $0.34 allowed, as in E019 | $0.34 | 72 | 19 | 3 | 3 of 10 |
+| Low effort, $1.10 allowed | $0.23 | 66 | 23 | 0 | 7 of 10 |
+| High effort, $1.10 allowed | $0.86 | 250 | 38 | 0 | 8 of 10 |
+
+Cut off, it paid for a second try and still did not finish. That is why the same work costs less with a higher limit.
+
+**Red without a planted bug** ([red.json](E023-one-reading/red.json)). One is a real bug of E019's version 1: it pays back a whole kit for one pan, and its own gate had passed it. One check is wrong: it takes the buyer of a gift for its recipient. Four of the high-effort checks are wrong for one reason: they counted tries during an
+outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`, which that app did not have yet.
+
+**What this does not show.** One try of each, on one client, with bugs that a program chose. Neither effort has been tried on a change.

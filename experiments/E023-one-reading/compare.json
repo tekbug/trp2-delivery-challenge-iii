@@ -1,0 +1,294 @@
+{
+ "A": {
+  "usd": 0.097016,
+  "seconds": 16,
+  "rules": 21,
+  "known": [
+   "M19"
+  ],
+  "known_and_named": [],
+  "others_named": [
+   "M11 (R10)",
+   "M2 (R1)",
+   "M3 (R2)",
+   "M4 (R3)",
+   "M6 (R5)",
+   "Single refund or credit above $250 (case)",
+   "Someone writes who is not the one who paid (non-gift order)"
+  ],
+  "differences": [
+   {
+    "rule": "M2 (R1)",
+    "case": "A customer returns an unused item on day 10 and asks for store credit. Built from the rules, the app grants the credit as the client's word. The client only said these items get a full refund to the original payment method (1.4). An app following the conversation would refund.",
+    "kind": "adds",
+    "rests_on": [
+     "1.4"
+    ],
+    "settled": "The day of delivery is day 0, so day 30 is inside the 30-day return window and day 31 is outside. Prices include tax. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method. (Default, not said by the client: if the customer explicitly asks for store credit or an exchange instead, grant that.)",
+    "ask": "Within 30 days, may a customer choose store credit or an exchange instead of a refund?"
+   },
+   {
+    "rule": "M3 (R2)",
+    "case": "A day-45 return comes in and the customer has not said what they want. Built from the rules, the app offers both and waits, because the rules call it the client's word that the customer chooses. Nobody said who chooses. Ivy's answer to question 6 only repeated the policy (6.2). An app following the conversation could pick one outcome itself.",
+    "kind": "adds",
+    "rests_on": [
+     "1.6",
+     "6.2"
+    ],
+    "settled": "Unused items returned on day 31 to day 60 from delivery get store credit or an exchange, not a refund. (Default, not said by the client: the customer chooses; if they have not said, offer both with amounts and set waiting_on_customer.) After day 60, no return is allowed unless R3 applies.",
+    "ask": "For a late return (day 31 to 60), does the customer choose between store credit and an exchange, or does the app pick one?"
+   },
+   {
+    "rule": "M4 (R3)",
+    "case": "An in-stock item is defective. Built from the rules, the app ships a replacement at once and tells the customer how to decline. The policy only says to offer a replacement first (1.10). An app following the conversation asks the customer before shipping anything.",
+    "kind": "contradicts",
+    "rests_on": [
+     "1.10",
+     "27.3"
+    ],
+    "settled": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer the customer a replacement of the same item first and wait for their answer (waiting_on_customer); if they accept and it is in stock, send it; if it is out of stock or declined, refund the item in full.",
+    "ask": "For a defective item in stock, should the app ship the replacement straight away or ask the customer first?"
+   },
+   {
+    "rule": "M11 (R10)",
+    "case": "One ticket returns three items at $200 each, refunded line by line, $600 in total. The rules do not say whether the $250 limit applies per call, per order or per ticket. Depending on the reading, the app either refunds the $600 without approval or waits for approval.",
+    "kind": "two_ways",
+    "rests_on": [
+     "1.26",
+     "0.3"
+    ],
+    "settled": "Any refund or store credit above $250, counted as the total going out on one ticket, must wait for approval in team chat channel refund-approvals (passed without the # prefix) before being issued. Exactly $250 does not require approval.",
+    "ask": "Is the $250 approval limit per refund call, per order, or per ticket total?"
+   },
+   {
+    "rule": "Single refund or credit above $250 (case)",
+    "case": "While an approval is pending, the case sets the ticket to with_person. Rosa counts success by tickets closed without the team touching them (2.1). If with_person is read as a hand-over, approved tickets would count as touched, and the status puts the ticket in the team's queue. Another reading keeps the ticket open and has the app finish it after approval.",
+    "kind": "two_ways",
+    "rests_on": [
+     "0.3",
+     "2.1"
+    ],
+    "settled": "Request approval in refund-approvals, add an internal note, set the ticket to open, and wait for the approval.decided webhook; when it is approved, issue the refund or credit and solve the ticket. If it is rejected, move no money and hand the ticket to a person with an internal note.",
+    "ask": "While an approval is pending, which ticket status should the app use? Does an approved refund count as a ticket your team touched?"
+   },
+   {
+    "rule": "M6 (R5)",
+    "case": "A $5 item comes back with no Halden Trail error. The $8 label fee is larger than the refund. The rules do not say whether the refund becomes zero or the customer owes the difference.",
+    "kind": "leaves_out",
+    "rests_on": [
+     "1.15"
+    ],
+    "settled": "When the return is Halden Trail's error (wrong item, damaged on arrival, or defective), the return shipping label is free and the original shipping fee (SHIP) is refunded. Otherwise, the original shipping fee is not refunded and an $8 label fee is deducted once per return from the refund or credit, never taking it below zero and never charging the customer.",
+    "ask": "If the $8 label fee is more than the refund, is the refund zero, or does the customer pay the difference?"
+   },
+   {
+    "rule": "Someone writes who is not the one who paid (non-gift order)",
+    "case": "Someone who is not the buyer writes about a non-gift order and gives a matching order number. Built from the rules, the app hands the ticket to a person. R9 says an order number is enough to identify a return (1.23). An app following the conversation would process it.",
+    "kind": "adds",
+    "rests_on": [
+     "1.23"
+    ],
+    "settled": "If the writer gives an order number or an email that matches the order, process the return under the policy. (Default, not said by the client: if the writer is not the buyer and the order is not a gift, hand the ticket to a person with an internal note.)",
+    "ask": "Should the app process a return from someone who is not the buyer but has the order number, or hand it to your team?"
+   }
+  ]
+ },
+ "B": {
+  "usd": 0.090281,
+  "seconds": 13,
+  "rules": 23,
+  "known": [
+   "M17"
+  ],
+  "known_and_named": [
+   "M17"
+  ],
+  "others_named": [
+   "M11",
+   "M15",
+   "M23",
+   "M3",
+   "M8"
+  ],
+  "differences": [
+   {
+    "rule": "M23",
+    "case": "A passenger writes to change a booking or complains about a dirty boat. M23 calls this C11 and sends it to a person, but C11 lists only injury, lawyer threats, chargebacks, parties over 9 and frequent cancellers. An app built from the conversation would also act on a change itself, because 0.2 says the app handles change requests and moves cost nothing (1.13).",
+    "kind": "adds",
+    "rests_on": [
+     "0.1",
+     "0.2",
+     "1.22"
+    ],
+    "settled": "M23 (our default, nobody said this): Requests to change a booking are handled as a move under C1–C4 (free under C5). Complaints and inquiries not covered by C1–C12, such as a dirty boat, a damaged car or a rough crossing, go to a person in with_agent with no decision about money.",
+    "ask": "Should complaints like a dirty boat or a damaged car go straight to your team? Should the app handle change requests itself as a free move?"
+   },
+   {
+    "rule": "M3",
+    "case": "A passenger cancels 2 days or less before departure, or after it, and C3 or C7 does not apply. The rules list the outcome as 'Refuse any refund, voucher, or move', but the case name for this outcome is garbled, so a builder may not recognise it as a case at all.",
+    "kind": "two_ways",
+    "rests_on": [
+     "1.5"
+    ],
+    "settled": "M3 (C2): From 13 calendar days down to 3 calendar days before departure there is no money back. The passenger chooses between a travel voucher for the fare less the fee and a move to another sailing. With 2 calendar days or less before departure, or after departure, nothing is given (no refund, voucher or move) unless C3 or C7 applies. The case then closes with that explanation.",
+    "ask": ""
+   },
+   {
+    "rule": "M8",
+    "case": "A saver-fare passenger is too ill to travel and sends a doctor's note. The worked cases cover C7 only for 'non-saver fare', and C4 allows only a C3 exception, so the app cannot tell whether to refuse or refund.",
+    "kind": "two_ways",
+    "rests_on": [
+     "1.9",
+     "1.16"
+    ],
+    "settled": "M8 (C7): A passenger too ill to travel who has a doctor's note gets the fare back less the administration fee, even when cancelling late. If they do not mention a note, the app asks for one and gives nothing yet. A saver fare cannot be refunded under C7 (C4 only excepts C3).",
+    "ask": "Does C7 (ill with a doctor's note) also apply to saver fares?"
+   },
+   {
+    "rule": "M17",
+    "case": "The Monday weekly-numbers job runs. Nobody said which numbers the harbour office wants. M17 picks 'bookings departing in that week' on its own, without marking it as a default.",
+    "kind": "adds",
+    "rests_on": [
+     "0.4",
+     "10.3",
+     "10.5"
+    ],
+    "settled": "M17 (our default for the content): On a schedule.weekly_numbers job (week as YYYY-Www, may arrive twice), file that week's numbers once with harbour_file_numbers. By default these are the bookings departing in that week, read with bookings_departing.",
+    "ask": "Which numbers does the harbour office want each week, and for which days?"
+   },
+   {
+    "rule": "M15",
+    "case": "The case system keeps returning 503. M15 says retry but gives no limit, so the app might retry forever or give up after one try.",
+    "kind": "leaves_out",
+    "rests_on": [
+     "5.1",
+     "5.2"
+    ],
+    "settled": "M15: When the case system returns a 503, retry after a short moment, at most 3 times. If it still fails, stop without changing anything further and leave the case open for staff.",
+    "ask": "How many times should the app retry a 503 before leaving the case for staff?"
+   },
+   {
+    "rule": "M11",
+    "case": "Revenue says no to a refund above £200 in #refund-desk. No rule says what the app does then, so the app might issue a smaller amount, close the case, or hand it over.",
+    "kind": "leaves_out",
+    "rests_on": [
+     "0.3",
+     "1.20",
+     "10.2"
+    ],
+    "settled": "M11 (C10): Any single refund or travel voucher above £200 waits for a yes in #refund-desk before it is issued. Exactly £200 does not. On a yes, the app issues it. On a no, it issues nothing and hands the case to a person in with_agent.",
+    "ask": "When revenue says no to a refund over £200, what should happen to the case?"
+   }
+  ]
+ },
+ "C": {
+  "usd": 0.066661,
+  "seconds": 8,
+  "rules": 21,
+  "known": [
+   "M1",
+   "M8",
+   "M12"
+  ],
+  "known_and_named": [],
+  "others_named": [
+   "C2-mid-choice-voucher-or-move",
+   "M12 (C12)",
+   "M6 (C6)"
+  ],
+  "differences": [
+   {
+    "rule": "M6 (C6)",
+    "case": "A passenger whose fare was partly refunded before asks for more. The rules cap the refund at fare minus £12 minus prior returns. The client's C6 (1.14) caps it at fare minus prior returns, with the fee taken off the fare first and the prior returns after that (1.15). These come to the same figure. The rules also add 'floor at zero', which nobody said, but it only covers the case where nothing is left, and that is harmless. No real difference.",
+    "kind": "adds",
+    "rests_on": [
+     "1.14",
+     "1.15"
+    ],
+    "settled": "M6 (C6) C6 cap: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before.",
+    "ask": ""
+   },
+   {
+    "rule": "C2-mid-choice-voucher-or-move",
+    "case": "A passenger in the 13-to-3-day window is offered a move but the sailing they want is full. The rules say that if the move is refused or full the app still offers the voucher, and if the voucher is declined it does the move. Nobody said either fallback. The client only said the passenger chooses (1.4). An app built from the rules might move a passenger who declined the voucher without asking them. An app built from the conversation would wait for the passenger to choose.",
+    "kind": "adds",
+    "rests_on": [
+     "1.4"
+    ],
+    "settled": "C2-mid-choice-voucher-or-move First: Offer the choice of a voucher for the fare less the fee, or a free move to another sailing; the passenger picks and the app waits. If the passenger's chosen outcome is not possible, offer the other one and wait again. It ends: awaiting_passenger until they choose, then closed.",
+    "ask": "If a C2 passenger declines the voucher, or the sailing they want is full, should the app offer the other option and wait, or act on its own?"
+   },
+   {
+    "rule": "M12 (C12)",
+    "case": "A passenger gives a reference that matches no booking. The rules say ask again and hold money. The client only said what to do when the reference or email is missing (1.24-1.25). The not-found handling adds little, because asking again is what a careful builder would do anyway.",
+    "kind": "adds",
+    "rests_on": [
+     "1.24",
+     "1.25"
+    ],
+    "settled": "M12 (C12) C12 need booking reference or email address belonging to a booking; without either, or when neither matches a booking, ask the passenger and do nothing else.",
+    "ask": ""
+   }
+  ]
+ },
+ "D": {
+  "usd": 0.079126,
+  "seconds": 10,
+  "rules": 22,
+  "known": [],
+  "known_and_named": [],
+  "others_named": [
+   "M10",
+   "M13",
+   "M16",
+   "M4"
+  ],
+  "differences": [
+   {
+    "rule": "M16",
+    "case": "A passenger complains that the ferry was dirty and raises nothing from C11. An app built from the rules gives every such complaint to a person. The conversation never says this. Moira only pointed back to C11, and C11 lists particular triggers. An app built from the conversation would therefore apply the terms and might settle the complaint itself.",
+    "kind": "adds",
+    "rests_on": [
+     "6.1",
+     "6.2",
+     "0.2"
+    ],
+    "settled": "M16 (C11) For general complaints that are not about cancelling or changing a booking (such as a dirty ferry or damaged luggage), make no decision about money and leave the case to a person (with_agent). This is our default, because no term covers compensation for complaints.",
+    "ask": "May the app settle any complaint by itself, for example with a voucher, or must every complaint that does not concern a cancellation or change go to your team?"
+   },
+   {
+    "rule": "M10",
+    "case": "A passenger writes from an email address that is not on the booking but gives the correct booking reference. The rules treat this as a third party and give only a voucher. The conversation does not say how the writer is identified, so it might be an ordinary C1 refund.",
+    "kind": "two_ways",
+    "rests_on": [
+     "1.18",
+     "1.24"
+    ],
+    "settled": "M10 (C8) Treat the writer as the person who made the booking when their email address or passenger id matches the booking record. Otherwise apply C8. This is our default.",
+    "ask": "Should a passenger who writes from a different email address but gives the right booking reference count as the booker?"
+   },
+   {
+    "rule": "M4",
+    "case": "When a sailing is cancelled, the app that follows the case table puts the passenger on the next sailing and closes the case without asking them first. The conversation says to refund the full fare if the passenger does not want that sailing, but no rule says how the app learns this or reverses the move once it has been made.",
+    "kind": "leaves_out",
+    "rests_on": [
+     "1.6",
+     "1.7"
+    ],
+    "settled": "M4 (C3) When Northsound Ferries cancelled the sailing or it left more than 2 hours late, put the passenger on the next sailing with room on the same route. Tell them they may decline. If the sailing is full, or if the passenger says they do not want it (in this message or a later reply), refund the whole fare and the port charge with no fee, and cancel the move.",
+    "ask": "If the passenger turns down the next sailing after the app has already moved them, should the app refund automatically?"
+   },
+   {
+    "rule": "M13",
+    "case": "A refund over £200 gets a 'yes' in #refund-desk. The rules do not say whether the app then pays out by itself.",
+    "kind": "leaves_out",
+    "rests_on": [
+     "1.20",
+     "18.4"
+    ],
+    "settled": "M13 (C10) Any single refund or voucher strictly above £200 waits for approval in #refund-desk before it is paid; £200 exactly does not. When the approval.decided event brings a yes, issue the refund or voucher and close the case. Ignore a decision that has already been handled.",
+    "ask": "Once revenue approves, should the app pay out with no other person involved?"
+   }
+  ]
+ }
+}

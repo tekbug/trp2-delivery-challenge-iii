@@ -321,6 +321,20 @@ async def test_similar_checks_come_as_differences_and_the_examiner_is_asked_unti
     assert "CHK-SAFE: KeyError" in fake.seen[2]["messages"][0]["content"][1]["text"], "a second correction names what is still wrong"
 
 
+async def test_the_judge_thinks_hard_only_when_the_order_can_pay_for_it(tmp_path):
+    seen = {}
+    for cap in (1.0, 2.0):
+        fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [c.model_dump() for c in [*_suite().checks, _given_to_a_person()]]})])
+        with closing(Store(tmp_path / f"{cap}.db")) as store:
+            async with serving(fake.app) as url:
+                run = an_order(store)
+                run = OrderRun(run.order, store, Caps(order_usd=cap))
+                await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01, most_usd=1.0, effort="high").write_suite(
+                    run, mold=_mold(), conversation="words", services=SERVICES)
+                seen[cap] = (fake.seen[0]["output_config"]["effort"], store.stages("r1")[0]["most_usd"])
+    assert seen == {1.0: ("low", 0.45), 2.0: ("high", 1.0)}, "and it always leaves the money for the build"
+
+
 def _changed_mold() -> Mold:
     mold = _mold()
     mold.statements[0].text = "Deduct $20 fee and pay."
@@ -421,6 +435,16 @@ def test_a_call_that_was_refused_was_still_made_and_one_that_met_a_503_was_not()
     assert failures("tool_not_called", error="out_of_stock"), "trying what is forbidden is wrong, even when it does not work"
     assert failures("tool_called", error="503") and not failures("tool_not_called", error="503")
     assert failures("tool_called", duplicate_key=True)
+
+
+def test_tries_during_an_outage_count_only_once_the_call_went_through():
+    case = _suite().checks[0].model_copy(update={"assertions": [Assertion(kind="tool_called", tool="case_get", min_count=3)]})
+    met_503, through = {"tool": "case_get", "args": {}, "error": "503"}, {"tool": "case_get", "args": {}}
+
+    def red(*calls) -> list[str]:
+        return evaluate_assertions(case, side_effects=[], all_calls=[*calls], replies=[], sent_request_ids=[])
+
+    assert red(met_503, met_503, through) == [] and red(met_503, met_503, met_503) and red(through)
 
 
 def test_code_works_out_the_sums():

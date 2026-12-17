@@ -121,7 +121,7 @@ def of_halden() -> tuple[Mold, list, list[Sample], str]:
     return mold, json.loads((app / "services.json").read_text()), [Sample(**s) for s in json.loads((app / "samples.json").read_text())], "7cdc4db"
 
 
-async def opus_high() -> dict:
+async def opus(effort: str) -> dict:
     mold, services, samples, _ = of_halden()
     _, talk = kept("A")
     with tempfile.TemporaryDirectory() as tmp:
@@ -130,8 +130,8 @@ async def opus_high() -> dict:
         source.close()
         store.add_order(run_id=order.run_id, order_id=order.order_id, kind="new_product", product_id=HALDEN, client_name=order.client_name, request_text="", world=order.world,
                         virtual_now=order.virtual_now, model_gateway=None)
-        examiner = Examiner(upstream=Upstream(ANTHROPIC_URL, os.environ["ANTHROPIC_API_KEY"]), checks_dir=HERE / "checks", stop_file=ROOT / "var" / "STOP", builder_models=DEFAULT_BUILD_MODELS,
-                            most_usd=1.10, effort="high")
+        examiner = Examiner(upstream=Upstream(ANTHROPIC_URL, os.environ["ANTHROPIC_API_KEY"]), checks_dir=HERE / f"checks-{effort}", stop_file=ROOT / "var" / "STOP", builder_models=DEFAULT_BUILD_MODELS,
+                            most_usd=1.10, effort=effort)
         started = time.monotonic()
         suite, dest = await examiner.write_suite(OrderRun(store.order(order.run_id, order.order_id), store, Caps(order_usd=2.0)), mold=mold, conversation=talk.script(), services=services, samples=samples)
         stage = store.stages(order.run_id)[-1]
@@ -145,7 +145,7 @@ async def bugs() -> dict:
     """The same ten bugs against the old checks and the new ones."""
     _, _, _, commit = of_halden()
     found = {}
-    for name, path in (("low", ROOT / "var" / "checks" / HALDEN / "v1" / "suite.json"), ("high", HERE / "checks" / HALDEN / "v1" / "suite.json")):
+    for name, path in (("low", ROOT / "var" / "checks" / HALDEN / "v1" / "suite.json"), ("low, enough money", HERE / "checks-low" / HALDEN / "v1" / "suite.json"), ("high", HERE / "checks-high" / HALDEN / "v1" / "suite.json")):
         r = await plant(repo_path=ROOT / "var" / "repos" / HALDEN, commit=commit, version="1", suite=CheckSuite.model_validate_json(path.read_text()), gate=ReleaseGate(),
                         upstream=Upstream(OPENROUTER_URL, os.environ["OPEN_ROUTER_API_KEY"]), model_names=DEFAULT_LIVE_MODELS, say=lambda text: None)
         found[name] = {k: r[k] for k in ("checks", "planted", "caught", "model_usd", "failed_without_a_bug")} | {"missed": [f"{b['was']} -> {b['now']}" for b in r["bugs"] if not b["caught_by"]]}
@@ -156,6 +156,6 @@ if __name__ == "__main__":
     logging.disable(logging.INFO)
     read_env_file(ROOT / ".env")
     which = sys.argv[1]
-    result = asyncio.run({"compare": compare, "neon-high": neon_high, "opus-high": opus_high, "bugs": bugs}[which]())
+    result = asyncio.run({"compare": compare, "neon-high": neon_high, "opus-high": lambda: opus("high"), "opus-low": lambda: opus("low"), "bugs": bugs}[which]())
     (HERE / f"{which}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     print(f"written: {which}.json")

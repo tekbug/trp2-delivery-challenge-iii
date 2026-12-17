@@ -23,3 +23,6 @@ All four have to pass. Otherwise it does not go into Friday's run.
 | --- | --- | --- |
 | Neon writes Halden Trail's rules again from E019's conversation | $0.098 and 73 seconds for the draft | All 12 rules, no number that nobody said, what to do with a merged ticket is clear or asked about, at most $0.25 and 4 minutes |
 | Opus writes the checks for E019's first version again | $0.34, cut off twice by its money, 3 rules without a check | Every rule has a check. It catches more of 10 planted bugs than the old checks do on the same app. At most one check that is red on that app is wrong. At most $0.80 and 6 minutes |
+
+**Added after the first runs, before the bugs were tried:** Opus at low effort with the same $1.10, so that it is not cut off. Effort and money changed together above, and only one of them may be the cause. The three sets of checks then meet the same ten bugs. The cheapest
+set that catches the most wins.

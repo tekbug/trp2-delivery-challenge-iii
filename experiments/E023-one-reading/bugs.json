@@ -1,0 +1,51 @@
+{
+ "low": {
+  "checks": 19,
+  "planted": 10,
+  "caught": 3,
+  "model_usd": 0.007887,
+  "failed_without_a_bug": [],
+  "missed": [
+   "if facts.get('injury_or_safety'): -> if False:",
+   "today <= anniversary -> today < anniversary",
+   "MAX_RETURNS_90D = 3 -> MAX_RETURNS_90D = 4",
+   "if is_wrong: -> if False:",
+   "any((t in haystack or haystack in t for t in targets)) or any((p in part_names for p in kit_parts)) -> any((t in haystack or haystack in t for t in targets)) and any((p in part_names for p in kit_parts))",
+   "LATE_WINDOW_DAYS = 60 -> LATE_WINDOW_DAYS = 66",
+   "if requested == 'not_stated': -> if False:"
+  ]
+ },
+ "low, enough money": {
+  "checks": 23,
+  "planted": 10,
+  "caught": 7,
+  "model_usd": 0.007145,
+  "failed_without_a_bug": [
+   "v3",
+   "v14",
+   "v15"
+  ],
+  "missed": [
+   "today <= anniversary -> today < anniversary",
+   "any((t in haystack or haystack in t for t in targets)) or any((p in part_names for p in kit_parts)) -> any((t in haystack or haystack in t for t in targets)) and any((p in part_names for p in kit_parts))",
+   "LATE_WINDOW_DAYS = 60 -> LATE_WINDOW_DAYS = 66"
+  ]
+ },
+ "high": {
+  "checks": 38,
+  "planted": 10,
+  "caught": 8,
+  "model_usd": 0.015304,
+  "failed_without_a_bug": [
+   "r3-defect-replacement-outage",
+   "hand-over-routine",
+   "r3-last-day-of-year",
+   "damaged-on-arrival",
+   "r4-final-sale-defective"
+  ],
+  "missed": [
+   "today <= anniversary -> today < anniversary",
+   "any((t in haystack or haystack in t for t in targets)) or any((p in part_names for p in kit_parts)) -> any((t in haystack or haystack in t for t in targets)) and any((p in part_names for p in kit_parts))"
+  ]
+ }
+}
