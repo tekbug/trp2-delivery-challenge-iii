@@ -21,7 +21,7 @@ Seen in the run that nobody touched (E019). **All four are built** (17 December)
 | 3 | **No app of ours had met a scheduled job** (was F31). Friday's client will probably have some ([what the guide says](../research/factory-contract-guide.md)) | **Built 17 December.** The ferry company has a weekly job. When one person names a job, code asks everyone what belongs in it | An app that the models built filed the right numbers once, though the job came twice ([E021](../experiments/README.md)) |
 | 4 | **The mock forgot the run before.** `python -m twin.real` kept only the last run it read | **Done 17 December.** It adds to what it knows | Both real runs are in `twin/real.json`, with the three refusals that only the second one showed. The mock gives the same ones |
 
-**The one paid rehearsal is done** (E021): 31 of 31 tickets right, the job filed once, first version live after 10 minutes, $0.93 in models. No more before Friday's run.
+**A change in the middle of a shift works with tonight's harness** (E024): 42 of 42 tickets, live after 434 seconds, $0.75. **The first paid rehearsal** (E021): 31 of 31 tickets right, the job filed once, first version live after 10 minutes, $0.93 in models. No more before Friday's run.
 
 ## What the final submission needs (Saturday 23:00 EAT)
 

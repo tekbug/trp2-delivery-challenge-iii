@@ -28,6 +28,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E021](E021-a-job-nobody-asked-for/) | Can the harness find out about a scheduled job, and build an app that does it? And does its hand-over work when a change fails? | **Yes to both, on the second try.** 31 of 31 tickets right, the job filed once with the right numbers, $0.93. When a change failed, all 11 tickets after it went to a person. The first try knew that the job exists, and not what belongs in it |
 | [E022](E022-who-writes-the-rules/) | Does Spark 1.3 ask the client and write the rules better, and can Gemini Decision 2 check them? | **No change for Friday.** As an interviewer Spark passed and tied with GLM, 20 of 22 facts each. As a writer it failed its first draft, and hides its own ideas among the client's rules. Decision 2 flagged both bad rules, and 29 of 42 good ones |
 | [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
+| [E024](#e024-a-change-in-the-middle-of-the-ferrys-shift) | Does a change go live in the middle of a shift with tonight's harness, the step that failed in E019? | **Yes:** live after 434 seconds, with one repair. 42 of 42 tickets right, 11 of 11 after the change, the weekly job filed once, no unsafe payment. The change cost $0.75 |
 
 ## E001: the front door
 
@@ -693,3 +694,17 @@ Cut off, it paid for a second try and still did not finish. That is why the same
 outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`, which that app did not have yet.
 
 **What this does not show.** One try of each, on one client, with bugs that a program chose. Neither effort has been tried on a change.
+
+## E024: a change in the middle of the ferry's shift
+18 December, 00:59 to 01:19 EAT, with the $1.50 limit and Opus at low effort. The first version was taken over from E021 (`--from`), so only the change was paid for. [Report](../traces/mock/20261218-005910-northsound/report.json).
+
+| Step | What happened | Cost |
+| --- | --- | --- |
+| The changed rules | 3 questions, 13 rules changed | $0.059 |
+| The changed checks | 31, every rule covered, not cut off | $0.286 |
+| Build, gate | 31 of 32: the one that failed was code's own check for news that no rule speaks of | $0.148 + $0.076 |
+| Repair, gate | 32 of 32. The change went live 434 seconds after the order | $0.118 + $0.067 |
+
+**What still went wrong.** The first version came from E021 and was built before code's check existed. It crashed on all 13 `refund.settled` events of its refunds, 736 tries in all, and the mock reported "not passed" for that alone. The second version passes that check. On Friday the first version is built with it.
+
+**What this does not show.** A change that fails, and with it the hand-over. E021 showed that part with an app that models wrote.

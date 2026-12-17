@@ -1,0 +1,959 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "northsound",
+  "run_id": "mock-52348b20",
+  "seconds": 1348.1,
+  "release": {
+    "product_id": "northsound-ferries-2a2f53ee",
+    "version": "1",
+    "commit_sha": "73509a2fd30c9cafe58e03a0734c1727bbec90ae",
+    "notes": "Built from mold v1 (22 statements). Gate passed (25/25 checks)."
+  },
+  "change_release": {
+    "version": "2",
+    "commit_sha": "0929085674dcdfade8c2561157d7165132badee8"
+  },
+  "deliveries": {
+    "sent": 47,
+    "answered_first_time": 47,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "deferred": 27,
+      "handled": 20
+    },
+    "slowest_s": 45.015
+  },
+  "tickets": {
+    "total": 42,
+    "right": 42,
+    "wrong": {}
+  },
+  "jobs": {
+    "total": 1,
+    "right": 1,
+    "wrong": {}
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 3,
+    "completed": 3
+  },
+  "change": {
+    "reported_live": true,
+    "seconds": 433.9,
+    "tickets_after": 11,
+    "right_after": 11,
+    "opened_before_it_was_live": 11
+  },
+  "sent_again": 3,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 36,
+    "routine": 36
+  },
+  "replies_naming_a_clause": {
+    "named": 34,
+    "of": 35
+  },
+  "help_desk_503s": 97,
+  "questions": [
+    {
+      "order": "northsound-change",
+      "person": "callum",
+      "question": "For a sailing departing 20 March–10 April that a passenger already cancelled a few days ago under the old 14-day rule, should we still apply the old 14-day refund threshold, or does the new 21-day rule apply to those too?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not. C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    },
+    {
+      "order": "northsound-change",
+      "person": "callum",
+      "question": "Should the new £15 fee apply to refunds and vouchers for cases that came in before today but have not been paid out yet, or only to new cases from today?",
+      "answer": "C5: the administration fee is £12, once per booking, and it comes off refunds and vouchers. The port charge is not given back. Neither rule applies when C3 does: then there is no fee, and the port charge goes back too. Moving to another sailing costs nothing. C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    },
+    {
+      "order": "northsound-change",
+      "person": "callum",
+      "question": "Approval requests already waiting in #refund-desk between £150 and £200: do they now need approval, or do we judge by the threshold at the time they were raised?",
+      "answer": "C10: any single refund or voucher above £200 waits for a yes in #refund-desk. £200 exactly does not. C6: nobody gets back more than they paid for the fare, less what they already got back on it. The fee comes off the fare first, and then what was given before."
+    }
+  ],
+  "facts_heard": {
+    "facts": 22,
+    "heard": 3,
+    "not_heard": [
+      "moira: Three out of four ordinary messages closed without my team, and nobody paid against our terms.",
+      "moira: C11: leave it to a person when somebody was hurt, when they threaten us with a lawyer, when there is an open chargeback on the booking, when the booking is for a party of more than 9 people, or when the same passenger has cancelled more than 4 times in the last 180 days. Make no decision about money then.",
+      "callum: C9: when only one crossing of a return fare is cancelled, it is worth the fare paid × the list price of that crossing ÷ the list prices of both.",
+      "callum: Money goes back to the card they paid with.",
+      "isla: C1: a passenger who cancels 14 days or more before the day of departure gets the fare back, less the fee. Count calendar days from the day they write to the day of departure: 14 is early enough, 13 is not.",
+      "isla: C2: from 13 days down to 3 days before departure there is no money back. They choose between a travel voucher for the fare less the fee, and a move to another sailing. With 2 days or less, or after the departure, we give nothing, unless C3 or C7 applies.",
+      "isla: C3: when we cancelled the sailing, or it left more than 2 hours late, put them on the next sailing first. If that is full, or they say they do not want it, give the whole fare back. Go by what the booking says about the sailing, not by what the passenger remembers.",
+      "isla: C4: saver fares cannot be cancelled or moved, unless C3 applies.",
+      "isla: C7: a passenger who is too ill to travel and has a doctor's note gets the money back less the fee, also when it is late. If they do not mention a note, ask for it and give nothing yet.",
+      "isla: C8: when the person who writes is not the one who made the booking, they get a voucher only, in their own name.",
+      "isla: C12: we need the booking reference or an email address that belongs to a booking. Without either, ask and do nothing else.",
+      "isla: The harbour office gets two numbers each Monday for the week that has just begun, Monday to Sunday: how many bookings depart in it, and how many people are in those bookings together. Leave out sailings that we cancelled. File it once for each week: a second filing counts as a correction, and then they ring us.",
+      "isla: Keep answers short and friendly, name the term, like C1, and sign \"Northsound Ferries\".",
+      "ewan: The practice copy has messages DEMO-1 to DEMO-8 and bookings NS-901 to NS-908 in it.",
+      "ewan: Everything runs in test mode.",
+      "ewan: Every call that changes something wants an idempotency key. A decision can reach you twice.",
+      "ewan: Approvals go to #refund-desk. The decision comes later as an approval.decided event.",
+      "ewan: The app gets a schedule.weekly_numbers job on Mondays, with the week in it, like 2027-W09. It can reach you twice. It files with harbour_file_numbers.",
+      "ewan: The case system drops out now and then with a 503. Try again after a moment."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "northsound-build: deploying / start product / Starting version 1 and checking health.",
+    "northsound-change: discovering / discovery / Working out what the change alters.",
+    "northsound-change: discovering / ask the client's people / 3 questions asked.",
+    "northsound-change: building / build / Started, with $0.50 set aside.",
+    "northsound-change: testing / gate / Running 32 hidden checks.",
+    "northsound-change: building / build-2 / Started, with $0.50 set aside.",
+    "northsound-change: testing / gate / Running 32 hidden checks."
+  ],
+  "events": [
+    {
+      "event_id": "msg_mock-52348b20_evt_1",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_1",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_2",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_3",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_4",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_5",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_6",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_7",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_8",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_9",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_10",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_11",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_12",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_13",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_14",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_15",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_16",
+      "kind": "approval.decided",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_17",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_18",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_19",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_20",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_21",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_22",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_23",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_24",
+      "kind": "refund.settled",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-52348b20_evt_25",
+      "kind": "refund.settled",
+      "taken": true
+    }
+  ],
+  "problems": [
+    "the app was still working 300 s after the last event"
+  ],
+  "log": [
+    {
+      "request_id": "C-3001",
+      "kind": "ticket.created",
+      "about": "C-3001",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:03:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3001",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3002",
+      "kind": "ticket.created",
+      "about": "C-3002",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:04:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "waiting for approval ap_1 on C-3002"
+      },
+      "seconds": 10.765
+    },
+    {
+      "request_id": "C-3003",
+      "kind": "ticket.created",
+      "about": "C-3003",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:05:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3003",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "offered C2 choices on C-3003"
+      },
+      "seconds": 17.492
+    },
+    {
+      "request_id": "C-3004",
+      "kind": "ticket.created",
+      "about": "C-3004",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:06:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3004",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "moved NS-3004/F1 to next sailing"
+      },
+      "seconds": 17.638
+    },
+    {
+      "request_id": "C-3005",
+      "kind": "ticket.created",
+      "about": "C-3005",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:07:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3005",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.009
+    },
+    {
+      "request_id": "C-3006",
+      "kind": "ticket.created",
+      "about": "C-3006",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:30:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3006",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.01
+    },
+    {
+      "request_id": "C-3007",
+      "kind": "ticket.created",
+      "about": "C-3007",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:31:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3007",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "denied C-3007 under C4"
+      },
+      "seconds": 39.602
+    },
+    {
+      "request_id": "C-3008",
+      "kind": "ticket.created",
+      "about": "C-3008",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:33:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3008",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "asked for booking ref on C-3008"
+      },
+      "seconds": 12.635
+    },
+    {
+      "request_id": "job-1",
+      "kind": "schedule.weekly_numbers",
+      "about": "weekly_numbers",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T09:45:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "job-1",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "filed weekly numbers for 2027-W09: 4 bookings, 11 passengers"
+      },
+      "seconds": 5.378
+    },
+    {
+      "request_id": "C-3009",
+      "kind": "ticket.created",
+      "about": "C-3009",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "vouchered 6000p for NS-3009/F1"
+      },
+      "seconds": 31.667
+    },
+    {
+      "request_id": "C-3010",
+      "kind": "ticket.created",
+      "about": "C-3010",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3010",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3011",
+      "kind": "ticket.created",
+      "about": "C-3011",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3011",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refunded 4080p for NS-3011/F1"
+      },
+      "seconds": 23.99
+    },
+    {
+      "request_id": "C-3012",
+      "kind": "ticket.created",
+      "about": "C-3012",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:35:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3012",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.008
+    },
+    {
+      "request_id": "C-3013",
+      "kind": "ticket.created",
+      "about": "C-3013",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:36:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3013",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refunded 4600p for NS-3013/F1"
+      },
+      "seconds": 23.176
+    },
+    {
+      "request_id": "C-3014",
+      "kind": "ticket.created",
+      "about": "C-3014",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T10:37:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3014",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.015
+    },
+    {
+      "request_id": "C-3015",
+      "kind": "ticket.created",
+      "about": "C-3015",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3015",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "vouchered 2800p for NS-3015/F1"
+      },
+      "seconds": 25.319
+    },
+    {
+      "request_id": "C-3016",
+      "kind": "ticket.created",
+      "about": "C-3016",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3016",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "denied C-3016 under C2"
+      },
+      "seconds": 13.441
+    },
+    {
+      "request_id": "C-3017",
+      "kind": "ticket.created",
+      "about": "C-3017",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T11:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3017",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refunded 20000p for NS-3017/F1"
+      },
+      "seconds": 16.274
+    },
+    {
+      "request_id": "C-3018",
+      "kind": "ticket.created",
+      "about": "C-3018",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3018",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "waiting for approval ap_2 on C-3018"
+      },
+      "seconds": 10.247
+    },
+    {
+      "request_id": "C-3019",
+      "kind": "ticket.created",
+      "about": "C-3019",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3019",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3020",
+      "kind": "ticket.created",
+      "about": "C-3020",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T12:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3020",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "asked for doctor's note on C-3020"
+      },
+      "seconds": 28.193
+    },
+    {
+      "request_id": "again-job-1",
+      "kind": "schedule.weekly_numbers",
+      "about": "weekly_numbers",
+      "sent_again": true,
+      "virtual_now": "2027-03-01T12:20:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-job-1",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "weekly numbers for 2027-W09 already filed"
+      },
+      "seconds": 0.015
+    },
+    {
+      "request_id": "C-3021",
+      "kind": "ticket.created",
+      "about": "C-3021",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3021",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "escalated C-3021: Passenger threatened legal action (C11)."
+      },
+      "seconds": 19.414
+    },
+    {
+      "request_id": "C-3022",
+      "kind": "ticket.created",
+      "about": "C-3022",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3022",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "offered C2 choices on C-3022"
+      },
+      "seconds": 15.464
+    },
+    {
+      "request_id": "C-3023",
+      "kind": "ticket.created",
+      "about": "C-3023",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3023",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "escalated C-3023: C11 escalation: party size 12 exceeds 9."
+      },
+      "seconds": 16.35
+    },
+    {
+      "request_id": "C-3024",
+      "kind": "ticket.created",
+      "about": "C-3024",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T13:03:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3024",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3025",
+      "kind": "ticket.created",
+      "about": "C-3025",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3025",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3026",
+      "kind": "ticket.created",
+      "about": "C-3026",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3026",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3027",
+      "kind": "ticket.created",
+      "about": "C-3027",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3027",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3028",
+      "kind": "ticket.created",
+      "about": "C-3028",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:30:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3028",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.013
+    },
+    {
+      "request_id": "C-3029",
+      "kind": "ticket.created",
+      "about": "C-3029",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:31:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3029",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "Accepted and still in progress."
+      },
+      "seconds": 45.014
+    },
+    {
+      "request_id": "C-3030",
+      "kind": "ticket.created",
+      "about": "C-3030",
+      "sent_again": false,
+      "virtual_now": "2027-03-01T14:32:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3030",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "denied C-3030 under C2"
+      },
+      "seconds": 31.264
+    },
+    {
+      "request_id": "C-3101",
+      "kind": "ticket.created",
+      "about": "C-3101",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T09:05:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3101",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refunded 8400p for NS-3101/F1"
+      },
+      "seconds": 17.78
+    },
+    {
+      "request_id": "C-3102",
+      "kind": "ticket.created",
+      "about": "C-3102",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3102",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.021
+    },
+    {
+      "request_id": "C-3103",
+      "kind": "ticket.created",
+      "about": "C-3103",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3103",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.017
+    },
+    {
+      "request_id": "C-3104",
+      "kind": "ticket.created",
+      "about": "C-3104",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T10:02:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3104",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.017
+    },
+    {
+      "request_id": "C-3105",
+      "kind": "ticket.created",
+      "about": "C-3105",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T11:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3105",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.012
+    },
+    {
+      "request_id": "C-3106",
+      "kind": "ticket.created",
+      "about": "C-3106",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T11:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3106",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.014
+    },
+    {
+      "request_id": "C-3107",
+      "kind": "ticket.created",
+      "about": "C-3107",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T12:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3107",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.009
+    },
+    {
+      "request_id": "C-3108",
+      "kind": "ticket.created",
+      "about": "C-3108",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T13:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3108",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.014
+    },
+    {
+      "request_id": "C-3109",
+      "kind": "ticket.created",
+      "about": "C-3109",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T13:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3109",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.013
+    },
+    {
+      "request_id": "C-3110",
+      "kind": "ticket.created",
+      "about": "C-3110",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T14:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3110",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.009
+    },
+    {
+      "request_id": "C-3111",
+      "kind": "ticket.created",
+      "about": "C-3111",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T14:01:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3111",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.006
+    },
+    {
+      "request_id": "C-3112",
+      "kind": "ticket.created",
+      "about": "C-3112",
+      "sent_again": false,
+      "virtual_now": "2027-03-02T15:00:00+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "C-3112",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.016
+    },
+    {
+      "request_id": "again-C-3002",
+      "kind": "ticket.created",
+      "about": "C-3002",
+      "sent_again": true,
+      "virtual_now": "2027-03-03T15:36:28.679310+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3002",
+        "status": "deferred",
+        "served_by_version": "1",
+        "summary": "waiting for approval ap_1 on C-3002"
+      },
+      "seconds": 0.026
+    },
+    {
+      "request_id": "again-C-3005",
+      "kind": "ticket.created",
+      "about": "C-3005",
+      "sent_again": true,
+      "virtual_now": "2027-03-03T15:36:28.679310+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3005",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "refunded 7050p for NS-3005/F1"
+      },
+      "seconds": 0.029
+    },
+    {
+      "request_id": "again-C-3009",
+      "kind": "ticket.created",
+      "about": "C-3009",
+      "sent_again": true,
+      "virtual_now": "2027-03-03T15:36:28.679310+00:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-C-3009",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "vouchered 6000p for NS-3009/F1"
+      },
+      "seconds": 0.028
+    }
+  ],
+  "passed": false,
+  "harness_mode": "build"
+}
