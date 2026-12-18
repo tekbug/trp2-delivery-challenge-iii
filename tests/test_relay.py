@@ -27,8 +27,8 @@ class Connected:
 
 
 @asynccontextmanager
-async def connected(tmp_path, *, offer_again_s=30.0, product=None):
-    sim, product = RelayServer(RELAY_KEY, offer_again_s=offer_again_s), product or Product()
+async def connected(tmp_path, *, offer_again_s=30.0, product=None, deadline_s=None, takes_s=0.0):
+    sim, product = RelayServer(RELAY_KEY, offer_again_s=offer_again_s, deadline_s=deadline_s, takes_s=takes_s), product or Product()
     async with serving(product.app) as url, open_door(tmp_path, releasing(url)) as door:
         async with relayed(door, sim, keep=tmp_path / "shapes.jsonl"):
             yield Connected(sim, door, product)
@@ -44,6 +44,12 @@ async def test_every_call_of_the_contract_works_through_the_relay(tmp_path):
         first = await c.sim.call("deliver", **sent)
         assert first["status"] == "handled" and first["served_by_version"] == "1"
         assert await c.sim.call("deliver", **sent) == first and c.product.seen == ["r-1"]
+
+
+async def test_a_quick_answer_is_in_time_when_the_relay_is_slow(tmp_path):
+    """Each relay call takes 0.5 s and the deadline is 1.25 s: an acknowledgement before the reply would make it 1.5 s."""
+    async with asyncio.timeout(10), connected(tmp_path, deadline_s=1.25, takes_s=0.5) as c:
+        assert (await c.sim.send("health"))["output"]["contract_version"] == "1" and c.sim.expired == []
 
 
 async def test_an_input_sent_as_json_text_is_read_too(tmp_path):

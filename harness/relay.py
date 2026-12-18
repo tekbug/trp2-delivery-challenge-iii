@@ -1,4 +1,5 @@
 import asyncio
+from datetime import UTC, datetime
 import json
 import logging
 import time
@@ -18,6 +19,9 @@ class NotUnderstood(Exception):
     pass
 
 
+ACK_AFTER_S = 10.0  # Well before the relay hands an unacknowledged item out again, after 30 s
+
+
 class Relay:
     def __init__(self, door: FrontDoor, url: str, key: str, *, keep: Path | None = None, pollers: int = 2, wait_s: int = 20,
                  pause_s: float = 1.0, longest_pause_s: float = 30.0, tell_for_s: float = 120.0):
@@ -27,6 +31,7 @@ class Relay:
         self.keep = keep
         self.pollers = pollers
         self.wait_s = wait_s
+        self.ack_after_s = ACK_AFTER_S
         self.pause_s = pause_s
         self.longest_pause_s = longest_pause_s
         self.tell_for_s = tell_for_s
@@ -77,14 +82,20 @@ class Relay:
                 await asyncio.sleep(self.pause_s)
 
     async def _handle(self, item: dict[str, Any]) -> None:
-        message_id = item["message_id"]
+        message_id, taken_at = item["message_id"], datetime.now(UTC).isoformat(timespec="milliseconds")
         self._note_shape(item)
         if message_id not in self._answers:
             self._answers[message_id] = asyncio.create_task(self._answer(item))
-        await self._tell("endpoint_inbox_ack", message_id=message_id)
-        told = await self._tell("endpoint_reply", message_id=message_id, **await self._answers[message_id])
+        answer = self._answers[message_id]
+        # The reply alone answers. An acknowledgement only keeps an item from being handed out again after 30 s, and before a quick
+        # reply it costs a round trip: on 18 December that put a 5 s health call past its deadline.
+        await asyncio.wait([answer], timeout=self.ack_after_s)
+        if not answer.done():
+            await self._tell("endpoint_inbox_ack", message_id=message_id)
+        told = await self._tell("endpoint_reply", message_id=message_id, **await answer)
         if not told or told.get("status") not in ("accepted", "duplicate"):
-            log.error("the reply to %s %s was not taken: %s", item.get("kind"), message_id, told)
+            log.error("the reply to %s %s was not taken: %s (sent %s, deadline %s, taken by us %s, answered %s)", item.get("kind"), message_id, told,
+                      item.get("sent_at"), item.get("deadline"), taken_at, datetime.now(UTC).isoformat(timespec="milliseconds"))
 
     async def _answer(self, item: dict[str, Any]) -> dict[str, Any]:
         try:

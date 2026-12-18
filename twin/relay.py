@@ -15,9 +15,14 @@ OFFER_AGAIN_S = 30.0
 class RelayServer:
     """Sim Hours' side of the relay, from its help page. How an item's fields are named inside is our guess."""
 
-    def __init__(self, key: str, *, offer_again_s: float = OFFER_AGAIN_S):
+    def __init__(self, key: str, *, offer_again_s: float = OFFER_AGAIN_S, deadline_s: float | None = None, takes_s: float = 0.0):
+        """`deadline_s`: a reply that comes later is refused as expired (a health call had 5 s on 18 December). `takes_s`: how long each
+        relay call takes to arrive, as when Sim Hours is busy (2.9 s from sending to handing out, the same day)."""
         self.key = key
         self.offer_again_s = offer_again_s
+        self.deadline_s, self.takes_s = deadline_s, takes_s
+        self.expired: list[str] = []
+        self._sent_at: dict[str, float] = {}
         self.refuse_next = 0
         self.offered: list[str] = []
         self.replies: dict[str, dict[str, Any]] = {}
@@ -45,6 +50,7 @@ class RelayServer:
 
     async def endpoint_inbox_next(self, wait_s: int = 20) -> dict[str, Any]:
         """The next item for this endpoint."""
+        await asyncio.sleep(self.takes_s)
         for message_id, (item, offered_at) in list(self._offers.items()):
             if time.monotonic() - offered_at > self.offer_again_s:
                 return self._offer(item)
@@ -55,15 +61,23 @@ class RelayServer:
 
     async def endpoint_inbox_ack(self, message_id: str) -> dict[str, Any]:
         """Say an item arrived."""
+        await asyncio.sleep(self.takes_s)
         return {"acked": self._offers.pop(message_id, None) is not None}
 
     async def endpoint_reply(self, message_id: str, output: dict[str, Any] | None = None,
                              error: dict[str, Any] | None = None) -> dict[str, Any]:
         """Answer an item."""
+        await asyncio.sleep(self.takes_s)
+        self._offers.pop(message_id, None)  # The first answer wins: an answered item is not handed out again
         if message_id not in self._answered:
             return {"status": "unknown"}
         if message_id in self.replies:
             return {"status": "duplicate"}
+        if self.deadline_s is not None and time.monotonic() - self._sent_at[message_id] > self.deadline_s:
+            self.expired.append(message_id)
+            self.replies[message_id] = {"output": None, "error": {"code": "expired"}}
+            self._answered[message_id].set_result(self.replies[message_id])
+            return {"status": "expired"}
         self.replies[message_id] = {"output": output, "error": error}
         self._answered[message_id].set_result(self.replies[message_id])
         return {"status": "accepted"}
@@ -71,6 +85,7 @@ class RelayServer:
     async def send(self, kind: str, *, message_id: str = "", **fields: Any) -> dict[str, Any]:
         message_id = message_id or f"msg-{next(self._numbers)}"
         answered = self._answered[message_id] = asyncio.get_running_loop().create_future()
+        self._sent_at[message_id] = time.monotonic()
         self._waiting.put_nowait({"message_id": message_id, "kind": kind, "sent_wall_ms": int(time.time() * 1000)} | fields)
         return await answered
 
