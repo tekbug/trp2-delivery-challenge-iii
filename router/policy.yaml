@@ -3,7 +3,7 @@
 # The step-up, step-down and hold numbers are still Week 1's. Nothing has been tuned for these models, so each one is a
 # starting guess here.
 
-version: 2.3.0
+version: 2.4.0
 effective: 2026-12-18
 
 # Judges the finished work, so it may never be one of the models below. The router refuses to start if it is.
@@ -48,6 +48,7 @@ limits:
   cost_ceiling_per_task_usd: 0.5
   at_ceiling: stop
   least_reply_tokens: 4000  # Neon's replies with code in them were 3,900 to 7,200 tokens long (E008)
+  reader_reply_tokens: 8000 # A model that reads answered in 100 to 2,200 tokens. Once it wrote 49,963, for 9 minutes and $0.23, a change that it may not make (E025)
   latency_target_per_call_s: 60
   rules:
     - id: LIMIT-COST-CEILING

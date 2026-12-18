@@ -27,6 +27,7 @@ DEFAULT_LIVE_MODELS = ("z-ai/glm-5.3@z-ai", "google/gemini-4-neon@google-ai-stud
 
 MOST_IN_NOTES = 1800
 MOST_LOOKED_AT = 5
+ENOUGH_TO_BUILD_AGAIN = 0.25
 
 BUILD_PROMPT = """Build the client's application in this repository.
 
@@ -317,7 +318,8 @@ class BuildPipeline:
                 raise BuildError(state.problem)
             if not work.commit_sha:
                 state.attempt += 1
-                return not state.problem.startswith(RAN_OUT)
+                left = run.left_usd() - (self.config.gate_usd if self.gate else 0)
+                return not state.problem.startswith(RAN_OUT) or left >= ENOUGH_TO_BUILD_AGAIN
         if base_digest(repo_path) != expected_base:
             raise BuildError("builder modified files inside base/, which is owned by the harness")
         ok, summary = verify_product_tests(repo_path)

@@ -123,7 +123,8 @@ export default function copperlineRouter(pi: ExtensionAPI) {
 	function replyLimitOrStop(rec: Rec, call: CallEstimate): number | null {
 		if (policy.limits?.at_ceiling !== "stop") return null;
 		const { allowed, least, promptUsd, enough } = replyTokensFor(call);
-		if (enough) return allowed;
+		const reads = (tierOf(call.model) ?? 0) < Math.max(...policy.models.map((m) => m.tier));
+		if (enough) return reads && policy.limits.reader_reply_tokens ? Math.min(allowed ?? Number.POSITIVE_INFINITY, policy.limits.reader_reply_tokens) : allowed;
 		pending = null;
 		const money = { spent_usd: s.totals.usd, prompt_usd: promptUsd, ceiling_usd: policy.limits.cost_ceiling_per_task_usd };
 		trace.write({ ...rec, kind: "stopped", by: "LIMIT-COST-CEILING", ...money });

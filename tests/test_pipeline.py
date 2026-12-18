@@ -438,3 +438,40 @@ async def test_f18_discovery_flags_subjects_asked_of_only_one_person(tmp_path):
     assert len(prompts) >= 2
     assert "Only one person was asked about these subjects" in prompts[1]
     assert "writing (only asked ada)" in prompts[1]
+
+
+class RunsDryFirst(ScriptedStageRunner):
+    async def run(self, run: OrderRun, stage: AgentStage, product: Path) -> StageWork:
+        if self.calls:
+            return await super().run(run, stage, product)
+        self.calls.append(stage)
+        with run.stage(stage.name, harness="pi-fake", model="router/auto", most_usd=stage.most_usd) as work:
+            work.outcome, work.note, work.cost_usd = "failed", f"{RAN_OUT} of $0.50 after spending $0.3700", 0.37
+        return work
+
+
+async def test_a_build_that_runs_dry_is_tried_again_while_the_order_can_pay(tmp_path):
+    for cap, ends in ((1.5, "live"), (0.6, "failed")):
+        here = tmp_path / ends
+        mind = FakeMind({"NextQuestions": [ROUND, ENOUGH], "Draft": [WHOLE], "Corrections": [NO_CHANGES]})
+        world = World(LIBRARY, Desk(Seed([], [], {})), Desk(Seed([], [], {})), FACTORY, APP)
+        world.order_id = "tool-library-build"
+        deployer, stages = ProcessManager(here / "products"), RunsDryFirst([_write_working_app])
+        try:
+            async with serving(world.app) as world_url, serving(mind.app) as mind_url:
+                discovery = Discovery(upstream=Upstream(f"{mind_url}/v1", "k"), prices=PRICES, keep=here / "conversations", stop_file=here / "STOP", pause_s=0.01)
+                pipeline = BuildPipeline(discovery=discovery, stages=stages, deployer=deployer, stop_file=here / "STOP", config=BuildConfig(products_dir=here / "repos"))
+                async with open_door(here / "door", pipeline, caps=Caps(order_usd=cap)) as door, call_in(door) as sim:
+                    await sim.call("submit_order", **order(order_id="tool-library-build", client_name="Tool Library", request_text=REQUEST,
+                                                          world={"mcp_url": f"{world_url}/mcp", "factory_token": FACTORY, "app_token": APP}))
+                    await until_state(sim, ends, "tool-library-build")
+                    assert len(stages.calls) == (2 if ends == "live" else 1)
+        finally:
+            mind.released.set()
+            await deployer.close()
+
+
+def _write_working_app(product: Path, work: StageWork) -> None:
+    (product / "app.py").write_text(WORKING_APP)
+    (product / "tests" / "test_app.py").write_text(WORKING_TEST)
+    work.outcome, work.cost_usd = "passed", 0.14

@@ -9,6 +9,7 @@ interface Limits {
 	cost_ceiling_per_task_usd: number;
 	at_ceiling?: "stop" | "cheapest";
 	least_reply_tokens?: number;
+	reader_reply_tokens?: number;
 	latency_target_per_call_s: number;
 	rules?: { id: string; why?: string }[];
 }

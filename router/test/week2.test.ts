@@ -355,3 +355,9 @@ test("every model of the policy has a price, and free GLM is added to Pi, which 
 	const added = JSON.parse(readFileSync(here("../models.json"), "utf8")).providers.openrouter.models.map((m: Rec) => `openrouter/${m.id}`);
 	assert.deepEqual(added, [BACKUP]);
 });
+
+test("a model that reads may answer at length, never at the length of a whole app", async () => {
+	const s = session();
+	assert.equal(await s.ask({ reason: "user" }), FIRST);
+	assert.equal(s.on.before_provider_request({ payload: { max_tokens: 131_072 } }, s.ctx).max_tokens, 8000);
+});
