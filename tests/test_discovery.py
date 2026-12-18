@@ -223,6 +223,14 @@ async def test_code_keeps_track_of_the_subjects_nobody_was_asked_about(tmp_path)
     assert "\n- money: " not in second and "\n- systems: " in second, "a question nobody answered covers nothing"
 
 
+async def test_the_interviewer_hears_which_answers_came_back_word_for_word(tmp_path):
+    it = case(tmp_path, asks(ask("ada", "What does a late tool cost?"), ask("ada", "When is a tool late?"), ask("bo", "What happens with a broken tool?")))
+    await it.discover()
+    second = it.mind.prompts("NextQuestions")[1]
+    assert "ada, to 2 questions: “L1: a late tool costs $2 a day." in second
+    assert "bo, to" not in second, "an answer given once is no repeat"
+
+
 async def test_a_restart_asks_nothing_twice(tmp_path):
     it = case(tmp_path, ROUND, hang_on="Draft")
     async with it.ready() as run:

@@ -23,6 +23,7 @@ KEPT_TO_CONFIRM_DEFAULTS = 12
 PEOPLE_ASKED_ABOUT_A_CASE = 3
 DOES_NOT_KNOW = re.compile(r"\b(not sure|(do not|don.t) know|no idea|(cannot|can.t) help|ask (a|another) colleague|ask some(one|body))\b", re.IGNORECASE)
 KEPT_FOR_NUMBERED_RULES = 8
+MOST_REPEATS_SHOWN = 8
 FACTORY_ONLY = {"view", "ask_person", "mark_build_complete", "report_change_live", "practice_reset"}
 MOST_TOKENS_A_ROUND = 4000
 OPENING_QUESTION = "How will you measure the success of this app a month from now, and what would make you call it a failure?"
@@ -64,7 +65,11 @@ each of the others, by name.
 - When a rule leaves a choice ("this or that"), ask whether the app chooses or the customer does, and what it does until they have.
 - Say an unclear point aloud, with the readings you can see, and ask which one is right.
 - If two people disagree, go back to both and name the difference.
-- Never ask for what you already know. When someone only says again what they said before, that is all they have on it.
+- Never ask for what you already know. When someone answers a new question with words they gave before, the question did not reach what they \
+know: do not ask it again in other words. Ask about something else they deal with, or about a thing they told you, in their own words.
+- When an answer reports something that happened or changed (a number that went up, something that went wrong more than once, what most \
+requests are about) and says nothing of what to do, it points at a rule nobody has told you. Ask that person, in their own words, what lies \
+behind it and what the app should do about it.
 - When someone does not know, the subject is still open: ask the person whose work comes closest to it.
 - A page that the client keeps can be out of date, and it leaves things out. Ask the people who work by it whether its rules still hold, and \
 what it does not say.
@@ -281,6 +286,10 @@ class Interview:
         ]):
             parts.append("Only one person was asked about these subjects. If they did not know, ask whoever else deals with it:\n"
                          + "\n".join(only_one))
+        said = Counter((a.persona_id, a.answer.strip()) for a in self.talk.answered if not a.refused and not a.is_page and a.answer.strip())
+        if again := [f"- {who}, to {n} questions: “{words[:240]}”" for (who, words), n in said.most_common(MOST_REPEATS_SHOWN) if n > 1]:
+            parts.append("These people gave the same answer to different questions: those questions did not reach what they know. Ask nothing like them "
+                         "again. Where such an answer reports something that happened, ask what lies behind it, in its own words:\n" + "\n".join(again))
         if missing := names_never_explained(self.talk.rules_told()):
             parts.append(f"Going by their own numbering, nobody has told us what these say: {', '.join(missing)}. Ask for them by name.")
         return "\n\n".join([*parts, f"You may ask {left} more questions. What do you ask next?"])
