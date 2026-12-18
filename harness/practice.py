@@ -151,7 +151,8 @@ class Practice:
 
 
 async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any]]) -> list[Sample]:
-    """Lists first, then everything the lists name, such as each page of a handbook. No model is asked."""
+    """Lists first, then everything the lists name, such as each page of a handbook, also where one service gives both, the list when it is
+    asked for nothing and a page when it is asked for one. No model is asked."""
     reads = {s["name"]: s for s in services if KEY not in _inputs(s)}
     samples = [await _call(world, s, {}) for s in reads.values() if not _needed(s)]
     for tool, service in reads.items():
@@ -161,6 +162,12 @@ async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any
         lists = [s.output for s in samples if not s.error and not s.args and s.tool.split("_")[0] == family]
         for value in list(dict.fromkeys(_named(lists, (name, "id", "slug", "name"))))[:12]:
             samples.append(await _call(world, service, {name: value}))
+    for tool, service in reads.items():
+        if _needed(service) or len(optional := [*_inputs(service)]) != 1:
+            continue
+        own = [s.output for s in samples if s.tool == tool and not s.error and not s.args]
+        for value in list(dict.fromkeys(_named(own, (optional[0],))))[:12]:
+            samples.append(await _call(world, service, {optional[0]: value}))
     return samples
 
 

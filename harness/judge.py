@@ -487,18 +487,29 @@ def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, lis
     for check, calls in failed.values():
         made = [{k: v for k, v in c.items() if v and k != "duplicate_key"} for c in calls if not c.get("duplicate_key")]
         parts.append(f"## Check {check.id}\n\n{check.model_dump_json(exclude_defaults=True)}\n\nThe calls that the app made, in order:\n\n{json.dumps(made, ensure_ascii=False)}"
-                     + _never_given(check, samples))
+                     + _never_given(check, samples, calls))
     return "\n\n".join(parts)
 
 
-def _never_given(check: CheckCase, samples: list[Sample]) -> str:
-    """The fields of the check's answers that the real service never returned, each beside one real answer."""
-    lines = []
+def _never_given(check: CheckCase, samples: list[Sample], calls: list[dict[str, Any]] = ()) -> str:
+    """The fields of the check's answers that the real service never returned, each beside one real answer. An answer is also held
+    against the real answers to a call with the same arguments as the one that the app made: a page asked for by name is no index."""
+    lines: dict[tuple[str, ...], str] = {}
     for r in check.world_responses:
         if fields := fields_never_seen(r.tool, r.response, samples):
             real = next(s.output for s in samples if s.tool == r.tool and not s.error)
-            lines.append(f"- {r.tool}: {', '.join(fields)}. A real answer: {json.dumps(real, ensure_ascii=False)[:MOST_OF_A_REAL_ANSWER]}")
-    return "\n\nFields in its answers that the real service never returned:\n" + "\n".join(lines) if lines else ""
+            lines[(r.tool,)] = f"- {r.tool}: {', '.join(fields)}. A real answer: {json.dumps(real, ensure_ascii=False)[:MOST_OF_A_REAL_ANSWER]}"
+    for call in calls:
+        tool, args = call.get("tool", ""), call.get("args") or {}
+        fitting = [r for r in check.world_responses if r.tool == tool and all(k in args and str(args[k]).casefold() == str(v).casefold() for k, v in r.match_args.items())]
+        alike = [s for s in samples if s.tool == tool and not s.error and {*s.args} == {*args}]
+        key = (tool, *sorted(args))
+        if fitting and alike and (tool,) not in lines and key not in lines:
+            answer = max(fitting, key=lambda r: len(r.match_args)).response
+            if fields := fields_never_seen(tool, answer, alike):
+                lines[key] = (f"- {tool}({', '.join(sorted(args))}): {', '.join(fields)}, which a real answer to such a call never has. "
+                              f"A real answer: {json.dumps(alike[0].output, ensure_ascii=False)[:MOST_OF_A_REAL_ANSWER]}")
+    return "\n\nFields in its answers that the real service never returned:\n" + "\n".join(lines.values()) if lines else ""
 
 
 class Examiner:

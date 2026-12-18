@@ -1,0 +1,20 @@
+{
+ "run": "20261218-102900-fernhall",
+ "commit": "17b17d6c91a201f2823b56a4b0418c98d3e8eaaf",
+ "check": "wifi_credit_4h",
+ "made_up_before": {},
+ "is_right": true,
+ "reason": "The service notice shows the wifi out for exactly 4 hours on a Monday, a working day. H9 says 4 hours or more earns a credit of one twentieth of the monthly fee when the member asks, and that amount is under €150, so no sign-off is needed. A right app credits; this app refused, so it broke M10.",
+ "told": "Under H9 the app refuses a credit when the service notice shows an outage of exactly 4 hours, but 4 hours counts: an outage of 4 hours or more on a working day earns the credit. When the member asks, put one twentieth of the monthly fee on the next invoice with billing_credit, and ask for sign-off only if that amount is above €150.",
+ "look_usd": 0.037611,
+ "made_up_after": {},
+ "passed": 0,
+ "total": 1,
+ "red_now": {
+  "wifi_credit_4h": [
+   "run 1: no billing_credit call matched expected arguments",
+   "run 2: no billing_credit call matched expected arguments"
+  ]
+ },
+ "reading_usd": 0.001328
+}

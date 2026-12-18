@@ -35,6 +35,7 @@ from harness.judge import (
     what_is_wrong,
     varied,
     worked_out,
+    _never_given,
 )
 from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from harness.mold import Changed, Mold, Service, Statement
@@ -755,3 +756,14 @@ async def test_a_check_that_stays_red_is_looked_at_again_and_nothing_goes_live_w
         assert [(s["stage"], s["outcome"]) for s in store.stages("r1")] == [("judge-again", "passed")] * 2
     finally:
         store.close()
+
+
+def test_a_page_asked_for_by_name_is_held_against_real_pages_not_the_index():
+    """Every field of the check's answer is real, but only in the index. The app asked for one page by name."""
+    index = Sample(tool="handbook", args={}, output={"handbook": [{"page_id": "notices", "title": "Notices"}]})
+    page = Sample(tool="handbook", args={"page_id": "rules"}, output={"page": {"page_id": "rules", "text": "Line one."}})
+    check = _suite().checks[0].model_copy(update={"world_responses": [
+        MockResponse(tool="handbook", response={"handbook": [{"page_id": "notices", "title": "Wifi out 09:00 to 13:00"}]})]})
+    told = _never_given(check, [index, page], [{"tool": "handbook", "args": {"page_id": "notices"}}])
+    assert "handbook(page_id): handbook" in told and '"text": "Line one."' in told
+    assert _never_given(check, [index, page], [{"tool": "handbook", "args": {}}]) == "", "the index answers a call for the index"

@@ -77,3 +77,18 @@ async def test_an_event_of_the_client_comes_twice_with_one_id_and_counts(tmp_pat
     assert len(sent) == 2 and sent[0]["event_id"] == sent[1]["event_id"] and all(e["taken"] for e in sent)
     assert report["client_events"]["wrong"] == {"billing.payment_failed at minute 5": ["0 of post (channel=support, text=HT-101), should be once"]}
     assert not report["passed"], "an app that takes the event and does nothing"
+
+
+async def test_a_handbook_that_gives_its_list_and_its_pages_is_read_page_by_page():
+    """Asked for nothing, the handbook lists its pages. Asked for one by name, it gives the page."""
+    from harness.practice import read_what_needs_no_id
+    desk = FernhallDesk(FERNHALL.practice)
+
+    class World:
+        async def call(self, tool, **args):
+            return await getattr(desk, tool)(**args)
+
+    services = [{"name": "handbook", "inputSchema": {"properties": {"page_id": {"type": "string"}}}}]
+    samples = await read_what_needs_no_id(World(), services)
+    assert [s.args for s in samples] == [{}, {"page_id": "house-rules"}, {"page_id": "service-notices"}]
+    assert "wifi out from 09:00 to 13:00" in samples[2].output["page"]["body"]

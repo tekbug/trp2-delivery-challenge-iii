@@ -1,6 +1,6 @@
-"""The check that kept the third Fernhall run's change from going live, looked at again by today's second look, which sees the fields that
-the check made up beside a real answer. Then the app that the last repair made, against what the look left of that check (the other
-25 had passed). Writes relook.json."""
+"""The check that kept a Fernhall run from going live (python relook.py <run> <check>), looked at again by today's second look, which sees the fields that
+the check made up beside a real answer. Then the app that the last repair made, against what the look left of that check (the others had
+passed). Writes relook.json."""
 
 import asyncio
 import json
@@ -33,9 +33,8 @@ CHECK = sys.argv[2]
 
 async def main() -> None:
     db = sqlite3.connect(f"file:{RUN / 'harness.db'}?mode=ro", uri=True)
-    product, commit = db.execute("select product_id, commit_sha from stages where order_id like '%change' and stage like 'build%' and outcome = 'passed' "
-                                 "order by rowid desc").fetchone()
-    folder = RUN / "checks" / product / "v2"
+    product, commit = db.execute("select product_id, commit_sha from stages where stage like 'build%' and commit_sha is not null order by rowid desc").fetchone()
+    folder = max((RUN / "checks" / product).glob("v*"), key=lambda f: int(f.name[1:]))
     suite = CheckSuite.model_validate_json((folder / "suite.json").read_text())
     calls = json.loads((folder / "runs" / f"{CHECK}-1.json").read_text())["calls"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -50,12 +49,12 @@ async def main() -> None:
         examiner = Examiner(upstream=Upstream(os.environ.get("SIMHOURS_MODEL_ANTHROPIC_BASE_URL") or ANTHROPIC_URL, os.environ["ANTHROPIC_API_KEY"]),
                             checks_dir=Path(tmp) / "checks", stop_file=Path(tmp) / "STOP")
         now, told = await examiner.second_look(run, suite=suite, failed={CHECK: calls}, mold=mold, services=services, samples=samples)
-        look = json.loads((Path(tmp) / "checks" / product / "v2" / "second_look.json").read_text())[0]
+        look = json.loads((Path(tmp) / "checks" / product / folder.name / "second_look.json").read_text())[0]
         look_usd = store.stages("relook")[0]["cost_usd"]
         store.close()
         before = {c.id for c in suite.checks}
         only = now.model_copy(update={"checks": [c for c in now.checks if c.id == CHECK or c.id not in before]})
-        report = await ReleaseGate().evaluate(suite=only, services=services, repo_path=app, version="2", mold=mold,
+        report = await ReleaseGate().evaluate(suite=only, services=services, repo_path=app, version=folder.name[1:], mold=mold,
                                               model_url=OPENROUTER_URL, model_key=os.environ["OPEN_ROUTER_API_KEY"], model_names=DEFAULT_LIVE_MODELS,
                                               samples=samples)
     result = {"run": RUN.name, "commit": commit, "check": CHECK, "made_up_before": invented_fields([c for c in suite.checks if c.id == CHECK], samples),
@@ -63,7 +62,7 @@ async def main() -> None:
               "made_up_after": invented_fields([c for c in now.checks if c.id == CHECK], samples),
               "passed": report.passed_count, "total": report.total, "red_now": {r.check_id: r.details[:3] for r in report.results if not r.passed},
               "reading_usd": report.usd}
-    (HERE / "relook.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    (HERE / f"relook-{RUN.name[:15]}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(result, indent=1, ensure_ascii=False))
 
 

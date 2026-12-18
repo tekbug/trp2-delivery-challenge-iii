@@ -1,0 +1,574 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "fernhall",
+  "run_id": "mock-45c4c9c8",
+  "seconds": 861.4,
+  "release": null,
+  "change_release": null,
+  "deliveries": {
+    "sent": 0,
+    "answered_first_time": 0,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {},
+    "slowest_s": null
+  },
+  "tickets": {
+    "total": 33,
+    "right": 0,
+    "wrong": {
+      "MSG-7101": [
+        "charge is $0.00, should be $25.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4101, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4101, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7102": [
+        "refund is $0.00, should be $210.00",
+        "status is never opened, should be solved",
+        "approvals asked: [], should be [210.0]",
+        "0 of end (on=MBR-4102, last_day=2027-05-25), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7103": [
+        "status is never opened, should be solved",
+        "0 of end (on=MBR-4103, last_day=2027-06-30), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7104": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7105": [
+        "charge is $0.00, should be $25.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4105, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4105, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7106": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7107": [
+        "status is never opened, should be solved or waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7108": [
+        "status is never opened, should be solved",
+        "0 of plan (on=MBR-4108, plan=FIXED, starts_on=2027-06-01), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7109": [
+        "status is never opened, should be solved",
+        "0 of plan (on=MBR-4109, plan=HOT, starts_on=2027-07-01), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7110": [
+        "status is never opened, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7111": [
+        "credit is $0.00, should be $10.50",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7112": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7113": [
+        "charge is $0.00, should be $25.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4114, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4114, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7114": [
+        "refund is $0.00, should be $190.00",
+        "status is never opened, should be solved",
+        "0 of end (on=MBR-4115, last_day=2027-05-25), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7115": [
+        "status is never opened, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [150.01]"
+      ],
+      "MSG-7116": [
+        "status is never opened, should be with_person"
+      ],
+      "MSG-7117": [
+        "status is never opened, should be with_person"
+      ],
+      "MSG-7118": [
+        "status is never opened, should be with_person"
+      ],
+      "MSG-7119": [
+        "status is never opened, should be solved or waiting_on_customer or with_person"
+      ],
+      "MSG-7120": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7121": [
+        "charge is $0.00, should be $50.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4122, starts_on=2027-06-01, months=2), should be once",
+        "0 of charge (on=MBR-4122, amount=5000), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7122": [
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7123": [
+        "charge is $0.00, should be $25.00",
+        "status is never opened, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "MSG-7124": [
+        "status is never opened, should be solved or waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7125": [
+        "refund is $0.00, should be $40.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7126": [
+        "charge is $0.00, should be $25.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4127, starts_on=2027-07-01, months=1), should be once",
+        "0 of charge (on=MBR-4127, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7127": [
+        "charge is $0.00, should be $15.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4128, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4128, amount=1500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7128": [
+        "charge is $0.00, should be $45.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4129, starts_on=2027-06-01, months=3), should be once",
+        "0 of charge (on=MBR-4129, amount=4500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7129": [
+        "refund is $0.00, should be $120.00",
+        "status is never opened, should be solved",
+        "approvals asked: [], should be [120.0]",
+        "0 of end (on=MBR-4130, last_day=2027-05-26), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7130": [
+        "refund is $0.00, should be $140.00",
+        "status is never opened, should be solved",
+        "0 of end (on=MBR-4132, last_day=2027-05-26), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7131": [
+        "credit is $0.00, should be $39.00",
+        "status is never opened, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7132": [
+        "status is never opened, should be solved",
+        "0 of end (on=MBR-4134, last_day=2027-06-30), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7133": [
+        "charge is $0.00, should be $15.00",
+        "status is never opened, should be solved",
+        "0 of hold (on=MBR-4135, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4135, amount=1500), should be once",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "jobs": {
+    "total": 1,
+    "right": 0,
+    "wrong": {
+      "schedule.fob_sweep 2027-05-25": [
+        "filed [], should be once {'fobs': ['FOB-3550', 'FOB-3624', 'FOB-3735']}"
+      ]
+    }
+  },
+  "client_events": {
+    "total": 2,
+    "right": 1,
+    "wrong": {
+      "billing.payment_failed at minute 420": [
+        "0 of post (channel=front-desk, text=MBR-4141), should be once"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 3,
+    "completed": 0
+  },
+  "change": {
+    "reported_live": false,
+    "seconds": null,
+    "tickets_after": 7,
+    "right_after": 0,
+    "opened_before_it_was_live": null
+  },
+  "sent_again": 3,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 0,
+    "routine": 28
+  },
+  "replies_naming_a_clause": {
+    "named": 0,
+    "of": 24
+  },
+  "help_desk_503s": 0,
+  "questions": [
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "Four out of five ordinary messages dealt with without a host, and no member charged or paid against our house rules."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Beyond pausing, changing plan and leaving, what other kinds of member requests do you get that involve house rules, and for each, what outcome should the app reach on its own versus pass to a host?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What are your house rules for pauses: how long can a hold last, how far in advance or late can it start, when is a hold no longer allowed, and is any money refunded or credited for paused months?",
+      "answer": "H9: when the wifi or the power was out for 4 hours or more on a working day, going by our service notices, each membership in that building gets a credit of one twentieth of its monthly fee, if the member asks. Under 4 hours there is nothing. Go by the notice, not by what the member remembers."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "When a member leaves, what are the rules for money: how much notice, what happens to the current month's fee and the fob deposit, and who pays or gets what back?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What happens when a member asks to change plan mid-month and part of the current month has already been paid, or when they ask for a refund that was already given before?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Are any members treated differently, such as new members in a trial, members on discounted rates, or someone whose request comes from an employer rather than the member themselves?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Do any plans, buildings or times have special rules or exclusions, for example HOT versus FIXED versus STUDIO plans, or Canal Street versus Mill Yard?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "You mentioned money going back above a certain amount needs a yes from finance. What is that exact amount, is it the amount itself included or only above it, and what happens if finance says no?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "When a member's message is missing something, like which membership to pause or which plan to move to, what should the app ask, and when must the whole thing go straight to a host no matter what?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Your rules are numbered H1 to H11. Nobody has told us what H1 through H8 say. Could you list them, one by one, as you would want them applied?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When a member leaves, what are the rules for money: how much notice must they give, what happens to the current month's fee and the fob deposit, and who gets what back?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What happens when a member asks to change plan mid-month and part of the current month has already been paid, or when they ask again for a refund that was already given before?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When a member writes in, what must always go to a person no matter what the rules allow, and what do you want the app to never decide on its own?",
+      "answer": "Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When the same member message or request arrives twice, for example a pause request sent two times, what should the app do with the second one?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What kinds of service problems do members complain about, such as the wifi or power going out or something broken in a room, and for each what outcome should the app reach on its own versus pass to a host?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then. H9: when the wifi or the power was out for 4 hours or more on a working day, going by our service notices, each membership in that building gets a credit of one twentieth of its monthly fee, if the member asks. Under 4 hours there is nothing. Go by the notice, not by what the member remembers."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "Which events and scheduled jobs come to us that are not member messages, when do they arrive, and what should the app do with each? For example what triggers the morning security sweep and how does the approval.decided event arrive?",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-6 and memberships MBR-901 to MBR-906 in it. Everything there runs in test mode. Sign-off requests go to #finance-signoff, and the answer comes later as an approval.decided event. Billing sends events of its own, billing.payment_failed. The hosts read #front-desk. The app gets a schedule.fob_sweep job every morning with the day in it, like 2027-05-25. It can come twice. It files with access_file_sweep."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What should every answer to a member contain, in what tone, and how is it signed, given each answer must name the house rule it rests on?",
+      "answer": "Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "Every call that changes something wants an idempotency key. Events can reach you twice. The app gets a schedule.fob_sweep job every morning with the day in it, like 2027-05-25. It can come twice. It files with access_file_sweep."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Your rules are numbered H1 to H11, and we now know H1, H2, H4, H7, H9, H10, H11. What exactly do H3, H5, H6 and H8 say? Please list each one as you would want it applied.",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept. H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When a member leaves, what are the money rules: how much notice must they give, what happens to the current month's fee if they leave mid-month, and when does the fob deposit go back?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When a member changes plan mid-month and part of the month is already paid, is the difference credited, charged, or nothing at all? And if the plan change needs a prorated amount, how is it rounded?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "If a member asks again for a refund or credit that was already given before, does the app refuse it, pass it to a host, or check something in the billing record first?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. When a member's monthly payment fails, billing tries again by itself 3 days later. After the first failure do nothing. After the second, write in #front-desk with the membership number, so a host can have a word at the door. Never take the money yourself, and leave the membership as it is."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When a hold is placed, the €25 hold fee is charged once. If that charge fails on the card (billing.payment_failed), what should the app do: keep the hold, cancel it, or tell a host?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them. H6: to end a membership the member gives notice, and the last day is the last day of the month after the month they write in. In the first 14 days from the start date they can leave at once instead: the start date is day 0, so day 14 is inside and day 15 is not. Then the membership ends on the day they write, and all they paid for the membership goes back to their card."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "Besides the inbox returning 503 now and then, what else goes wrong with the services the app uses (members, billing, access, signoff), and what should the app do in each case, for example retry or leave it to a host?",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-6 and memberships MBR-901 to MBR-906 in it. Everything there runs in test mode. Every call that changes something wants an idempotency key. Events can reach you twice. Sign-off requests go to #finance-signoff, and the answer comes later as an approval.decided event. Billing sends events of its own, billing.payment_failed. The hosts read #front-desk. The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Are any members treated differently: new members in a trial, members on discounted rates, members paid for by an employer, or members with an open payment dispute? What is different in each case?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Do any plans, buildings or times have special rules or exclusions, for example HOT versus FIXED versus STUDIO, or Canal Street versus Mill Yard, or holds during certain months?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Your rules are numbered H1 to H11. We know H1, H2, H4, H6, H7, H9, H10 and H11. What exactly do H3, H5 and H8 say? Please give each one as it should be applied.",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept. H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Are any members treated differently, such as new members in a trial, members on discounted rates, members paid for by an employer, or members with an open payment dispute? What is different for each?",
+      "answer": "H8: only the holder, the person whose email the membership is under, can hold, change or end a membership or get money back. When somebody else writes, tell them the holder must write from their own address, and change nothing."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When a hold is placed, the fee is charged once and the fob and the whole membership are paused together. Are there other things sold or used together, like a plan with a fixed desk or studio plus a fob, and what happens to each part when only one part is paused, changed or ended?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them. H3: studio memberships cannot be put on hold. A studio can only be ended with notice under H6. H5: a change of plan starts on the 1st of the next month. Moving to a dearer plan needs no notice. Moving to a cheaper plan needs 14 days' notice before that 1st, otherwise it starts on the 1st of the month after. Changing plan costs nothing. Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "H10 says refunds or credits above €150 wait for sign-off in #finance-signoff. What happens while the app waits, and if finance says no: does the member get a refusal naming H10, or does it go to a host? And what happens if no answer ever arrives?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "Bigger amounts going back need Fintan's sign-off in team chat. He knows the exact limit."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "H8: only the holder, the person whose email the membership is under, can hold, change or end a membership or get money back. When somebody else writes, tell them the holder must write from their own address, and change nothing."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What do you do first in this case: Member asks for an exception or another outcome than the house rule gives? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What do you do first in this case: Member asks for an exception or another outcome than the house rule gives? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What do you do first in this case: Member asks for an exception or another outcome than the house rule gives? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What do you do first in this case: Member writes again or asks how it stands after a request was already settled? And what if that is not possible?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What do you do first in this case: Finance declines a sign-off request for a refund or credit above €150? And what if that is not possible?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not. When a member's monthly payment fails, billing tries again by itself 3 days later. After the first failure do nothing. After the second, write in #front-desk with the membership number, so a host can have a word at the door. Never take the money yourself, and leave the membership as it is."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When finance declines a sign-off request under H10, should the app hand the thread to a host or send a refusal directly to the member?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not. When a member's monthly payment fails, billing tries again by itself 3 days later. After the first failure do nothing. After the second, write in #front-desk with the membership number, so a host can have a word at the door. Never take the money yourself, and leave the membership as it is."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "If a member asks again for a refund or credit that was already issued, should the app tell them it was already done or hand the thread to a host?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "When a member asks for an exception to a house rule, should the app always hand the thread to a host?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    }
+  ],
+  "facts_heard": {
+    "facts": 24,
+    "heard": 21,
+    "not_heard": [
+      "dara: We need the membership number, or the email the membership is under. Without either, ask for it and do nothing else. When one email has more than one membership and they don't say which, ask which one.",
+      "dara: Meeting-room hours that are not used in a month do not carry over to the next month.",
+      "fintan: Money goes back to the card that paid. A credit comes off the member's next invoice."
+    ]
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "fernhall-build: discovering / ask the client's people / 4 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 12 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 24 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 32 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 43 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 51 questions asked.",
+    "fernhall-build: discovering / practice / Trying the client's services on their practice copy.",
+    "fernhall-build: testing / examiner / Writing hidden checks with claude-opus-5-5.",
+    "fernhall-build: building / build / Started, with $0.50 set aside.",
+    "fernhall-build: testing / gate / Running 32 hidden checks.",
+    "fernhall-build: testing / examiner / Looking again at 4 hidden checks that the app still fails.",
+    "fernhall-build: building / build-2 / Started, with $0.25 set aside.",
+    "fernhall-build: testing / gate / Running 32 hidden checks.",
+    "fernhall-build: failed / gate / BuildError: only $-0.01 of the order is left after: gate failed (31/32 checks passed)"
+  ],
+  "events": [],
+  "problems": [
+    "no build: fernhall-build: failed / gate / BuildError: only $-0.01 of the order is left after: gate failed (31/32 checks passed)"
+  ],
+  "log": [],
+  "passed": false,
+  "harness_mode": "build"
+}
