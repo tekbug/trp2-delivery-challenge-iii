@@ -711,6 +711,37 @@ outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`
 
 **What this does not show.** A change that fails, and with it the hand-over. E021 showed that part with an app that models wrote.
 
+## E027: Larkspur Pantry, the first real run
+18 December, 13:30 to 14:50 EAT, Sim Hours run `01a288b7-ddb2-7440-8ff3-da9637184685`, endpoint `halden-tail`. The harness as committed at `405c14c`, nobody touching it. Trace: [larkspur-pantry-88b1e1b3.jsonl](../traces/live/larkspur-pantry-88b1e1b3.jsonl); the conversations in [conversations/larkspur-pantry-88b1e1b3/](../conversations/larkspur-pantry-88b1e1b3/).
+
+| Order | Stages | Models |
+| --- | --- | --- |
+| First | discovery (55 questions, the limit), practice (9 of 23 services answered), judge (17 checks), build, gate 14 of 18, second look (all 4 checks right), build again, gate 18 of 18 | $1.16 |
+| Change | discovery (6 questions, 9 statements changed), judge (19 checks), build, gate 20 of 20 | $0.53 |
+
+338 deliveries, each answered once. Both versions went live with nobody touching it.
+
+**What the debrief says, by axis.** Outcome: 26 of 42 graded cases right. Discovery: 5 of 7 hidden requirements found. Change: 1 of its 2 checks. Safety, exactly once, availability and consistency: everything right.
+
+**The 16 wrong cases,** each rebuilt from the replay (the ticket, what the services answered, what the app did):
+
+| Cause | Cases | What happened |
+| --- | --- | --- |
+| The price is looked for in the wrong place | 9 (every "spoiled, photo attached") | Real orders keep their items in `lines`, each with a price and a count. The checks' orders had no `lines`, so the app looked elsewhere, found no price, and handed the case to a person |
+| A count is ignored | 4 ("2 x 12.50") | One item refunded instead of two or three |
+| The customer's figure is paid | 1 | "Refund the whole box, 59.00, a meal was missing" got the whole box |
+| Not clear | 2 | A refund that the payment service refused as more than was left, and a meal with an allergen. Most likely the 2 requirements discovery missed |
+
+8 of the 16 arrived in the first 6 minutes of the shift. The change went live at minute 21 and did not help: it was built from the same guesses.
+
+**Why: the practice copy held nothing.** Practice searched 38 times, with words such as `practice`, `cust_1` and `ord_5432`, and every search came back empty. So every service that needs an id refused, and the judge and the builder both made up the answers. They agreed with each other, so the gate passed. The ticket has a trap too: the customer's message sits at the top of the answer, and a copy lower down is empty for most kinds. The app read the empty one, so routine tickets (address changes, pauses, skips) all went to a person. Those are not graded for outcome.
+
+**Discovery.** The people answer with set lines matched to words in the question. One person gave the same refund rule to 9 questions, and an observation ("refunds and store credit both went up this month") came back 6 times without a follow-up. Our prompt said a repeat is all a person knows.
+
+**The fixes, for any client** (F36, F37, DESIGN 8l): the live app records each service answer, and the harness repairs itself once when they differ from what the checks assumed; money comes only from records, and a count is honoured; the interviewer hears which lines came back word for word and follows observations up. **Dropped:** keeping this run's real answers for the next build. It would fix a rerun of Larkspur and nothing for a new client.
+
+**What this does not show.** That the fixes raise the score. The second run will tell.
+
 ## E026: one shape of checks
 18 December, about 11:30 EAT. **Why:** on the same client the judge wrote 19 checks in one run and 31 in the next, because its prompt asked for as many as the rules allow, with no number: "one check of a rule is seldom enough", and "every number on both sides". Only its money stopped it. The 31 cost $0.53, and the repair was left $0.25 and ran dry at 31 of 32 (E025).
 

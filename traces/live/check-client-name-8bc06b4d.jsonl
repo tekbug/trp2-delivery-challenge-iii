@@ -17,3 +17,14 @@
 {"at": "2026-12-15T20:51:42.277+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
 {"at": "2026-12-15T21:03:45.175+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
 {"at": "2026-12-16T15:04:59.298+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-18T09:42:33.846+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-18T09:55:56.006+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-18T10:00:56.083+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:00:59.249+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:01:30.668+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-18T10:03:18.000+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:03:19.288+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:07:03.944+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}
+{"at": "2026-12-18T10:07:31.385+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:07:32.054+00:00", "event": "delivery.repeated", "request_id": "check-request_id"}
+{"at": "2026-12-18T10:14:08.348+00:00", "event": "delivery.waits", "request_id": "check-request_id", "waits_for": "no version is live"}

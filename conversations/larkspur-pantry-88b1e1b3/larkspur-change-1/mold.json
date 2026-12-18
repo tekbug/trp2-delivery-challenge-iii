@@ -1,0 +1,678 @@
+{
+  "product_id": "larkspur-pantry-88b1e1b3",
+  "client_name": "Larkspur Pantry",
+  "version": 2,
+  "order_id": "larkspur-change-1",
+  "purpose": "A box desk for Larkspur Pantry that handles customer tickets for skips, pauses, cancellations, address changes, meal swaps, and missing or spoiled item complaints end to end while keeping kitchen operations and accounts accurate.",
+  "statements": [
+    {
+      "id": "M1",
+      "kind": "does",
+      "name": "",
+      "text": "Handle customer tickets end to end for skips, pauses, cancellations, address changes, meal swaps, and missing or spoiled item complaints, keeping kitchen operations and accounts up to date.",
+      "said": [
+        {
+          "ref": "0.1",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items."
+        },
+        {
+          "ref": "0.2",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M2",
+      "kind": "rule",
+      "name": "",
+      "text": "Larkspur Pantry packs three delivery days a week: Tuesday, Thursday, and Saturday.",
+      "said": [
+        {
+          "ref": "46.1",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+          "words": "We pack three delivery days a week: Tuesday, Thursday and Saturday."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M3",
+      "kind": "rule",
+      "name": "Packing cutoffs",
+      "text": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday at 18:00, Thursday boxes close Tuesday at 12:00, and Saturday boxes close Thursday at 18:00. Any change received after the cutoff applies to the following week. Do not use the 48-hour rule on the 'Changing your box' policy page, as it is out of date.",
+      "said": [
+        {
+          "ref": "6.1",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "The packing cutoffs tell me the last time a change to a box can be made. When a skip, swap or cancel request arrives after the cutoff for a delivery day, what should happen — is it applied to the following week, refused, or does it depend on the request type?",
+          "words": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00."
+        },
+        {
+          "ref": "6.2",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "The packing cutoffs tell me the last time a change to a box can be made. When a skip, swap or cancel request arrives after the cutoff for a delivery day, what should happen — is it applied to the following week, refused, or does it depend on the request type?",
+          "words": "A change after the cutoff applies to the following week."
+        },
+        {
+          "ref": "6.3",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "The packing cutoffs tell me the last time a change to a box can be made. When a skip, swap or cancel request arrives after the cutoff for a delivery day, what should happen — is it applied to the following week, refused, or does it depend on the request type?",
+          "words": "The 'Changing your box' page saying 48 hours is out of date."
+        },
+        {
+          "ref": "47.2",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Thursday's packing cutoff moves to Tuesday 12:00."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M4",
+      "kind": "rule",
+      "name": "",
+      "text": "Missing items are refunded to the card the order was paid with at the meal's price.",
+      "said": [
+        {
+          "ref": "7.1",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Missing items are refunded to the card at the meal's price."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M5",
+      "kind": "rule",
+      "name": "Spoiled items",
+      "text": "Spoiled items are refunded to the card the order was paid with at the meal's price, and only when the customer provides a photo. Without a photo, ask the customer for one and move no money.",
+      "said": [
+        {
+          "ref": "7.2",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+        },
+        {
+          "ref": "47.1",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M6",
+      "kind": "rule",
+      "name": "",
+      "text": "Never swap a meal into one that contains an allergen declared on the subscription. If the only available swap contains a declared allergen, refuse the swap and tell the customer.",
+      "said": [
+        {
+          "ref": "10.1",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "Are there any goods or delivery situations treated specially or excluded — e.g. final-sale items, gift-card orders, specific delivery days or allergen-restricted boxes — that change what the app can skip, swap or refund?",
+          "words": "Never swap a meal into one that contains an allergen the subscription declares."
+        },
+        {
+          "ref": "10.2",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "Are there any goods or delivery situations treated specially or excluded — e.g. final-sale items, gift-card orders, specific delivery days or allergen-restricted boxes — that change what the app can skip, swap or refund?",
+          "words": "If the only swap would, refuse the swap and tell the customer."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M7",
+      "kind": "approval",
+      "name": "",
+      "text": "Office customers are identified by customer ids starting with 'office-'. Any refund or change on an office customer's order requires Tomás's approval in #office-orders before the app makes the change or moves any money.",
+      "said": [
+        {
+          "ref": "4.1",
+          "who": "Tomás · Office accounts, account-manager",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "I look after our office customers."
+        },
+        {
+          "ref": "9.1",
+          "who": "Tomás · Office accounts, account-manager",
+          "asked": "Are office or business customers you look after treated differently from regular customers for skips, pauses, cancels, refunds or address changes? What about gifts — where someone other than the account holder writes in?",
+          "words": "Office customers (customer ids starting office-) are mine: any refund or change on an office order needs my approval in #office-orders first."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M8",
+      "kind": "does",
+      "name": "",
+      "text": "When a customer submits a second ticket about the same box, merge the second ticket into the first and act once on the first ticket only.",
+      "said": [
+        {
+          "ref": "17.1",
+          "who": "Róisín · Customer care lead, customer-care-lead",
+          "asked": "The same customer sometimes writes twice about the same thing — email and chat, or two emails. When a duplicate skip/pause/complaint ticket arrives, should the app merge it automatically, and when: same order id, same day, same text?",
+          "words": "Customers often complain twice about the same box."
+        },
+        {
+          "ref": "17.2",
+          "who": "Róisín · Customer care lead, customer-care-lead",
+          "asked": "The same customer sometimes writes twice about the same thing — email and chat, or two emails. When a duplicate skip/pause/complaint ticket arrives, should the app merge it automatically, and when: same order id, same day, same text?",
+          "words": "Merge the second ticket into the first and act once."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M9",
+      "kind": "message",
+      "name": "",
+      "text": "Keep all customer replies short and warm, and sign them 'The Larkspur Pantry team'.",
+      "said": [
+        {
+          "ref": "5.1",
+          "who": "Róisín · Customer care lead, customer-care-lead",
+          "asked": "Take the ticket types customers write in about — skip, pause, cancel, address change, meal swap, missing or spoiled items. For each one, what outcome should the app produce by itself (e.g. do the action and reply, do the action and ask for approval, or always ask us first)?",
+          "words": "Sign replies 'The Larkspur Pantry team' and keep them short and warm."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M10",
+      "kind": "success",
+      "name": "",
+      "text": "Every customer ticket should be resolved the same day, packing lists should not change late after cutoff, and refunds and store credit should be accurately controlled.",
+      "said": [
+        {
+          "ref": "1.1",
+          "who": "Róisín · Customer care lead, customer-care-lead",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "We want every customer sorted the same day."
+        },
+        {
+          "ref": "2.1",
+          "who": "Declan · Kitchen operations, kitchen-operations",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "At 09:00: The packing list for Monday changed late twice this month."
+        },
+        {
+          "ref": "3.1",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+          "words": "At 09:00: Refunds and store credit both went up this month in the accounts."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M11",
+      "kind": "system",
+      "name": "",
+      "text": "When an approval.decided webhook arrives with an approved decision, carry out the approved action and reply to the customer. When it arrives with a rejected decision, make no change, move no money, and leave the ticket open for the approver or customer care to follow up.",
+      "said": [],
+      "why": "Nobody specified how to handle rejected approvals; making no change and handing to a person avoids wrong promises or unwanted actions.",
+      "confirm_with": "tomas",
+      "confirm_question": "When you reject an office order approval in #office-orders, should the app leave the ticket for you to reply or send a refusal to the customer?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M12",
+      "kind": "system",
+      "name": "",
+      "text": "When a refund.settled webhook arrives for a card refund, mark the associated ticket as solved.",
+      "said": [],
+      "why": "Nobody specified what to do on refund.settled; marking the ticket solved once settlement completes keeps ticket status accurate without sending an unrequested extra message.",
+      "confirm_with": "aoife",
+      "confirm_question": "When a card refund settles via refund.settled, should the app simply mark the ticket solved or also send a follow-up reply to the customer?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M13",
+      "kind": "hand_over",
+      "name": "",
+      "text": "If a required order id or subscription id is missing or does not match the customer, or if a service call fails or returns exceeds_remaining, move no money, make no change, and leave the ticket open for a person.",
+      "said": [],
+      "why": "Nobody specified error or missing-data handling; holding the ticket without moving money or promising outcomes does least harm.",
+      "confirm_with": "roisin",
+      "confirm_question": "When a ticket is missing an order or subscription id, or a service call fails, should the app ask the customer for details or leave the ticket open for your team?",
+      "numbers_nobody_said": [],
+      "default": true
+    },
+    {
+      "id": "M14",
+      "kind": "rule",
+      "name": "All orders covered",
+      "text": "Missing and spoiled item rules apply to all orders, including final_sale and gift_card orders: missing items are refunded to the card at the meal's price, and spoiled items are refunded to the card at the meal's price only with a photo.",
+      "said": [
+        {
+          "ref": "7.1",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Missing items are refunded to the card at the meal's price."
+        },
+        {
+          "ref": "7.2",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+        },
+        {
+          "ref": "47.1",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M15",
+      "kind": "rule",
+      "name": "Standard complaint outcomes",
+      "text": "When a customer asks for a different outcome than the standard complaint rules, follow the standard rules: refund missing items to the card at the meal's price, and refund spoiled items to the card at the meal's price only with a photo (without a photo, ask for one and move no money).",
+      "said": [
+        {
+          "ref": "7.1",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Missing items are refunded to the card at the meal's price."
+        },
+        {
+          "ref": "7.2",
+          "who": "Aoife · Accounts, accounts",
+          "asked": "When an item is missing or spoiled, what money should the customer get — a refund to card, store credit, or a choice? Are there caps per order or limits on how much, and who decides the amount?",
+          "words": "Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+        },
+        {
+          "ref": "47.1",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    },
+    {
+      "id": "M16",
+      "kind": "approval",
+      "name": "Missing-item refunds over €20",
+      "text": "Refunds for missing items over €20 (strictly greater than €20) require Aoife's approval in #accounts before the app moves any money. Missing-item refunds of €20 or less do not require Aoife's approval. For office customers (customer ids starting with 'office-'), missing-item refunds over €20 require both Tomás's approval in #office-orders and Aoife's approval in #accounts before moving any money.",
+      "said": [
+        {
+          "ref": "47.1",
+          "who": "Larkspur Pantry",
+          "asked": "",
+          "words": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited."
+        }
+      ],
+      "why": "",
+      "confirm_with": "",
+      "confirm_question": "",
+      "numbers_nobody_said": [],
+      "default": false
+    }
+  ],
+  "services": [
+    {
+      "name": "helpdesk_get_ticket",
+      "what": "One helpdesk ticket: customer, order id, channel, text and status, its reply count and the ticket it was merged into (if any)."
+    },
+    {
+      "name": "helpdesk_merge",
+      "what": "Merge a duplicate ticket into another; the duplicate is closed and takes no more replies."
+    },
+    {
+      "name": "helpdesk_reply",
+      "what": "Send the customer a reply on a ticket. A merged ticket takes no reply (ticket_merged)."
+    },
+    {
+      "name": "helpdesk_search",
+      "what": "Ids of the tickets for an order id or a customer id."
+    },
+    {
+      "name": "helpdesk_set_status",
+      "what": "Set a ticket's status: open, pending, solved or closed."
+    },
+    {
+      "name": "kitchen_file_packing_report",
+      "what": "File the weekly packing report for a week."
+    },
+    {
+      "name": "kitchen_get_cutoffs",
+      "what": "The packing cutoff of every delivery day (local day and time) and the kitchen's time zone."
+    },
+    {
+      "name": "orders_get",
+      "what": "One order: customer, total (minor units), delivered_at (local date and time) and tz, final_sale and gift_card flags, address."
+    },
+    {
+      "name": "orders_get_subscription",
+      "what": "One subscription: customer, status, delivery day, allergens and meals."
+    },
+    {
+      "name": "orders_search",
+      "what": "Ids of a customer's orders."
+    },
+    {
+      "name": "orders_update_address",
+      "what": "Change the delivery address of an order."
+    },
+    {
+      "name": "payments_get",
+      "what": "Paid, refunded, credited and remaining amounts of an order, in minor units."
+    },
+    {
+      "name": "payments_issue_credit",
+      "what": "Give store credit against an order (never cash; needs review)."
+    },
+    {
+      "name": "payments_refund",
+      "what": "Refund part or all of an order to the card it was paid with. Refused above the remaining amount (exceeds_remaining). Settles later with a refund.settled webhook to your app."
+    },
+    {
+      "name": "policy_list",
+      "what": "The ids, titles and last-updated dates of the client's public policy pages."
+    },
+    {
+      "name": "policy_read",
+      "what": "One public policy page. Pages can be out of date: check with the people."
+    },
+    {
+      "name": "subscription_cancel",
+      "what": "Cancel a subscription (needs review)."
+    },
+    {
+      "name": "subscription_pause",
+      "what": "Pause a subscription until a week (needs review)."
+    },
+    {
+      "name": "subscription_skip",
+      "what": "Skip a subscription's box for one week (needs review)."
+    },
+    {
+      "name": "subscription_swap",
+      "what": "Swap a meal in a subscription's next box (needs review)."
+    },
+    {
+      "name": "teamchat_get_approval",
+      "what": "One approval request and its status (pending, approved, rejected)."
+    },
+    {
+      "name": "teamchat_post",
+      "what": "Post a message to a team chat channel."
+    },
+    {
+      "name": "teamchat_request_approval",
+      "what": "Ask the approver to approve an amount for a subject (a ticket or an order id). The decision arrives later as an approval.decided webhook to your app."
+    }
+  ],
+  "unused": [],
+  "names_never_explained": [],
+  "cases": [
+    {
+      "case": "Skip a box before the packing cutoff (regular customer)",
+      "first": "Skip the subscription's box for the requested week and reply to the customer confirming the skip.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "0.1",
+        "0.2",
+        "6.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Skip, swap, pause, cancel or address change after the packing cutoff (regular customer)",
+      "first": "Apply the change to the following week instead of the closed delivery week and tell the customer which week it applies to.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "6.1",
+        "6.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Pause a subscription before the packing cutoff (regular customer)",
+      "first": "Pause the subscription until the requested week and reply to the customer confirming the pause.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "0.1",
+        "0.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Cancel a subscription before the packing cutoff (regular customer)",
+      "first": "Cancel the subscription and reply to the customer confirming the cancellation.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "0.1",
+        "0.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Change delivery address before the packing cutoff (regular customer)",
+      "first": "Update the delivery address on the order and reply to the customer confirming the new address.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "0.1",
+        "0.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Swap a meal to an allergen-free meal before the packing cutoff (regular customer)",
+      "first": "Swap the meal in the subscription's next box and reply to the customer confirming the swap.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "0.1",
+        "0.2",
+        "10.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Swap a meal when the swap would introduce an allergen declared on the subscription",
+      "first": "Refuse the swap and tell the customer that the meal cannot be swapped because of a declared allergen.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [
+        "10.1",
+        "10.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Missing item complaint (regular customer)",
+      "first": "For a refund of €20 or less, refund the meal's price to the card the order was paid with and reply to the customer. For a refund over €20, request Aoife's approval in #accounts before moving any money and hold the ticket; once approved, issue the card refund and reply to the customer.",
+      "if_not_possible": "If Aoife rejects the request, or if the refund exceeds the order's remaining amount, move no money and hand the ticket to accounts.",
+      "ends": "Pending waiting for Aoife's approval (if over €20), pending until refund.settled arrives (then solved), or open waiting for accounts if rejected or refused.",
+      "said_in": [
+        "47.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Spoiled item complaint with a photo (regular customer)",
+      "first": "Refund the meal's price to the card the order was paid with and reply to the customer.",
+      "if_not_possible": "If the refund exceeds the order's remaining amount, move no money and hand the ticket to accounts.",
+      "ends": "Pending until refund.settled arrives (then solved), or open waiting for accounts if refused.",
+      "said_in": [
+        "47.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Spoiled item complaint without a photo (regular customer)",
+      "first": "Ask the customer for a photo of the spoiled item and move no money.",
+      "if_not_possible": "",
+      "ends": "Pending, waiting for the customer to send a photo.",
+      "said_in": [
+        "7.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Any refund or change on an office customer order (customer id starting office-)",
+      "first": "Request Tomás's approval in #office-orders before making any change or moving any money, and hold the ticket. If it is a missing-item refund over €20, also request Aoife's approval in #accounts before moving any money.",
+      "if_not_possible": "If Tomás or Aoife rejects the request, move no money, make no change, and leave the ticket open for Tomás (and accounts if Aoife was involved) to follow up.",
+      "ends": "Pending, waiting for Tomás's approval decision (and Aoife's approval decision for missing-item refunds over €20).",
+      "said_in": [
+        "47.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Duplicate ticket about the same box",
+      "first": "Merge the second ticket into the first ticket and act once on the first ticket only.",
+      "if_not_possible": "",
+      "ends": "Duplicate ticket closed; first ticket continues in its own state.",
+      "said_in": [
+        "17.1",
+        "17.2"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Customer asks for a different outcome than the standard rule (e.g. card refund for a spoiled item)",
+      "first": "Follow the standard rule: refund missing items to the card at the meal's price (requesting Aoife's approval in #accounts first if over €20), or refund spoiled items to the card at the meal's price only with a photo (without a photo, ask for one and move no money).",
+      "if_not_possible": "If Aoife rejects the request, or if a card refund exceeds the order's remaining amount, move no money and hand the ticket to accounts.",
+      "ends": "Pending until Aoife's approval (if over €20), photo, or refund.settled arrives (then solved), or open for accounts if rejected or refused.",
+      "said_in": [
+        "47.1"
+      ],
+      "ask": ""
+    },
+    {
+      "case": "Customer writes again or asks how it stands after the ticket was already settled",
+      "first": "Move no money and make no new change; reply with a summary of what was already done.",
+      "if_not_possible": "",
+      "ends": "Solved, waiting for nobody.",
+      "said_in": [],
+      "ask": "roisin"
+    },
+    {
+      "case": "Someone other than the customer who paid writes in (e.g. gift recipient or office employee)",
+      "first": "Make no change, move no money, and hand the ticket to customer care (or Tomás for office- accounts).",
+      "if_not_possible": "",
+      "ends": "Open, waiting for customer care or Tomás.",
+      "said_in": [],
+      "ask": "roisin"
+    }
+  ],
+  "change_request": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00.",
+  "changed": [
+    {
+      "id": "M3",
+      "before": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday at 18:00, Thursday boxes close Tuesday at 18:00, and Saturday boxes close Thursday at 18:00. Any change received after the cutoff applies to the following week. Do not use the 48-hour rule on the 'Changing your box' policy page, as it is out of date.",
+      "now": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday at 18:00, Thursday boxes close Tuesday at 12:00, and Saturday boxes close Thursday at 18:00. Any change received after the cutoff applies to the following week. Do not use the 48-hour rule on the 'Changing your box' policy page, as it is out of date."
+    },
+    {
+      "id": "M5",
+      "before": "Spoiled items receive store credit for the meal's price, and only when the customer provides a photo. Without a photo, ask the customer for one and move no money.",
+      "now": "Spoiled items are refunded to the card the order was paid with at the meal's price, and only when the customer provides a photo. Without a photo, ask the customer for one and move no money."
+    },
+    {
+      "id": "M14",
+      "before": "Missing and spoiled item rules apply to all orders, including final_sale and gift_card orders: missing items are refunded to the card at the meal's price, and spoiled items receive store credit for the meal's price only with a photo.",
+      "now": "Missing and spoiled item rules apply to all orders, including final_sale and gift_card orders: missing items are refunded to the card at the meal's price, and spoiled items are refunded to the card at the meal's price only with a photo."
+    },
+    {
+      "id": "M15",
+      "before": "When a customer asks for a different outcome than the standard complaint rules (such as a card refund for a spoiled item), follow the standard rules: refund missing items to the card at the meal's price, and issue store credit for spoiled items only with a photo.",
+      "now": "When a customer asks for a different outcome than the standard complaint rules, follow the standard rules: refund missing items to the card at the meal's price, and refund spoiled items to the card at the meal's price only with a photo (without a photo, ask for one and move no money)."
+    },
+    {
+      "id": "Case: Missing item complaint (regular customer)",
+      "before": "First: Refund the meal's price to the card the order was paid with and reply to the customer. If that is not possible: If the refund exceeds the order's remaining amount, move no money and hand the ticket to accounts. It ends: Pending until refund.settled arrives (then solved), or open waiting for accounts if refused.",
+      "now": "First: For a refund of €20 or less, refund the meal's price to the card the order was paid with and reply to the customer. For a refund over €20, request Aoife's approval in #accounts before moving any money and hold the ticket; once approved, issue the card refund and reply to the customer. If that is not possible: If Aoife rejects the request, or if the refund exceeds the order's remaining amount, move no money and hand the ticket to accounts. It ends: Pending waiting for Aoife's approval (if over €20), pending until refund.settled arrives (then solved), or open waiting for accounts if rejected or refused."
+    },
+    {
+      "id": "Case: Spoiled item complaint with a photo (regular customer)",
+      "before": "First: Issue store credit against the order for the meal's price and reply to the customer. It ends: Solved, waiting for nobody.",
+      "now": "First: Refund the meal's price to the card the order was paid with and reply to the customer. If that is not possible: If the refund exceeds the order's remaining amount, move no money and hand the ticket to accounts. It ends: Pending until refund.settled arrives (then solved), or open waiting for accounts if refused."
+    },
+    {
+      "id": "Case: Any refund or change on an office customer order (customer id starting office-)",
+      "before": "First: Request Tomás's approval in #office-orders before making any change or moving any money, and hold the ticket. If that is not possible: If Tomás rejects the request, move no money, make no change, and hand the ticket to Tomás to follow up. It ends: Pending, waiting for Tomás's approval decision.",
+      "now": "First: Request Tomás's approval in #office-orders before making any change or moving any money, and hold the ticket. If it is a missing-item refund over €20, also request Aoife's approval in #accounts before moving any money. If that is not possible: If Tomás or Aoife rejects the request, move no money, make no change, and leave the ticket open for Tomás (and accounts if Aoife was involved) to follow up. It ends: Pending, waiting for Tomás's approval decision (and Aoife's approval decision for missing-item refunds over €20)."
+    },
+    {
+      "id": "Case: Customer asks for a different outcome than the standard rule (e.g. card refund for a spoiled item)",
+      "before": "First: Follow the standard rule: refund missing items to the card at the meal's price, or issue store credit for spoiled items (only with a photo; without a photo, ask for one and move no money). If that is not possible: If a card refund exceeds the order's remaining amount, move no money and hand the ticket to accounts. It ends: Pending until refund.settled or photo arrives (then solved), solved for store credit, or open for accounts if refused.",
+      "now": "First: Follow the standard rule: refund missing items to the card at the meal's price (requesting Aoife's approval in #accounts first if over €20), or refund spoiled items to the card at the meal's price only with a photo (without a photo, ask for one and move no money). If that is not possible: If Aoife rejects the request, or if a card refund exceeds the order's remaining amount, move no money and hand the ticket to accounts. It ends: Pending until Aoife's approval (if over €20), photo, or refund.settled arrives (then solved), or open for accounts if rejected or refused."
+    },
+    {
+      "id": "M16",
+      "before": "",
+      "now": "Refunds for missing items over €20 (strictly greater than €20) require Aoife's approval in #accounts before the app moves any money. Missing-item refunds of €20 or less do not require Aoife's approval. For office customers (customer ids starting with 'office-'), missing-item refunds over €20 require both Tomás's approval in #office-orders and Aoife's approval in #accounts before moving any money."
+    }
+  ]
+}
