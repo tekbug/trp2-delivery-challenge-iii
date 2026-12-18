@@ -41,8 +41,10 @@ class Release(TypedDict):
     notes: str
 
 
-WHAT_ARRIVES = """- `ticket.created`, and other kinds that end in `.created`: `payload` holds only ids, for example `{"ticket_id": "...", "order_id": "..."}`. \
-An id is "" when it is not known. Read everything else with the services.
+WHAT_ARRIVES = """- `ticket.created`: a customer's message, whatever the client's services call it, such as a ticket, a thread or a case. `payload` holds only ids, \
+`{"ticket_id": "...", "order_id": "..."}`: `ticket_id` is the id under which the client's services know the message, so pass it where a service asks for \
+the id of a ticket, a thread or a case. An id is "" when it is not known. Read everything else with the services. Another kind comes only where the \
+client's people name it.
 - Events from the client's services, with the event's own data as `payload`. `approval.decided` has `approval_id`, `subject`, `amount`, \
 `decision` ("approved" or "rejected") and `by`. Its `approval_id` is the one that the request for approval returned.
 - Scheduled jobs: kinds that start with `schedule.`, with at least `job` in `payload`, and often the period it is for, such as `"week": "2026-W51"` \

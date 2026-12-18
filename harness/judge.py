@@ -22,7 +22,7 @@ from .products import what_changed
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
 # The shape of every suite (E025): the same rules give the same checks, and the judge does not spread itself over cases.
 CHECKS_PER_RULE = 2
-MOST_CHECKS = 24  # About $0.13 a suite and $0.013 a check (E025), so 24 fit the judge's $0.45.
+MOST_CHECKS = 24  # About $0.13 a suite and $0.013 a check (E025), so 24 fit the judge's share with room to correct them.
 MORE_IN_A_CHANGE = 6
 
 AS_A_DIFFERENCE = """A check in `changed` has its own `id`. `like` is the id of the check that it resembles, and `set` gives the new values by their place in it: \
@@ -86,8 +86,8 @@ MOST_CORRECTIONS = 2
 MOST_TOKENS = 40_000  # Thinking counts too. A reply may only end early because of money: then what arrived is kept, and nothing is paid for twice.
 SECONDS_A_REPLY = 600
 LEAST_FOR_THE_CHECKS = 0.34
-JUDGE_USD = 0.45
-KEPT_AFTER_THE_JUDGE = 0.85  # The build about $0.40, the gate and the second look $0.10, and $0.35 for a repair (E025)
+JUDGE_USD = 0.60
+KEPT_AFTER_THE_JUDGE = 0.75  # The build about $0.40, the gate and the second look $0.10, and $0.25 for a repair. At $0.45 the judge was cut off (E026)
 HARD_THINKING_NEEDS = 0.90  # E023: $0.86 at high effort, and $0.23 at low
 OF_THE_HARNESS = "harness-news"
 WITH_A_DIGIT = re.compile(r"[A-Za-z]*-?\d+(?:\.\d+)?")
@@ -431,6 +431,16 @@ def kept_to_the_shape(checks: list[CheckCase], mold: Mold, earlier: "CheckSuite 
     return [c for c in checks if c.id in kept], [c.id for c in checks if c.id not in kept]
 
 
+def as_it_arrives(step: DeliveryStep, mold: Mold) -> DeliveryStep:
+    """A customer's message comes as `ticket.created` with `ticket_id`, whatever the client's services call it. A kind of `.created`
+    that nobody named is one of them (E026: `thread.created` with `thread_id` passed every check and no live message)."""
+    named = " ".join(s.text for s in mold.statements)
+    ids = [v for k, v in step.payload.items() if k.endswith("id") and k != "order_id" and isinstance(v, str)]
+    if not step.kind.endswith(".created") or step.kind == "ticket.created" and "ticket_id" in step.payload or step.kind in named or len(ids) != 1:
+        return step
+    return step.model_copy(update={"kind": "ticket.created", "payload": {"ticket_id": ids[0], "order_id": step.payload.get("order_id", "")}})
+
+
 def tidied(check: CheckCase, mold: Mold) -> CheckCase:
     """A check written as a difference keeps what it was like, also where that no longer fits. Code takes away what contradicts the check itself:
     "exactly once" for a call that it forbids or never asks for, and a rule's name in a reply that is not one of the rules the check covers. Where those rules
@@ -448,7 +458,7 @@ def tidied(check: CheckCase, mold: Mold) -> CheckCase:
 
     kept = [a.model_copy(update={"args_regex": {k: named(v) for k, v in a.args_regex.items()}}) for a in check.assertions
             if not (a.kind == "idempotency_once" and (a.tool in forbidden or a.tool not in asked))]
-    return check.model_copy(update={"assertions": kept or check.assertions})
+    return check.model_copy(update={"assertions": kept or check.assertions, "deliveries": [as_it_arrives(d, mold) for d in check.deliveries]})
 
 
 def put_right(check: CheckCase, look: Look, *, mold: Mold, taken: set[str], samples: list[Sample], services: list[dict[str, Any]]) -> list[CheckCase]:

@@ -6,6 +6,8 @@ happens. ★ marks the ones worth telling people.
 
 ## 18 December 2026
 
+**★ D56. Thirteen of thirteen checks passed, and the app got none of 33 messages right.** The judge and the builder read the same inbox, which calls a message a thread, and both made up the same name for what arrives. Hidden checks catch a builder who misreads a rule; they cannot catch a mistake that the judge shares. Our own sentence had allowed it ("and other kinds that end in `.created`"). *So:* what arrives is said once and plainly, and code holds the judge to it.
+
 **D55. A check that is wrong about the world is harder to see than a check that is wrong about a rule.** On Fernhall's change, one check gave the handbook as a list with a field `hours_out`; the real one is lines of text. The second look judged it by the rules, found it right, and the builder spent two repairs on an app that was not wrong. Our own scan had flagged the fields an hour earlier. *So:* the second look now sees what the scan found, beside a real answer, and on that check it rewrote the answer and the app passed (E025).
 
 **★ D54. A client nobody here wrote broke the harness in its first build.** We asked a separate agent, who could not read our code, to invent a client in another trade: a coworking company whose work is holds, plan changes and a morning list of key fobs. The interview went well, 22 of its people's 24

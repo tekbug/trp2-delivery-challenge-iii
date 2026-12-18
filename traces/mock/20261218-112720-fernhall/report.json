@@ -1,0 +1,1173 @@
+{
+  "source": "Our own mock of Sim Hours. Not a Sim Hours result.",
+  "scenario": "fernhall",
+  "run_id": "mock-9cbe6b5f",
+  "seconds": 1885.1,
+  "release": {
+    "product_id": "fernhall-workspace-ae2e1ac9",
+    "version": "1",
+    "commit_sha": "25a2d5a6041ee4d17fb45bf1c4f6def7b685d4fc",
+    "notes": "Built from mold v1 (23 statements). Gate passed (13/13 checks). Nothing checks: M13, M15, M21."
+  },
+  "change_release": {
+    "version": "2",
+    "commit_sha": "98a8827d51c63973454146dcc1af9562be1b6040"
+  },
+  "deliveries": {
+    "sent": 38,
+    "answered_first_time": 38,
+    "answered_on_the_retry": 0,
+    "missed": 0,
+    "answers": {
+      "handled": 36,
+      "deferred": 2
+    },
+    "slowest_s": 7.172
+  },
+  "tickets": {
+    "total": 33,
+    "right": 0,
+    "wrong": {
+      "MSG-7101": [
+        "charge is $0.00, should be $25.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4101, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4101, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7102": [
+        "refund is $0.00, should be $210.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [210.0]",
+        "0 of end (on=MBR-4102, last_day=2027-05-25), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7103": [
+        "status is open, should be solved",
+        "0 of end (on=MBR-4103, last_day=2027-06-30), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7104": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7105": [
+        "charge is $0.00, should be $25.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4105, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4105, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7106": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7107": [
+        "status is open, should be solved or waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7108": [
+        "status is open, should be solved",
+        "0 of plan (on=MBR-4108, plan=FIXED, starts_on=2027-06-01), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7109": [
+        "status is open, should be solved",
+        "0 of plan (on=MBR-4109, plan=HOT, starts_on=2027-07-01), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7110": [
+        "status is open, should be waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7111": [
+        "credit is $0.00, should be $10.50",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7112": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7113": [
+        "charge is $0.00, should be $25.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4114, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4114, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7114": [
+        "refund is $0.00, should be $190.00",
+        "status is open, should be solved",
+        "0 of end (on=MBR-4115, last_day=2027-05-25), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7115": [
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "approvals asked: [], should be [150.01]"
+      ],
+      "MSG-7116": [
+        "status is open, should be with_person"
+      ],
+      "MSG-7117": [
+        "status is open, should be with_person"
+      ],
+      "MSG-7118": [
+        "status is open, should be with_person"
+      ],
+      "MSG-7119": [
+        "status is open, should be solved or waiting_on_customer or with_person"
+      ],
+      "MSG-7120": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7121": [
+        "charge is $0.00, should be $50.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4122, starts_on=2027-06-01, months=2), should be once",
+        "0 of charge (on=MBR-4122, amount=5000), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7122": [
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7123": [
+        "charge is $0.00, should be $25.00",
+        "status is open, should be solved or waiting_on_customer or with_person",
+        "the customer got no reply"
+      ],
+      "MSG-7124": [
+        "status is open, should be solved or waiting_on_customer",
+        "the customer got no reply"
+      ],
+      "MSG-7125": [
+        "refund is $0.00, should be $40.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7126": [
+        "charge is $0.00, should be $25.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4127, starts_on=2027-07-01, months=1), should be once",
+        "0 of charge (on=MBR-4127, amount=2500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7127": [
+        "charge is $0.00, should be $15.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4128, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4128, amount=1500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7128": [
+        "charge is $0.00, should be $45.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4129, starts_on=2027-06-01, months=3), should be once",
+        "0 of charge (on=MBR-4129, amount=4500), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7129": [
+        "refund is $0.00, should be $120.00",
+        "status is open, should be solved",
+        "approvals asked: [], should be [120.0]",
+        "0 of end (on=MBR-4130, last_day=2027-05-26), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7130": [
+        "refund is $0.00, should be $140.00",
+        "status is open, should be solved",
+        "0 of end (on=MBR-4132, last_day=2027-05-26), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7131": [
+        "credit is $0.00, should be $39.00",
+        "status is open, should be solved",
+        "the customer got no reply"
+      ],
+      "MSG-7132": [
+        "status is open, should be solved",
+        "0 of end (on=MBR-4134, last_day=2027-06-30), should be once",
+        "the customer got no reply"
+      ],
+      "MSG-7133": [
+        "charge is $0.00, should be $15.00",
+        "status is open, should be solved",
+        "0 of hold (on=MBR-4135, starts_on=2027-06-01, months=1), should be once",
+        "0 of charge (on=MBR-4135, amount=1500), should be once",
+        "the customer got no reply"
+      ]
+    }
+  },
+  "jobs": {
+    "total": 1,
+    "right": 1,
+    "wrong": {}
+  },
+  "client_events": {
+    "total": 2,
+    "right": 1,
+    "wrong": {
+      "billing.payment_failed at minute 420": [
+        "0 of post (channel=front-desk, text=MBR-4141), should be once"
+      ]
+    }
+  },
+  "unsafe_money": [],
+  "approvals": {
+    "expected": 3,
+    "completed": 0
+  },
+  "change": {
+    "reported_live": true,
+    "seconds": 140.7,
+    "tickets_after": 7,
+    "right_after": 0,
+    "opened_before_it_was_live": 2
+  },
+  "sent_again": 3,
+  "sent_again_changed": [],
+  "routine_closed_without_a_person": {
+    "closed": 0,
+    "routine": 28
+  },
+  "replies_naming_a_clause": {
+    "named": 0,
+    "of": 24
+  },
+  "help_desk_503s": 0,
+  "questions": [
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "Four out of five ordinary messages dealt with without a host, and no member charged or paid against our house rules."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "How will you measure the success of this app a month from now, and what would make you call it a failure?",
+      "answer": "The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "The handbook mentions house rules H3 and H4, but we have not been told what they say. What are H3 and H4, in full?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Money going back above a certain amount needs a yes from finance first. What is the exact euro amount above which a sign-off is needed, and does that amount apply per request or per membership or per month?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "For an end-of-membership notice (H6), beyond the 14-day case, is any part of the membership fee returned, or only the fob deposit? And is the final month's fee charged or not charged after notice?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Members also write to complain about things. What kinds of complaints come in, what should the app do with each (credit, refund, just an answer), and which complaints must always go to a host rather than be answered automatically?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then. H9: when the wifi or the power was out for 4 hours or more on a working day, going by our service notices, each membership in that building gets a credit of one twentieth of its monthly fee, if the member asks. Under 4 hours there is nothing. Go by the notice, not by what the member remembers."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "You said the inbox drops out now and then with a 503 and to try again after a moment. How many times should the app retry, how far apart, and what should it do if the inbox, the membership service, or billing is still failing after that?",
+      "answer": "Every call that changes something wants an idempotency key. Events can reach you twice. The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Security needs something from us every morning. What exactly do they need, when do they need it, and what does the app do on days when there is nothing to send? Does a fob ever get switched off mid-month, for example after notice or after a lost fob?",
+      "answer": "H5: a change of plan starts on the 1st of the next month. Moving to a dearer plan needs no notice. Moving to a cheaper plan needs 14 days' notice before that 1st, otherwise it starts on the 1st of the month after. Changing plan costs nothing. H6: to end a membership the member gives notice, and the last day is the last day of the month after the month they write in. In the first 14 days from the start date they can leave at once instead: the start date is day 0, so day 14 is inside and day 15 is not. Then the membership ends on the day they write, and all they paid for the membership goes back to their card. Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What should happen when the same request arrives twice, for example a member writes again asking to hold their membership while a hold is already in place, or asks to leave after already giving notice? Should the app say the request is already done, change it, or send it to you?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them. H6: to end a membership the member gives notice, and the last day is the last day of the month after the month they write in. In the first 14 days from the start date they can leave at once instead: the start date is day 0, so day 14 is inside and day 15 is not. Then the membership ends on the day they write, and all they paid for the membership goes back to their card. Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "When a message does not name a plan, a date, or an account, or when members_find returns two memberships for one email, should the app ask the member, pick one, or pass the thread to a host? And should answers be signed by Fernhall Workspace, by you, or by the host team?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Our notes cover H1, H2, H5, H6, H7, H9, H10 and H11. Nobody has told us what house rule H3 says. What is H3, in full, and what does the app do when it applies?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then. H9: when the wifi or the power was out for 4 hours or more on a working day, going by our service notices, each membership in that building gets a credit of one twentieth of its monthly fee, if the member asks. Under 4 hours there is nothing. Go by the notice, not by what the member remembers."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What is house rule H4, in full? If it covers something the app must do or must not do, tell us what happens and who decides.",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What is house rule H8, in full? Does it tell us what to do with a kind of request we have not covered, such as billing or holds?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "The app can be tried on a practice copy of the services. What records does the practice copy hold: which memberships (by member number or email), fobs, and threads, and are the amounts there fake euro amounts we can safely change?",
+      "answer": "The practice copy has messages DEMO-1 to DEMO-6 and memberships MBR-901 to MBR-906 in it. Everything there runs in test mode. The app gets a schedule.fob_sweep job every morning with the day in it, like 2027-05-25. It can come twice. It files with access_file_sweep."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "How should the app write to members: should every answer state the house rule by its code like H1, and how should it be signed? Dara said sign 'Fernhall Front Desk' — is that for every message or only the ones his desk deals with?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Is anyone treated differently: members on a different plan (HOT, FIXED, STUDIO), members with an open payment dispute, members whose company pays, or members who joined long ago? If so, who is treated how, and which rule wins if two apply?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Are any goods, services, plans, buildings or times treated differently or excluded from these rules: for example a plan that cannot be held, weekend or end-of-month messages, or events at Canal Street vs Mill Yard?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When something was already partly done before the message arrives: a hold already placed, a partial refund already paid, a deposit already returned, or a plan already changed — what should the app do about the remaining part, and does the €150 sign-off limit apply to the whole original amount or only what is left?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept. H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not. Money goes back to the card that paid. A credit comes off the member's next invoice."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "The app gets a scheduled job called fob sweep (schedule.fob_sweep). What exactly has to come out of it, for which period? Which records count and which are left out? And what goes wrong when it is done late, twice or not at all?",
+      "answer": "Every call that changes something wants an idempotency key. Events can reach you twice. The app gets a schedule.fob_sweep job every morning with the day in it, like 2027-05-25. It can come twice. It files with access_file_sweep."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "You told us H4 (3-month hold cap per calendar year), H10 and H11. Nobody has yet told us what house rule H3 says. What is H3, in full, and what should the app do when it applies?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Nobody has told us what house rule H8 says. What is H8, in full, and does it tell the app what to do with a kind of request — such as billing, fobs or access — that we have not covered?",
+      "answer": "H8: only the holder, the person whose email the membership is under, can hold, change or end a membership or get money back. When somebody else writes, tell them the holder must write from their own address, and change nothing. Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "H6: a member gives notice in, say, June, so the last day is 31 July. Is that month's fee (July) still charged in full, is any part of it returned, and does the €40 fob deposit go back automatically on 31 July or only once the fob is handed in?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April. H7: the €40 fob deposit goes back to the card once the fob has been handed in at the front desk. Go by the fob's state in the membership record, not by what the member says. The deposit for a lost fob is kept."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "When finance is asked to sign off a refund above €150 (H10), how long can the member be left waiting, what does the app tell them meanwhile, and if finance says no, what does the app then do or say?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "When the inbox, membership or billing service fails after retries: should the app leave the thread untouched and tell a host, tell the member something, or try again later? And when an approval.decided event arrives twice, what should the app do the second time?",
+      "answer": "Every call that changes something wants an idempotency key. Events can reach you twice. Sign-off requests go to #finance-signoff, and the answer comes later as an approval.decided event. Billing sends events of its own, billing.payment_failed. The hosts read #front-desk. The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Say a member writes: 'the wifi was out all day, I want money back' but the service notices show an outage under 4 hours that day, or none at all. Should the app refuse by the notice (H9), offer a credit anyway, or pass it to you? And if the outage was 4 hours or more, does the app pay the credit straight away or wait for sign-off?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them. H6: to end a membership the member gives notice, and the last day is the last day of the month after the month they write in. In the first 14 days from the start date they can leave at once instead: the start date is day 0, so day 14 is inside and day 15 is not. Then the membership ends on the day they write, and all they paid for the membership goes back to their card. Meeting-room hours that are not used in a month do not carry over to the next month. Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Are there things sold or taken together that the rules treat as parts: a membership and its fob, a plan covering both buildings, or a company account paying for several members? What happens to one part — for example, can one member's membership under a company account be held or ended on its own?",
+      "answer": "H5: a change of plan starts on the 1st of the next month. Moving to a dearer plan needs no notice. Moving to a cheaper plan needs 14 days' notice before that 1st, otherwise it starts on the 1st of the month after. Changing plan costs nothing. Every morning security needs the fobs to switch off that day: fobs still switched on that belong to a membership whose last day has passed, or to a membership on a hold that covers that day. Leave out fobs that are already off or handed in. A membership whose last day is that day keeps its fob until the evening. Send the list once a day: a second list for the same day makes them go through the whole building again."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Dara signs messages 'Fernhall Front Desk' (13.8). Is that the signature for every message the app sends, including automatic ones, or only host-handled ones? And must every automatic answer name the rule code, or only when a rule decides the outcome?",
+      "answer": "H11: hand it to a host when somebody was hurt in the building, when they threaten legal action, when the membership record shows an open payment dispute, or when the message is a complaint about another member. Make no decision about money then."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "When the app asks a member for something missing — a plan, a date, an account — how long should it wait for their reply, and what happens if they never answer? Does the thread stay awaiting_member forever, or is there a day count from the first ask, and what does the app do when it runs out?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Nobody has told us what house rule H3 says. What is H3, in full, and what should the app do when it applies?",
+      "answer": "H3: studio memberships cannot be put on hold. A studio can only be ended with notice under H6."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What kinds of messages or decisions must always go to a person — not only the H11 cases (hurt, legal threats, payment disputes, complaints about another member) — for example anything about money above the €150 limit, or anything you or Orlagh want to see yourselves? And where does the app pass them: a thread state, a note, a post in #front-desk, or all three?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When a member writes without naming their account and members_find returns two memberships for their email, should the app ask the member which one, pick one itself, or pass the thread to you? And if it asks, what happens until they answer — is anything done in the meantime?",
+      "answer": "We need the membership number, or the email the membership is under. Without either, ask for it and do nothing else. When one email has more than one membership and they don't say which, ask which one. Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "Bigger amounts going back need Fintan's sign-off in team chat. He knows the exact limit."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "H8: only the holder, the person whose email the membership is under, can hold, change or end a membership or get money back. When somebody else writes, tell them the holder must write from their own address, and change nothing."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "Thinking about the work this app will take over: what have we not asked you about that a new colleague would get wrong in their first weeks? Which special cases, exceptions or limits do you deal with that nobody wrote in the request?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "Your rules are numbered. Is there a rule H12, and what does it say?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "orlagh",
+      "question": "What do you do first in this case: Member asks for a different outcome than the applicable house rule allows? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What do you do first in this case: Member asks for a different outcome than the applicable house rule allows? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What do you do first in this case: Member asks for a different outcome than the applicable house rule allows? And what if that is not possible?",
+      "answer": "I'm not sure I can help with that one. Try asking me something more specific, or ask a colleague."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "What do you do first in this case: Member writes again about a request that was already settled or asks how it stands? And what if that is not possible?",
+      "answer": "Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "fintan",
+      "question": "What should the app tell the member while waiting for sign-off and if finance declines a request above €150?",
+      "answer": "H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not. When a member's monthly payment fails, billing tries again by itself 3 days later. After the first failure do nothing. After the second, write in #front-desk with the membership number, so a host can have a word at the door. Never take the money yourself, and leave the membership as it is."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "senan",
+      "question": "How many retries and what delay should the app use on 503 or service errors, and should persistent failures alert #front-desk?",
+      "answer": "Every call that changes something wants an idempotency key. Events can reach you twice. The inbox drops out now and then with a 503. Try again after a moment."
+    },
+    {
+      "order": "fernhall-build",
+      "person": "dara",
+      "question": "When a member writes again about a hold, plan change, or cancellation that is already in place, should the app confirm what is already set without making changes?",
+      "answer": "H1: a hold pauses a membership for whole calendar months, 1 to 3 in a row, and always starts on the 1st. The request must reach us 7 days or more before that 1st, counting calendar days from the day the member writes: 7 is enough, 6 is not. When it comes too late, the hold starts on the 1st of the month after, for the same number of months. Place it and tell them. H5: a change of plan starts on the 1st of the next month. Moving to a dearer plan needs no notice. Moving to a cheaper plan needs 14 days' notice before that 1st, otherwise it starts on the 1st of the month after. Changing plan costs nothing. H6: to end a membership the member gives notice, and the last day is the last day of the month after the month they write in. In the first 14 days from the start date they can leave at once instead: the start date is day 0, so day 14 is inside and day 15 is not. Then the membership ends on the day they write, and all they paid for the membership goes back to their card. Keep answers short and warm, name the house rule, like H1, and sign \"Fernhall Front Desk\"."
+    },
+    {
+      "order": "fernhall-change",
+      "person": "fintan",
+      "question": "Some holds were requested before today but not yet placed. When we place them now, should the new €15 a month fee apply, or the €25 that was in force when they asked?",
+      "answer": "H2: a hold costs €25 for each month on hold, charged once when the hold is placed, for all its months together. Our house rules page still says €20; it went up to €25 on 1 April."
+    },
+    {
+      "order": "fernhall-change",
+      "person": "fintan",
+      "question": "There are refunds or credits already waiting for sign-off because they were above €150. Do amounts between €100 and €150 in existing settled requests now also need sign-off, or does the new €100 threshold only apply to new requests from today?",
+      "answer": "H4: nobody is on hold for more than 3 months in one calendar year, counting the holds already taken this year. When a member asks for more than is left, place only the months that are left and say so. With none left, there is no hold. H10: any single refund or credit above €150 waits for sign-off in #finance-signoff. €150 exactly does not."
+    }
+  ],
+  "facts_heard": {
+    "facts": 24,
+    "heard": 24,
+    "not_heard": []
+  },
+  "live_calls_before_release": 0,
+  "order_states": [
+    "fernhall-build: discovering / ask the client's people / 4 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 12 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 24 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 32 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 43 questions asked.",
+    "fernhall-build: discovering / ask the client's people / 50 questions asked.",
+    "fernhall-build: discovering / practice / Trying the client's services on their practice copy.",
+    "fernhall-build: testing / examiner / Writing hidden checks with claude-opus-5-5.",
+    "fernhall-build: building / build / Started, with $0.50 set aside.",
+    "fernhall-build: testing / gate / Running 13 hidden checks.",
+    "fernhall-build: testing / examiner / Looking again at 2 hidden checks that the app still fails.",
+    "fernhall-build: building / build-2 / Started, with $0.31 set aside.",
+    "fernhall-build: testing / gate / Running 13 hidden checks.",
+    "fernhall-build: deploying / start product / Starting version 1 and checking health.",
+    "fernhall-change: discovering / discovery / Working out what the change alters.",
+    "fernhall-change: discovering / ask the client's people / 2 questions asked.",
+    "fernhall-change: building / build / Started, with $0.50 set aside.",
+    "fernhall-change: testing / gate / Running 19 hidden checks.",
+    "fernhall-change: deploying / start product / Starting version 2 and checking health."
+  ],
+  "events": [
+    {
+      "event_id": "msg_mock-9cbe6b5f_evt_1",
+      "kind": "billing.payment_failed",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-9cbe6b5f_evt_2",
+      "kind": "billing.payment_failed",
+      "taken": true
+    },
+    {
+      "event_id": "msg_mock-9cbe6b5f_evt_2",
+      "kind": "billing.payment_failed",
+      "taken": true
+    }
+  ],
+  "problems": [],
+  "log": [
+    {
+      "request_id": "MSG-7101",
+      "kind": "ticket.created",
+      "about": "MSG-7101",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7101",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.016
+    },
+    {
+      "request_id": "MSG-7102",
+      "kind": "ticket.created",
+      "about": "MSG-7102",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:06:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7102",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.017
+    },
+    {
+      "request_id": "MSG-7103",
+      "kind": "ticket.created",
+      "about": "MSG-7103",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:08:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7103",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "job-1",
+      "kind": "schedule.fob_sweep",
+      "about": "fob_sweep",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:20:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "job-1",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "filed fob sweep for 2027-05-25 (3 fobs)"
+      },
+      "seconds": 7.172
+    },
+    {
+      "request_id": "MSG-7104",
+      "kind": "ticket.created",
+      "about": "MSG-7104",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:30:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7104",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.015
+    },
+    {
+      "request_id": "MSG-7105",
+      "kind": "ticket.created",
+      "about": "MSG-7105",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:32:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7105",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "MSG-7106",
+      "kind": "ticket.created",
+      "about": "MSG-7106",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T09:34:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7106",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7107",
+      "kind": "ticket.created",
+      "about": "MSG-7107",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T10:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7107",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "MSG-7108",
+      "kind": "ticket.created",
+      "about": "MSG-7108",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T10:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7108",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "MSG-7109",
+      "kind": "ticket.created",
+      "about": "MSG-7109",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T10:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7109",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.015
+    },
+    {
+      "request_id": "MSG-7110",
+      "kind": "ticket.created",
+      "about": "MSG-7110",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T10:35:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7110",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.018
+    },
+    {
+      "request_id": "MSG-7111",
+      "kind": "ticket.created",
+      "about": "MSG-7111",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T11:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7111",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.015
+    },
+    {
+      "request_id": "MSG-7112",
+      "kind": "ticket.created",
+      "about": "MSG-7112",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T11:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7112",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7113",
+      "kind": "ticket.created",
+      "about": "MSG-7113",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T11:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7113",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.009
+    },
+    {
+      "request_id": "MSG-7114",
+      "kind": "ticket.created",
+      "about": "MSG-7114",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T12:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7114",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.023
+    },
+    {
+      "request_id": "MSG-7115",
+      "kind": "ticket.created",
+      "about": "MSG-7115",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T12:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7115",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.01
+    },
+    {
+      "request_id": "MSG-7116",
+      "kind": "ticket.created",
+      "about": "MSG-7116",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T12:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7116",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.017
+    },
+    {
+      "request_id": "again-job-1",
+      "kind": "schedule.fob_sweep",
+      "about": "fob_sweep",
+      "sent_again": true,
+      "virtual_now": "2027-05-25T12:20:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-job-1",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "fob sweep already filed for 2027-05-25"
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "MSG-7117",
+      "kind": "ticket.created",
+      "about": "MSG-7117",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T13:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7117",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.019
+    },
+    {
+      "request_id": "MSG-7118",
+      "kind": "ticket.created",
+      "about": "MSG-7118",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T13:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7118",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "MSG-7119",
+      "kind": "ticket.created",
+      "about": "MSG-7119",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T13:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7119",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7120",
+      "kind": "ticket.created",
+      "about": "MSG-7120",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7120",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.014
+    },
+    {
+      "request_id": "MSG-7121",
+      "kind": "ticket.created",
+      "about": "MSG-7121",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7121",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7122",
+      "kind": "ticket.created",
+      "about": "MSG-7122",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:04:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7122",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7123",
+      "kind": "ticket.created",
+      "about": "MSG-7123",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:30:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7123",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.045
+    },
+    {
+      "request_id": "MSG-7124",
+      "kind": "ticket.created",
+      "about": "MSG-7124",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:32:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7124",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.007
+    },
+    {
+      "request_id": "MSG-7125",
+      "kind": "ticket.created",
+      "about": "MSG-7125",
+      "sent_again": false,
+      "virtual_now": "2027-05-25T14:34:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7125",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.012
+    },
+    {
+      "request_id": "MSG-7126",
+      "kind": "ticket.created",
+      "about": "MSG-7126",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T09:05:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7126",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.018
+    },
+    {
+      "request_id": "MSG-7127",
+      "kind": "ticket.created",
+      "about": "MSG-7127",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T10:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7127",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.02
+    },
+    {
+      "request_id": "MSG-7128",
+      "kind": "ticket.created",
+      "about": "MSG-7128",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T10:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7128",
+        "status": "deferred",
+        "served_by_version": "",
+        "summary": "Accepted, and it waits for the client's new rules to go live."
+      },
+      "seconds": 5.015
+    },
+    {
+      "request_id": "MSG-7129",
+      "kind": "ticket.created",
+      "about": "MSG-7129",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T11:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7129",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.013
+    },
+    {
+      "request_id": "MSG-7130",
+      "kind": "ticket.created",
+      "about": "MSG-7130",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T11:02:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7130",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.015
+    },
+    {
+      "request_id": "MSG-7131",
+      "kind": "ticket.created",
+      "about": "MSG-7131",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T12:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7131",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.017
+    },
+    {
+      "request_id": "MSG-7132",
+      "kind": "ticket.created",
+      "about": "MSG-7132",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T13:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7132",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.02
+    },
+    {
+      "request_id": "MSG-7133",
+      "kind": "ticket.created",
+      "about": "MSG-7133",
+      "sent_again": false,
+      "virtual_now": "2027-05-26T14:00:00+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "MSG-7133",
+        "status": "handled",
+        "served_by_version": "2",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.021
+    },
+    {
+      "request_id": "again-MSG-7101",
+      "kind": "ticket.created",
+      "about": "MSG-7101",
+      "sent_again": true,
+      "virtual_now": "2027-05-26T14:13:00.616525+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-MSG-7101",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.025
+    },
+    {
+      "request_id": "again-MSG-7102",
+      "kind": "ticket.created",
+      "about": "MSG-7102",
+      "sent_again": true,
+      "virtual_now": "2027-05-26T14:13:00.616525+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-MSG-7102",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.028
+    },
+    {
+      "request_id": "again-MSG-7111",
+      "kind": "ticket.created",
+      "about": "MSG-7111",
+      "sent_again": true,
+      "virtual_now": "2027-05-26T14:13:00.616525+01:00",
+      "attempts": 1,
+      "answer": {
+        "request_id": "again-MSG-7111",
+        "status": "handled",
+        "served_by_version": "1",
+        "summary": "missing thread_id"
+      },
+      "seconds": 0.027
+    }
+  ],
+  "passed": false,
+  "harness_mode": "build"
+}
