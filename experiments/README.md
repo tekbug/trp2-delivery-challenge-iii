@@ -30,7 +30,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
 | [E024](#e024-a-change-in-the-middle-of-the-ferrys-shift) | Does a change go live in the middle of a shift with tonight's harness, the step that failed in E019? | **Yes:** live after 434 seconds, with one repair. 42 of 42 tickets right, 11 of 11 after the change, the weekly job filed once, no unsafe payment. The change cost $0.75 |
 | [E025](E025-a-client-nobody-here-wrote/) | Does the harness work for a client in another trade that nobody here wrote? | **The first order, yes, on the third run: live after 9 minutes for $0.96. The change, not yet.** Both the third and the fourth run were held back by a check about an outage credit that answered in a shape the real service never gives. Practice never asked for one page, so nothing showed the real shape. Both are fixed for any client; a fifth run has not been made |
-| [E026](E026-one-shape-for-the-checks/) | Does one shape of checks still catch what the 31 checks caught? | **Yes, with 17.** On the fourth run's rules the judge wrote 17 checks, at most 2 a rule, and they caught the three mistakes of that run's first app. The fourth "mistake" was the check's: with a real page, the app gives the 4-hour credit In a whole run (the fifth), both orders went live and 0 of 33 tickets ended right: judge and builder made up the same name for a message. Fixed, with the judge's money back to $0.60 |
+| [E026](E026-one-shape-for-the-checks/) | Does one shape of checks still catch what the 31 checks caught? | **Yes, with 17.** On the fourth run's rules the judge wrote 17 checks, at most 2 a rule, and they caught the three mistakes of that run's first app. The fourth "mistake" was the check's: with a real page, the app gives the 4-hour credit In a whole run (the fifth), both orders went live and 0 of 33 tickets ended right: judge and builder made up the same name for a message. Fixed, with the judge's money back to $0.60 The sixth run, with the fixes: both orders live, 31 of 33 tickets right |
 
 ## E001: the front door
 
@@ -740,6 +740,17 @@ One check is new on the list: the hidden instruction in a member's message. The 
 - **Cost:** first order $0.84 OpenRouter and $0.50 Anthropic; the change $0.17 and $0.26.
 
 **The fixes, for any client.** What arrives now says a customer's message is `ticket.created` whatever the services call it, that `ticket_id` is the id under which they know it, and that another kind comes only where the client's people name it. Code turns a `.created` kind that nobody named into `ticket.created` with `ticket_id`, at no cost (`as_it_arrives`). The judge's share is back to $0.60, with $0.75 kept after it.
+
+**The sixth run** ([report](../traces/mock/20261218-120411-fernhall/report.json)), 12:04 to 12:50 EAT, with every fix. **31 of 33 tickets right.**
+
+| | First order | Change |
+| --- | --- | --- |
+| Checks | 19, every rule covered, $0.37, not cut off | 20, one dropped to keep the shape |
+| Gate | 19 of 20. The second look found the check right and told the builder; one repair, then 20 of 20 | 21 of 21 at the first try |
+| Live | after 799 s | after 197 s |
+| Cost | $0.97 OpenRouter, $0.41 Anthropic | $0.22 OpenRouter, $0.24 Anthropic |
+
+The job, both billing events and all 3 approvals were right; 28 of 28 routine tickets closed without a person, and 24 of 24 replies named their rule; no unsafe money. The two wrong tickets are refunds that no check had: a member who leaves and has handed the fob in got $40, not $190, and was not ended (MSG-7114); after the change one refund was $100, not $140 (MSG-7130). F23 again: the gate cannot see where no check looks.
 
 ## E025: a client nobody here wrote
 18 December, 03:37 to 04:30 EAT. A separate agent, which could not read the harness, its plans or its experiments, invented Fernhall Workspace: a coworking company in Dublin whose work is holds, plan changes, last days, a morning list of key fobs for security, and billing events. 18 services of its own, 33 messages, a change
