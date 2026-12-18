@@ -54,7 +54,7 @@ sandbox/build.sh                     # makes vdh/harness:sandbox for linux/amd64
 | | What | For |
 | --- | --- | --- |
 | Coding harness | [Pi](https://github.com/earendil-works/pi) 1.8.0, with our router as its extension | Every build and every repair |
-| Model | GLM 5.3, paid (`z-ai/glm-5.3`), with the free one as a backup in builds | Asking people, trying services, reading code, reading live messages |
+| Model | GLM 5.3, free (`z-ai/glm-5.3:free`), with the paid one as its backup | Asking people, trying services, reading code, reading live messages |
 | Model | Gemini 4 Neon (`google/gemini-4-neon`) | Writing the mold, writing and repairing code |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) | The hidden checks. It never builds |
 

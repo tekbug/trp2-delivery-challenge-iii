@@ -25,10 +25,11 @@ class Offer:
     share_of_list_price: float = 1.0
 
 
+GLM_FREE = Offer("z-ai/glm-5.3:free")
 GLM = Offer("z-ai/glm-5.3", ("z-ai",))
 NEON = Offer("google/gemini-4-neon", ("google-ai-studio", "google-vertex/global"))
 NEON_NOT_URGENT = Offer("google/gemini-4-neon", ("google-ai-studio/flex",), 0.5)
-EVERY_MODEL = (GLM, NEON_NOT_URGENT, NEON)
+EVERY_MODEL = (GLM_FREE, GLM, NEON_NOT_URGENT, NEON)
 OPUS_MODEL = "claude-opus-5-5"
 OPUS_USD_PER_MILLION: dict[str, float] = {"input": 4.0, "output": 20.0, "cacheRead": 0.20, "cacheWrite": 5.0}
 

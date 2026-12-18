@@ -3,7 +3,7 @@
 # The step-up, step-down and hold numbers are still Week 1's. Nothing has been tuned for these models, so each one is a
 # starting guess here.
 
-version: 2.4.0
+version: 2.5.0
 effective: 2026-12-18
 
 # Judges the finished work, so it may never be one of the models below. The router refuses to start if it is.
@@ -12,12 +12,12 @@ judge: anthropic/claude-opus-5-5
 # The only models the router may use. Tier 0 reads, tier 1 writes and debugs. On one tier, the first that is awake is
 # used and the others are its backup.
 models:
-  - id: openrouter/z-ai/glm-5.3
-    tier: 0
-    note: Paid, and pinned to its maker's own service in models.json, so price and quality stay the same. First since 18 December, the user's decision.
   - id: openrouter/z-ai/glm-5.3:free
     tier: 0
-    note: The same model, free, from one shared provider that is often busy. Only a backup.
+    note: Free, from one shared provider that is often busy, so it has a backup. First again since the night of 18 December, the user's decision, because the paid one cost about what Neon does.
+  - id: openrouter/z-ai/glm-5.3
+    tier: 0
+    note: The same model, paid, and pinned to its maker's own service in models.json, so price and quality stay the same.
   - id: openrouter/google/gemini-4-neon
     tier: 1
     note: Writes the code and debugs it.

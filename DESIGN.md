@@ -38,7 +38,7 @@ Each order may spend $1. A stage sets its share aside before it starts, and is r
 | Run the checks, release | Code, no model | nothing | Pass or fail must be the same every time |
 | Read a live message | GLM 5.3, Neon as its backup | not part of the order | One small call for a delivery |
 
-The paid GLM is tried first, then Neon. In a build the free GLM stands in before Neon does. A model that fails is rested and the next one goes on. Every change of model is recorded
+The free GLM is tried first, then the paid one, then Neon. A model that fails is rested and the next one goes on. Every change of model is recorded
 with its reason and with what the calls before and after it cost ([RESULTS.md](RESULTS.md), [planning/ROUTER.md](planning/ROUTER.md)).
 
 ## The checks, and how builders are kept from them

@@ -9,7 +9,7 @@ import pytest
 
 from harness.contract import World as WorldAccess
 from harness.discovery import CLOSING_QUESTION, OPENING_QUESTION, Discovery, people_in
-from harness.models import GLM, NEON, NEON_NOT_URGENT, MeteredModel, ModelFailed, OutOfMoney, Purse, Upstream
+from harness.models import GLM, GLM_FREE, NEON, NEON_NOT_URGENT, MeteredModel, ModelFailed, OutOfMoney, Purse, Upstream
 from harness.mold import NO_REASON, Answered, Conversation, Corrections, DraftStatement, grounded, names_after_the_last, names_never_explained, numbers, sentences
 from harness.orders import OrderRun
 from harness.serve import serving
@@ -292,7 +292,7 @@ async def test_the_half_price_offer_may_write_twice_as_much(tmp_path):
 async def test_a_round_of_questions_that_runs_away_is_cut_and_tried_again(tmp_path):
     it = case(tmp_path, ROUND, ROUND, cut_off=("NextQuestions", 1))
     await it.discover()
-    assert {b["max_tokens"] for b in it.mind.bodies if b["model"] == GLM.model} == {4000}
+    assert {b["max_tokens"] for b in it.mind.bodies if b["model"] == GLM_FREE.model} == {4000}
     assert len(it.world.asked) == 6 and "stopped early" not in it.stage()["note"]
 
 
@@ -342,17 +342,18 @@ async def test_a_model_that_stays_down_fails_the_stage(tmp_path):
 
 
 async def test_glm_asks_and_neon_writes(tmp_path):
-    it = case(tmp_path, ROUND)
+    it = case(tmp_path, ROUND, down=(GLM_FREE.model,))
     it.options = {"writer_effort": "high"}
     await it.discover()
     asked = [(b["response_format"]["json_schema"]["name"], b["model"], b.get("provider", {}).get("only")) for b in it.mind.bodies]
-    assert asked == [("NextQuestions", GLM.model, ["z-ai"])] * 3 + [("Draft", NEON.model, ["google-ai-studio/flex"])]
-    assert [b["reasoning"]["effort"] for b in it.mind.bodies] == ["low"] * 3 + ["high"]
-    nobody_cheap = case(tmp_path / "down", ROUND, down=(GLM.model, "google-ai-studio/flex"))
+    assert asked == ([("NextQuestions", GLM_FREE.model, None)] * 2 + [("NextQuestions", GLM.model, ["z-ai"])] * 3
+                     + [("Draft", NEON.model, ["google-ai-studio/flex"])])
+    assert [b["reasoning"]["effort"] for b in it.mind.bodies] == ["low"] * 5 + ["high"]
+    nobody_cheap = case(tmp_path / "down", ROUND, down=(GLM_FREE.model, GLM.model, "google-ai-studio/flex"))
     assert len((await nobody_cheap.discover()).statements) == 4
     order = [(b["model"], b.get("provider", {}).get("only")) for b in nobody_cheap.mind.bodies]
     flex, full = (NEON.model, [*NEON_NOT_URGENT.providers]), (NEON.model, [*NEON.providers])
-    assert order == [(GLM.model, ["z-ai"])] * 2 + [flex] * 2 + [full] * 3 + [flex] * 2 + [full]
+    assert order == [(GLM_FREE.model, None)] * 2 + [(GLM.model, ["z-ai"])] * 2 + [flex] * 2 + [full] * 3 + [flex] * 2 + [full]
 
 
 async def test_what_someone_says_again_is_one_source(tmp_path):

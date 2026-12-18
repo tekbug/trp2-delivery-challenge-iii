@@ -14,7 +14,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from harness.__main__ import ROOT, read_env_file
-from harness.models import GLM, NEON, OPUS_MODEL
+from harness.models import GLM, GLM_FREE, NEON, OPUS_MODEL
 from harness.serve import serving
 
 IMAGE = "vdh/harness:sandbox"
@@ -31,7 +31,7 @@ def for_the_box(url: str) -> str:
 class ModelService:
     """Passes a call on to the real service with our own key, which the harness in the sandbox never sees."""
 
-    def __init__(self, models: tuple[str, ...] = (GLM.model, NEON.model, OPUS_MODEL)):
+    def __init__(self, models: tuple[str, ...] = (GLM_FREE.model, GLM.model, NEON.model, OPUS_MODEL)):
         self.key = secrets.token_hex(16)
         self.models = models
         self.app = Starlette(routes=[Route("/openai/v1/models", self._list), Route("/openai/v1/chat/completions", self._openai, methods=["POST"]),

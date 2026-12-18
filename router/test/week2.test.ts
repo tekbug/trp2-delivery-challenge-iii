@@ -12,8 +12,8 @@ import { runChild } from "../src/subtask.ts";
 
 type Rec = Record<string, any>;
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const [FIRST, BACKUP, NEON] = ["openrouter/z-ai/glm-5.3", "openrouter/z-ai/glm-5.3:free", "openrouter/google/gemini-4-neon"];
-const BUSY = "429 z-ai/glm-5.3 is temporarily rate-limited upstream";
+const [FIRST, BACKUP, NEON] = ["openrouter/z-ai/glm-5.3:free", "openrouter/z-ai/glm-5.3", "openrouter/google/gemini-4-neon"];
+const BUSY = "429 z-ai/glm-5.3:free is temporarily rate-limited upstream";
 const MISSING = '404 {"error":{"message":"model is not offered"}}';
 const split = (id: string) => ({ provider: id.slice(0, id.indexOf("/")), id: id.slice(id.indexOf("/") + 1) });
 
@@ -60,7 +60,7 @@ function session(opts: { memory?: string; ceiling?: string; branch?: Rec[] } = {
 }
 const memoryFile = () => join(mkdtempSync(join(tmpdir(), "router-memory-")), "models.jsonl");
 
-test("R1: GLM's backup is the free GLM, not the dear model; only when both are down does Neon read", async () => {
+test("R1: free GLM's backup is the paid GLM, not the dear model; only when both are down does Neon read", async () => {
 	const s = session();
 	assert.equal(await s.ask({ reason: "user" }), FIRST);
 	s.fail(FIRST, BUSY);
@@ -353,7 +353,7 @@ test("every model of the policy has a price, and free GLM is added to Pi, which 
 	const prices = JSON.parse(readFileSync(here("../prices.json"), "utf8")).models;
 	assert.deepEqual(Object.keys(prices).sort(), policy.models.map((m) => m.id).sort());
 	const added = JSON.parse(readFileSync(here("../models.json"), "utf8")).providers.openrouter.models.map((m: Rec) => `openrouter/${m.id}`);
-	assert.deepEqual(added, [BACKUP]);
+	assert.deepEqual(added, [FIRST]);
 });
 
 test("a model that reads may answer at length, never at the length of a whole app", async () => {
