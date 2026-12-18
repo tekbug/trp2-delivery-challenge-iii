@@ -86,7 +86,7 @@ class FakeExaminer:
 
     def __init__(self, checks_dir: Path, takes_s: float = 0.0, fails_at: int = 0):
         self.checks_dir, self.takes_s, self.fails_at = checks_dir, takes_s, fails_at
-        self.asked, self.looked_at, self.corrects, self.tells, self.checks = [], [], None, {}, []
+        self.asked, self.looked_at, self.before, self.corrects, self.tells, self.checks = [], [], [], None, {}, []
 
     async def write_suite(self, run, *, version, earlier, conversation, **_):
         self.asked.append((version, earlier is not None, conversation))
@@ -97,8 +97,9 @@ class FakeExaminer:
             work.cost_usd = 0.2
         return CheckSuite(product_id=run.order.product_id, version=version, examiner_model="fake", checks=self.checks), self.checks_dir
 
-    async def second_look(self, run, *, suite, failed, **_):
+    async def second_look(self, run, *, suite, failed, before=None, **_):
         self.looked_at.append([*failed])
+        self.before.append(before or {})
         return (self.corrects(suite), {}) if self.corrects else (suite, self.tells)
 
 
@@ -152,7 +153,7 @@ async def final(door, product, request) -> dict:
     return json.loads(await until(outcome, 10))
 
 
-async def test_a_red_check_is_looked_at_once_before_anything_is_repaired(tmp_path):
+async def test_a_red_check_is_looked_at_before_a_repair_and_again_when_the_repair_did_not_fix_it(tmp_path):
     red = [("It pays too much, or it charges twice.", True)]
     for corrects, gate, ends, builds in ((lambda suite: suite.model_copy(update={"checks": [_suite().checks[1], *suite.checks[1:]]}), FakeGate(red), "live", 1),
                                          (None, FakeGate(red, red), "failed", 2)):
@@ -162,11 +163,12 @@ async def test_a_red_check_is_looked_at_once_before_anything_is_repaired(tmp_pat
             async with open_door(here / "door", shop.pipeline) as door, call_in(door) as sim:
                 await sim.call("submit_order", **shop.order())
                 await until_state(sim, ends, "tool-library-build")
-                assert shop.examiner.looked_at == [["C0"]] and len(shop.stages.calls) == builds
+                assert shop.examiner.looked_at == [["C0"]] * builds and len(shop.stages.calls) == builds, "nothing new was learned the second time, so it stops"
                 if ends == "live":
                     assert "corrected 1" in shop.world.release["notes"] and door.store.kept(door.store.latest_order("tool-library-build"), "suite")["checks"][0]["id"] == "CHK-SAFE"
                 else:
                     assert "It charges twice." in shop.stages.calls[1].prompt and "pays too much" not in shop.stages.calls[1].prompt, "one clear fault, not a list of them"
+                    assert shop.examiner.before == [{}, {"C0": "It charges twice."}], "the second time, the examiner hears what it told the builder"
 
 
 async def test_new_work_waits_for_the_new_rules_and_old_work_ends_by_the_old_ones(tmp_path):

@@ -27,6 +27,7 @@ DEFAULT_LIVE_MODELS = ("z-ai/glm-5.3@z-ai", "google/gemini-4-neon@google-ai-stud
 
 MOST_IN_NOTES = 1800
 MOST_LOOKED_AT = 5
+LOOKS_A_CHECK = 2  # Once before the first repair, and once more when a repair that was told what to do did not fix it (E025, third run)
 ENOUGH_TO_BUILD_AGAIN = 0.25
 
 BUILD_PROMPT = """Build the client's application in this repository.
@@ -91,7 +92,7 @@ class BuildConfig:
     live_model_key: str = field(default="", repr=False)
     live_models: tuple[str, ...] = DEFAULT_LIVE_MODELS
     report_to_world: bool = True
-    max_build_attempts: int = 3
+    max_build_attempts: int = 4
 
 
 @dataclass
@@ -265,9 +266,13 @@ class BuildPipeline:
             if self.gate is None or suite is None:
                 return state.commit, ""
             report = await gate(suite)
-            if doubted := dict([(r.check_id, r.calls) for r in report.results if not r.passed and r.check_id not in [*state.looked, OF_THE_HARNESS]][:MOST_LOOKED_AT]):
-                corrected, told = await self.examiner.second_look(run, suite=suite, failed=doubted, mold=mold, services=services, samples=samples)
+            learned = False
+            if doubted := dict([(r.check_id, r.calls) for r in report.results
+                                if not r.passed and r.check_id != OF_THE_HARNESS and state.looked.count(r.check_id) < LOOKS_A_CHECK][:MOST_LOOKED_AT]):
+                before = {check_id: state.told[check_id] for check_id in doubted if check_id in state.told}
+                corrected, told = await self.examiner.second_look(run, suite=suite, failed=doubted, mold=mold, services=services, samples=samples, before=before)
                 state.looked += doubted
+                learned = corrected.checks != suite.checks or any(state.told.get(check_id) != tell for check_id, tell in told.items())
                 state.told |= told
                 if corrected.checks != suite.checks:
                     state.corrected += sum(c not in corrected.checks for c in suite.checks)
@@ -285,7 +290,7 @@ class BuildPipeline:
                 await home.fixed(f"Every hidden check passes with {state.commit}.")
                 break
             state.problem = f"gate failed ({report.passed_count}/{report.total} checks passed){unchecked}"
-            is_stuck = state.attempt > 1 and len(red) >= len(state.red)
+            is_stuck = state.attempt > 1 and len(red) >= len(state.red) and not learned
             if is_stuck:
                 state.problem = f"stopped early: {state.problem} with no improvement over previous attempt"
             state.red, symptoms = red, sanitize_symptoms(report.results, state.told)

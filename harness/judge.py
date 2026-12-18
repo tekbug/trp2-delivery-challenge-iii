@@ -519,7 +519,8 @@ def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[
 MOST_OF_A_REAL_ANSWER = 1500
 
 
-def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, list[dict[str, Any]]]], services: list[dict[str, Any]], samples: list[Sample]) -> str:
+def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, list[dict[str, Any]]]], services: list[dict[str, Any]], samples: list[Sample],
+                              before: dict[str, str] | None = None) -> str:
     cited = {rule for check, _ in failed.values() for rule in check.covers_rules}
     rules = []
     for s in mold.statements:
@@ -532,8 +533,15 @@ def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, lis
     for check, calls in failed.values():
         made = [{k: v for k, v in c.items() if v and k != "duplicate_key"} for c in calls if not c.get("duplicate_key")]
         parts.append(f"## Check {check.id}\n\n{check.model_dump_json(exclude_defaults=True)}\n\nThe calls that the app made, in order:\n\n{json.dumps(made, ensure_ascii=False)}"
-                     + _never_given(check, samples, calls))
+                     + _never_given(check, samples, calls) + _told_before((before or {}).get(check.id, "")))
     return "\n\n".join(parts)
+
+
+def _told_before(tell: str) -> str:
+    if not tell:
+        return ""
+    return (f"\n\nYou looked at this check before, found it right, and told the builder: “{tell}” The app was repaired since, and these are the calls of the "
+            "repaired app. If it now does what you told and still fails, the check is likely wrong: find where. If it does not, say more plainly what a right app does.")
 
 
 def _never_given(check: CheckCase, samples: list[Sample], calls: list[dict[str, Any]] = ()) -> str:
@@ -640,9 +648,9 @@ class Examiner:
         return suite, dest
 
     async def second_look(self, run: OrderRun, *, suite: CheckSuite, failed: dict[str, list[dict[str, Any]]], mold: Mold, services: list[dict[str, Any]],
-                          samples: list[Sample] = ()) -> tuple[CheckSuite, dict[str, str]]:
+                          samples: list[Sample] = (), before: dict[str, str] | None = None) -> tuple[CheckSuite, dict[str, str]]:
         """The same checks, with the wrong ones among the failed corrected, and for each of the others what the builder may hear.
-        `failed` holds the calls that the app made in each."""
+        `failed` holds the calls that the app made in each. `before` holds what the builder was told about a check that a repair did not fix."""
         purse = Purse(min(self.look_usd, run.left_usd()))
         client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort=self.effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
@@ -654,7 +662,7 @@ class Examiner:
         with run.stage("judge-again", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
-                user, then = _what_a_second_look_needs(mold, asked, services, samples), ""
+                user, then = _what_a_second_look_needs(mold, asked, services, samples, before or {}), ""
                 for _ in range(2):
                     sent = await client.ask(SECOND_LOOK, user, SecondLook, purpose="second look", least_tokens=600, most_tokens=MOST_TOKENS, then=then)
                     problems = []
