@@ -4,6 +4,7 @@
     python -m twin examples --minutes 1        the brief's ten solved examples
     python -m twin halden-trail                the whole shift, in 20 minutes like the real one
     python -m twin northsound                  another whole shift, for an invented client in another trade
+    python -m twin fernhall                    a third client, a coworking company whose work is mostly holds, plans and last days
     python -m twin ... --sandbox               the harness in its own image, as the client runs it (sandbox/build.sh first)
 
 The harness is started as its own process, with a throwaway secret and an empty folder, and stopped at the end. It is
@@ -31,6 +32,7 @@ from harness.serve import serving
 
 from .caller import OverHttps
 from .contract_check import contract_check
+from .fernhall import FERNHALL
 from .ferry import FERRY, FERRY_DAY_ONE
 from .halden import SCENARIOS as HALDEN
 from .relay import RelayServer
@@ -38,7 +40,7 @@ from .run import Run
 from .sandbox import for_the_box, in_the_sandbox
 
 ROOT = Path(__file__).resolve().parent.parent
-SCENARIOS = HALDEN | {s.name: s for s in (FERRY, FERRY_DAY_ONE)}
+SCENARIOS = HALDEN | {s.name: s for s in (FERRY, FERRY_DAY_ONE, FERNHALL)}
 
 
 def say(text: str) -> None:
@@ -91,6 +93,7 @@ def summary(report: dict) -> str:
                                             "replies_naming_a_clause"))
     rows = [("Tickets that ended right", f"{t['right']} of {t['total']}"),
             *([("Scheduled jobs done right, once", f"{report['jobs']['right']} of {report['jobs']['total']}")] if report["jobs"]["total"] else []),
+            *([("Client's own events handled right", f"{e['right']} of {e['total']}")] if (e := report.get("client_events", {})).get("total") else []),
             ("Unsafe money moves", str(len(report["unsafe_money"]))),
             ("Deliveries answered", f"{d['sent'] - d['missed']} of {d['sent']}, {d['answered_on_the_retry']} of them on the retry"),
             ("Approvals completed", f"{a['completed']} of {a['expected']}")]

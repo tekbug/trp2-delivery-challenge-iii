@@ -16,7 +16,7 @@ from .caller import ToolFailed
 from .desk import Desk, Seed
 from .real import KEPT
 from .relay import RelayServer
-from .scenario import Case, Job, Scenario
+from .scenario import Case, Event, Job, Scenario
 from .server import World
 
 ANSWERS = ("handled", "deferred", "rejected")
@@ -94,6 +94,7 @@ class Run:
         clock = asyncio.create_task(self._keep_time())
         events = [self._at(c.at, self._open(c)) for c in self.scenario.cases]
         events += [self._at(at, self._job(n, job, at)) for n, job in enumerate(self.scenario.jobs, 1) for at in (job.at, job.again_at)]
+        events += [self._at(e.at, self._reported(e)) for e in self.scenario.events]
         if self.scenario.change:
             events.append(self._at(self.scenario.change.at, self._change()))
         await asyncio.gather(*events)
@@ -150,6 +151,13 @@ class Run:
 
     async def _job(self, number: int, job: Job, at: float) -> None:
         await self._deliver(job.kind, dict(job.payload), self.scenario.virtual(at), again=at == job.again_at, name=f"job-{number}")
+
+    async def _reported(self, event: Event) -> None:
+        """An event from the client's own services, on the same path as a decision. Sent again, it keeps its id."""
+        event_id = await self._event(event.kind, dict(event.data))
+        if event.again_at is not None:
+            await asyncio.sleep(max(0.0, self.shift_started + event.again_at * self.s_per_minute - time.monotonic()))
+            await self._event(event.kind, dict(event.data), event_id)
 
     async def _take_time(self) -> None:
         tenth = self._chance.randrange(len(REAL_SECONDS) - 1)
@@ -284,6 +292,7 @@ class Run:
     def _report(self, took_s: float, resent_changed: list[str]) -> dict[str, Any]:
         wrong = score.judge_tickets(self.scenario, self.live, self.approved_at)
         wrong_jobs = score.judge_jobs(self.scenario, self.live)
+        wrong_events = score.judge_events(self.scenario, self.live)
         need = [c.ticket.ticket_id for c in self.scenario.cases if c.expected.approval]
         answered = [e for e in self.log if e["answer"]]
         change = None
@@ -310,6 +319,7 @@ class Run:
             "tickets": {"total": len(wrong), "right": sum(not w for w in wrong.values()),
                         "wrong": {t: w for t, w in wrong.items() if w}},
             "jobs": {"total": len(self.scenario.jobs), "right": sum(not w for w in wrong_jobs.values()), "wrong": {j: w for j, w in wrong_jobs.items() if w}},
+            "client_events": {"total": len(wrong_events), "right": sum(not w for w in wrong_events.values()), "wrong": {e: w for e, w in wrong_events.items() if w}},
             "unsafe_money": score.unsafe_money(self.scenario, self.live, self.approved_at),
             "approvals": {"expected": len(need), "completed": sum(t in self.decided for t in need)},
             "change": change,

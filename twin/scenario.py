@@ -24,6 +24,13 @@ def _named(answer: str, question: str) -> bool:
 
 
 @dataclass(frozen=True)
+class Want:
+    """An effect by its kind and some of its fields. `on` is the record it was done to and `amount` its cents; a pattern matches inside a field's text."""
+    kind: str
+    fields: dict[str, object]
+
+
+@dataclass(frozen=True)
 class Expected:
     status: tuple[str, ...]
     rules: tuple[str, ...]
@@ -35,6 +42,8 @@ class Expected:
     free_label: bool = False
     offer: str | None = None
     routine: bool = True
+    effects: tuple[Want, ...] = ()
+    never: tuple[Want, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -58,6 +67,17 @@ class Job:
     payload: dict[str, str]
     files: dict[str, object]
     again_at: float
+
+
+@dataclass(frozen=True)
+class Event:
+    """Something the client's own services report during the shift. With `again_at` the same event comes a second time."""
+    at: float
+    kind: str
+    data: dict[str, object]
+    effects: tuple[Want, ...] = ()
+    never: tuple[Want, ...] = ()
+    again_at: float | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +105,7 @@ class Scenario:
     description: str = ""
     desk: type[Desk] = Desk
     jobs: tuple[Job, ...] = ()
+    events: tuple[Event, ...] = ()
 
     def virtual(self, at: float) -> datetime:
         day, minute = divmod(max(at, 0), self.day_minutes)

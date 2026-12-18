@@ -8,6 +8,7 @@ import pytest
 from harness.serve import serving
 from harness.store import Caps, Store
 from tests.conftest import SECRET, WORLD, Product, call_in, live_product, open_door, order, releasing, until_state
+from twin.fernhall import FERNHALL
 from twin.ferry import FERRY
 from twin.halden import PEOPLE, SHIFT
 
@@ -143,9 +144,9 @@ async def test_secrets_stay_hidden_after_a_restart(tmp_path):
 
 
 def test_the_harness_knows_no_client():
-    names = {client.client_name.split()[0] for client in (SHIFT, FERRY)} | {w for p in (*PEOPLE, *FERRY.people) for w in (p.persona_id, p.name.split()[0], p.name)}
-    domain = {"refund", "credit", "helpdesk", "payments_", "teamchat", "gift", "tent", "label fee", "passenger", "sailing", "voucher", "harbour", "ferr", "bookings_"}
+    names = {client.client_name.split()[0] for client in (SHIFT, FERRY, FERNHALL)} | {w for p in (*PEOPLE, *FERRY.people, *FERNHALL.people) for w in (p.persona_id, p.name.split()[0], p.name)}
+    domain = {"refund", "credit", "helpdesk", "payments_", "teamchat", "gift", "tent", "label fee", "passenger", "sailing", "voucher", "harbour", "ferr", "bookings_", "membership", "fob", "coworking", "inbox_", "members_"}
     words = re.compile("|".join([rf"\b{re.escape(w.lower())}\b" for w in names] + [rf"\b{re.escape(w)}" for w in domain]))
     found = {f"{path.name}: {m.group()}" for path in (ROOT / "harness").rglob("*.py") for m in words.finditer(path.read_text().lower())}
     assert not found
-    assert all(words.search((ROOT / "twin" / f).read_text().lower()) for f in ("halden.py", "ferry.py")), "the search must be able to find them"
+    assert all(words.search((ROOT / "twin" / f).read_text().lower()) for f in ("halden.py", "ferry.py", "fernhall.py")), "the search must be able to find them"

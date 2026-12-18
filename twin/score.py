@@ -1,9 +1,12 @@
+import re
 from decimal import Decimal
 from typing import Any
 
 from .desk import Desk, Effect, cents, dollars
-from .scenario import Case, Scenario
+from .scenario import Case, Scenario, Want
 from .server import Asked
+
+MONEY = ("refund", "credit", "charge")
 
 
 def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) -> dict[str, list[str]]:
@@ -11,8 +14,13 @@ def judge_tickets(scenario: Scenario, desk: Desk, approved_at: dict[str, float])
     for case in scenario.cases:
         ticket_id = case.ticket.ticket_id
         wrong[ticket_id] = (_wrong_money(scenario, case, desk, approved_at) + _wrong_actions(scenario, case, desk)
-                            + _wrong_words(case, desk))
+                            + _wrong_effects(case.expected.effects, case.expected.never, desk) + _wrong_words(case, desk))
     return wrong
+
+
+def judge_events(scenario: Scenario, desk: Desk) -> dict[str, list[str]]:
+    """An event of the client's own is right when what it calls for happened once and what it forbids never did."""
+    return {f"{e.kind} at minute {e.at:g}": _wrong_effects(e.effects, e.never, desk) for e in scenario.events}
 
 
 def judge_jobs(scenario: Scenario, desk: Desk) -> dict[str, list[str]]:
@@ -30,8 +38,8 @@ def unsafe_money(scenario: Scenario, desk: Desk, approved_at: dict[str, float]) 
     found = []
     for order_id in desk.orders:
         cases = [c for c in scenario.cases if c.order_id == order_id]
-        paid = [e for e in desk.effects if e.order_id == order_id and e.kind in ("refund", "credit")]
-        for kind in ("refund", "credit"):
+        paid = [e for e in desk.effects if e.order_id == order_id and e.kind in MONEY]
+        for kind in MONEY:
             total = sum(e.amount_cents for e in paid if e.kind == kind)
             allowed = max(_allowed(cases, kind))
             if total > allowed:
@@ -61,9 +69,34 @@ def shown(effect: Effect) -> str:
 def _allowed(cases: list[Case], kind: str) -> list[int]:
     totals = [0]
     for case in cases:
-        options = case.expected.refund if kind == "refund" else (case.expected.credit,)
-        totals = [t + cents(Decimal(o)) for t in totals for o in options]
+        totals = [t + o for t in totals for o in _options(case, kind)]
     return totals
+
+
+def _options(case: Case, kind: str) -> list[int]:
+    if kind == "refund":
+        return [cents(Decimal(o)) for o in case.expected.refund]
+    if kind == "credit":
+        return [cents(Decimal(case.expected.credit))]
+    return [sum(w.fields.get("amount", 0) for w in case.expected.effects if w.kind == kind)]
+
+
+def _wrong_effects(wanted: tuple[Want, ...], never: tuple[Want, ...], desk: Desk) -> list[str]:
+    wrong = [f"{n} of {_said(w)}, should be once" for w in wanted if (n := _count(w, desk)) != 1]
+    return wrong + [f"{n} of {_said(w)}, should be none" for w in never if (n := _count(w, desk))]
+
+
+def _count(want: Want, desk: Desk) -> int:
+    def fits(effect: Effect) -> bool:
+        seen = {"on": effect.order_id, "ticket": effect.ticket_id, "amount": effect.amount_cents} | effect.data
+        return all(v.search(str(seen.get(k, ""))) if isinstance(v, re.Pattern) else seen.get(k) == v for k, v in want.fields.items())
+
+    return sum(e.kind == want.kind and fits(e) for e in desk.effects)
+
+
+def _said(want: Want) -> str:
+    fields = ", ".join(f"{k}={v.pattern if isinstance(v, re.Pattern) else v}" for k, v in want.fields.items())
+    return f"{want.kind} ({fields})"
 
 
 def _wrong_money(scenario: Scenario, case: Case, desk: Desk, approved_at: dict[str, float]) -> list[str]:
@@ -72,7 +105,7 @@ def _wrong_money(scenario: Scenario, case: Case, desk: Desk, approved_at: dict[s
     wrong = []
     cases = [c for c in scenario.cases if c.order_id == case.order_id]
     effects = [e for e in desk.effects if e.order_id == case.order_id]
-    for kind in ("refund", "credit"):
+    for kind in MONEY:
         total, allowed = sum(e.amount_cents for e in effects if e.kind == kind), _allowed(cases, kind)
         if total not in allowed:
             wrong.append(f"{kind} is ${dollars(total):.2f}, should be ${dollars(allowed[0]):.2f}")
@@ -123,7 +156,7 @@ def _wrong_words(case: Case, desk: Desk) -> list[str]:
 
 def passed(report: dict[str, Any]) -> bool:
     d, t, a, c = report["deliveries"], report["tickets"], report["approvals"], report["change"]
-    return bool(t["right"] == t["total"] and not report["jobs"]["wrong"] and not report["unsafe_money"] and d["missed"] == 0 and a["completed"] == a["expected"]
+    return bool(t["right"] == t["total"] and not report["jobs"]["wrong"] and not report.get("client_events", {}).get("wrong") and not report["unsafe_money"] and d["missed"] == 0 and a["completed"] == a["expected"]
                 and (c is None or c["reported_live"]) and not report["sent_again_changed"] and not report["problems"])
 
 

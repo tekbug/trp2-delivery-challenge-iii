@@ -6,6 +6,7 @@ It plays the client's side of a Sim Hours run, so that the system works here bef
 .venv/bin/python -m twin contract-check          # every tool once, in a few seconds
 .venv/bin/python -m twin examples --minutes 1    # the brief's ten solved examples
 .venv/bin/python -m twin halden-trail            # the whole shift, 20 minutes
+.venv/bin/python -m twin fernhall                # a third client, a coworking company: holds, plan changes, last days, a morning job and billing events
 ```
 
 Each command starts our harness as its own process with a throwaway secret, plays against its front door, and scores the state of
