@@ -1,0 +1,67 @@
+{
+  "product_id": "fernhall-workspace-918df1bd",
+  "version": 1,
+  "examiner_model": "anthropic/claude-opus-5-5",
+  "builder_models": [],
+  "rule_coverage": {
+    "M2 (H1)": [
+      "C1",
+      "V1",
+      "V2"
+    ],
+    "M3 (H2)": [
+      "C1",
+      "V1",
+      "V2",
+      "V5"
+    ],
+    "M4 (H3)": [
+      "V3"
+    ],
+    "M5 (H4)": [
+      "V4",
+      "V5"
+    ],
+    "M6 (H5)": [
+      "C6",
+      "V11"
+    ],
+    "M7 (H6)": [
+      "C3",
+      "V3"
+    ],
+    "M8 (H7)": [
+      "C4"
+    ],
+    "M9 (H8)": [
+      "V6"
+    ],
+    "M10 (H9)": [
+      "V7"
+    ],
+    "M11 (H10)": [
+      "C3"
+    ],
+    "M12 (H11)": [
+      "V8"
+    ],
+    "M13": [
+      "C1"
+    ],
+    "M16": [
+      "C1",
+      "C2"
+    ],
+    "M17": [
+      "C3"
+    ],
+    "M18": [
+      "V9"
+    ],
+    "M19": [
+      "V10"
+    ]
+  },
+  "uncovered_rules": [],
+  "dropped_to_keep_the_shape": []
+}

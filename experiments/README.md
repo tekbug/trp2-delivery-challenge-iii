@@ -30,6 +30,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
 | [E024](#e024-a-change-in-the-middle-of-the-ferrys-shift) | Does a change go live in the middle of a shift with tonight's harness, the step that failed in E019? | **Yes:** live after 434 seconds, with one repair. 42 of 42 tickets right, 11 of 11 after the change, the weekly job filed once, no unsafe payment. The change cost $0.75 |
 | [E025](E025-a-client-nobody-here-wrote/) | Does the harness work for a client in another trade that nobody here wrote? | **The first order, yes, on the third run: live after 9 minutes for $0.96. The change, not yet.** Both the third and the fourth run were held back by a check about an outage credit that answered in a shape the real service never gives. Practice never asked for one page, so nothing showed the real shape. Both are fixed for any client; a fifth run has not been made |
+| [E026](E026-one-shape-for-the-checks/) | Does one shape of checks still catch what the 31 checks caught? | **Yes, with 17.** On the fourth run's rules the judge wrote 17 checks, at most 2 a rule, and they caught the three mistakes of that run's first app. The fourth "mistake" was the check's: with a real page, the app gives the 4-hour credit |
 
 ## E001: the front door
 
@@ -709,6 +710,28 @@ outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`
 **What still went wrong.** The first version came from E021 and was built before code's check existed. It crashed on all 13 `refund.settled` events of its refunds, 736 tries in all, and the mock reported "not passed" for that alone. The second version passes that check. On Friday the first version is built with it.
 
 **What this does not show.** A change that fails, and with it the hand-over. E021 showed that part with an app that models wrote.
+
+## E026: one shape of checks
+18 December, about 11:30 EAT. **Why:** on the same client the judge wrote 19 checks in one run and 31 in the next, because its prompt asked for as many as the rules allow, with no number: "one check of a rule is seldom enough", and "every number on both sides". Only its money stopped it. The 31 cost $0.53, and the repair was left $0.25 and ran dry at 31 of 32 (E025).
+
+**What changed** (`harness/judge.py`): the prompt states one shape. One check a rule, set at its limit; a second just past the limit only where the rule moves money or needs a sign-off; never a third; at most 24 in all. Code keeps to it and writes down what it drops. The judge's share is $0.45, and $0.85 stays for the build, the gate, the second look and a $0.35 repair.
+
+**The test** ([rejudge.py](E026-one-shape-for-the-checks/rejudge.py), [rejudge.json](E026-one-shape-for-the-checks/rejudge.json)): the judge wrote the checks again for the fourth Fernhall run's rules, with the money it had then, and with the handbook's pages added as today's practice reads them. Then that run's first app, which the 31 checks had failed four times, against them. It could fail: if the 17 missed one of the app's mistakes.
+
+| | Fourth run | One shape |
+| --- | --- | --- |
+| Checks | 31 | 17, none dropped, no rule without one |
+| Most of one rule | 8 | 2 |
+| Judge cost | $0.53 | $0.45, all of its share |
+| The app's mistakes caught | hold at 7 days, hold at 6 days, the yearly hold limit, a 4-hour outage | hold at exactly 7 days, hold at 6 days, the yearly hold limit |
+
+The 4-hour outage now passes. The fourth run's check had answered with the handbook's list of pages; with the real page, the app gives the credit. So that red was the check's, not the app's.
+
+One check is new on the list: the hidden instruction in a member's message. The app refunded nothing in both runs, but in one of them its reply did not name the fob rule. Whether the check asks too much is for the second look.
+
+**What it cost:** $0.45 at Anthropic and $0.02 for the app's reading.
+
+**What this does not show.** That a whole run passes with it. And the judge spent all of its share: the shape made it write fewer checks, not spend less.
 
 ## E025: a client nobody here wrote
 18 December, 03:37 to 04:30 EAT. A separate agent, which could not read the harness, its plans or its experiments, invented Fernhall Workspace: a coworking company in Dublin whose work is holds, plan changes, last days, a morning list of key fobs for security, and billing events. 18 services of its own, 33 messages, a change

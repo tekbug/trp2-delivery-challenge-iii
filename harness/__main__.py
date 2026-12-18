@@ -25,7 +25,7 @@ from .discovery import ASKERS, WRITERS, Discovery
 from .door import FrontDoor, Identity
 from .gate import ReleaseGate
 from .home import home_from_env
-from .judge import Examiner
+from .judge import JUDGE_USD, Examiner
 from .memory import ModelMemory
 from .models import OPUS_MODEL, Upstream, offered_by, still_there
 from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
@@ -115,7 +115,7 @@ async def serve(mode: str) -> None:
                 examiner = (
                     Examiner(upstream=Upstream(anthropic_url, anthropic_key), checks_dir=work / "checks",
                              stop_file=stop_file, model=OPUS_MODEL, builder_models=build_models,
-                             effort=os.environ.get("JUDGE_EFFORT") or "low", most_usd=1.0 if os.environ.get("JUDGE_EFFORT") == "high" else 0.60)
+                             effort=os.environ.get("JUDGE_EFFORT") or "low", most_usd=1.0 if os.environ.get("JUDGE_EFFORT") == "high" else JUDGE_USD)
                     if anthropic_key else None
                 )
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None

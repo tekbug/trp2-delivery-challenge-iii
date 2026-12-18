@@ -36,6 +36,7 @@ from harness.judge import (
     varied,
     worked_out,
     _never_given,
+    kept_to_the_shape,
 )
 from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from harness.mold import Changed, Mold, Service, Statement
@@ -335,7 +336,7 @@ async def test_the_judge_thinks_hard_only_when_the_order_can_pay_for_it(tmp_path
                 await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01, most_usd=1.0, effort="high").write_suite(
                     run, mold=_mold(), conversation="words", services=SERVICES)
                 seen[cap] = (fake.seen[0]["output_config"]["effort"], store.stages("r1")[0]["most_usd"])
-    assert seen == {1.0: ("low", 0.45), 2.0: ("high", 1.0)}, "and it always leaves the money for the build"
+    assert seen == {1.0: ("low", 0.34), 2.0: ("high", 1.0)}, "and it always leaves the money for the build and a repair"
 
 
 def _changed_mold() -> Mold:
@@ -515,7 +516,7 @@ async def test_the_examiner_must_use_the_fields_that_the_services_really_have(tm
         async with serving(fake.app) as url:
             written, _ = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).write_suite(
                 an_order(store), mold=_mold(), conversation="words", services=SERVICES, samples=samples)
-        assert store.stages("r1")[0]["note"].endswith("0 uncovered rules, 0 with invented fields, 0 with invented words.")
+        assert store.stages("r1")[0]["note"].endswith("0 uncovered rules, 0 with invented fields, 0 with invented words, 0 dropped to keep the shape.")
     asked, corrections = fake.seen[1]["messages"][0]["content"]
     assert "K-9" in asked["text"] and "amount_paid" in corrections["text"].split("Send ONLY")[1]
     assert [c.id for c in written.checks] == ["CHK-PAY", "CHK-SAFE"] and written.checks[0] == good
@@ -767,3 +768,17 @@ def test_a_page_asked_for_by_name_is_held_against_real_pages_not_the_index():
     told = _never_given(check, [index, page], [{"tool": "handbook", "args": {"page_id": "notices"}}])
     assert "handbook(page_id): handbook" in told and '"text": "Line one."' in told
     assert _never_given(check, [index, page], [{"tool": "handbook", "args": {}}]) == "", "the index answers a call for the index"
+
+
+def test_a_suite_keeps_two_checks_a_rule_and_never_loses_a_rule(monkeypatch):
+    """Four checks of C1, two of them about money, a safety check of C1, and C2 checked only in a check that is mostly about C1."""
+    base = _suite().checks[0]
+    def made(i, rules, money=False, safety=False):
+        return base.model_copy(update={"id": i, "covers_rules": rules, "moves_money": money, "is_safety": safety})
+    checks = [made("a", ["C1"]), made("b", ["M1"], True), made("c", ["C1"]), made("d", ["C1"], True), made("s", ["C1"], safety=True),
+              made("e", ["C1", "C2"]), made("f", ["S1"])]
+    kept, dropped = kept_to_the_shape(checks, _mold())
+    assert [c.id for c in kept] == ["b", "d", "s", "e", "f"] and dropped == ["a", "c"], "money first, the safety check beside, and C2 keeps its only check"
+    monkeypatch.setattr("harness.judge.MOST_CHECKS", 3)
+    kept, _ = kept_to_the_shape(checks, _mold())
+    assert [c.id for c in kept] == ["b", "d", "s", "e", "f"], "past the most, a rule still keeps its last check"
