@@ -59,13 +59,17 @@ class ProcessManager:
         model_names: tuple[str, ...] = (),
         ready_timeout_s: float = 20.0,
         port: int = 0,
+        runs_as: str = "",
     ) -> ProductDeployment:
+        """`runs_as` is the version of the rules that the app answers to, where it differs from the name of the build: a repair of a live
+        version runs beside it under its own name and the same rules, so that the state that the first one saved still counts."""
         key = (product_id, version)
         if key in self._running:
             await self.stop(product_id, version)
 
         async def launch(at: int) -> ProductDeployment:
-            return await self._launch(product_id, version, repo_path, world_mcp_url, app_token, model_url, model_key, model_names, ready_timeout_s, at)
+            return await self._launch(product_id, version, repo_path, world_mcp_url, app_token, model_url, model_key, model_names, ready_timeout_s, at,
+                                      runs_as or version)
 
         deployed = self._running[key] = await launch(port)
         self._watching[key] = asyncio.create_task(self._keep_up(key, launch, httpx2.URL(deployed.url).port))
@@ -81,7 +85,7 @@ class ProcessManager:
                 self._running[key] = await launch(port)
 
     async def _launch(self, product_id: str, version: str, repo_path: Path, world_mcp_url: str, app_token: str, model_url: str, model_key: str,
-                      model_names: tuple[str, ...], ready_timeout_s: float, port: int) -> ProductDeployment:
+                      model_names: tuple[str, ...], ready_timeout_s: float, port: int, runs_as: str) -> ProductDeployment:
         product_dir = self.data_root / product_id
         product_dir.mkdir(parents=True, exist_ok=True)
         db_path = product_dir / "product.db"
@@ -107,7 +111,7 @@ class ProcessManager:
                 self.python_bin, "-m", "base",
                 "--app", "app:handle",
                 "--db", str(db_path),
-                "--version", version,
+                "--version", runs_as,
                 "--product-id", product_id,
                 "--port", str(port),
                 "--trace", str(trace_path),
@@ -119,7 +123,7 @@ class ProcessManager:
             )
         try:
             url = await self._wait_ready(proc, ready_file, output, ready_timeout_s)
-            await self._check_health(url, version)
+            await self._check_health(url, runs_as)
         except BaseException:
             await self._terminate(proc)
             ready_file.unlink(missing_ok=True)

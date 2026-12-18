@@ -84,6 +84,7 @@ async def serve(mode: str) -> None:
     store = Store(work / "harness.db", traces)
     deployer = ProcessManager(work / "products")
     await cleanup_leftover_boxes()
+    pipeline = None
     try:
         async with serving(stand_in) as stand_in_url:
             if mode == "look":
@@ -153,6 +154,8 @@ async def serve(mode: str) -> None:
                         way.cancel()
                     await asyncio.gather(*ways_in, return_exceptions=True)
     finally:
+        if isinstance(pipeline, BuildPipeline):
+            await pipeline.close()
         await deployer.close()
         store.close()
 

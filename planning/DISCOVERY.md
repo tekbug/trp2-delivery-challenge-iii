@@ -6,6 +6,8 @@ happens. ★ marks the ones worth telling people.
 
 ## 18 December 2026
 
+**★ D57. Eighteen of eighteen hidden checks passed, and 16 of 42 live cases went wrong.** Larkspur's practice copy was empty, so the judge and the builder both guessed how the services answer, and agreed: the checks' orders had no list of items, and the app looked for prices where real orders do not keep them. A gate is only as true as the answers its checks were written from. We first thought of keeping this run's real answers for the next build, and dropped it: it would fix a rerun of this client and nothing for a new one. *So:* code compares what the services really answer the live app with what the checks assumed, and the harness repairs itself once when they differ (F36).
+
 **★ D56. Thirteen of thirteen checks passed, and the app got none of 33 messages right.** The judge and the builder read the same inbox, which calls a message a thread, and both made up the same name for what arrives. Hidden checks catch a builder who misreads a rule; they cannot catch a mistake that the judge shares. Our own sentence had allowed it ("and other kinds that end in `.created`"). *So:* what arrives is said once and plainly, and code holds the judge to it.
 
 **D55. A check that is wrong about the world is harder to see than a check that is wrong about a rule.** On Fernhall's change, one check gave the handbook as a list with a field `hours_out`; the real one is lines of text. The second look judged it by the rules, found it right, and the builder spent two repairs on an app that was not wrong. Our own scan had flagged the fields an hour earlier. *So:* the second look now sees what the scan found, beside a real answer, and on that check it rewrote the answer and the app passed (E025).

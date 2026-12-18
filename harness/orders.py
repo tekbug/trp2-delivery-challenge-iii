@@ -62,8 +62,18 @@ class OrderRun:
     def kept_before(self, name: str) -> Any:
         return self._store.kept_before(self.order, name)
 
+    def while_live(self) -> "OrderRun":
+        return WhileLive(self.order, self._store, self._caps)
+
     def go_live(self, release: Release, url: str) -> None:
         self._store.switch_live(self.order, release, url)
+
+
+class WhileLive(OrderRun):
+    """An order whose version is live while the harness repairs it: what the repair does shows, and the order stays live."""
+
+    def at(self, state: OrderState, stage: str = "", note: str = "") -> None:
+        super().at("live", stage, note)
 
 
 RestartablePipeline = Callable[[OrderRun], Awaitable[None]]

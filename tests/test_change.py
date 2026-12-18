@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import signal
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from harness.carry import carry_over
 from harness.deploy import ProcessManager
 from harness.discovery import Discovery
 from harness.gate import CheckOutcome, GateReport
-from harness.judge import CheckSuite
+from harness.judge import CheckCase, CheckSuite, DeliveryStep, MockResponse, unlike_the_real
 from harness.models import OutOfMoney, Upstream
 from harness.orders import OrderRun
 from harness.pipeline import BuildConfig, BuildPipeline
@@ -86,7 +87,7 @@ class FakeExaminer:
 
     def __init__(self, checks_dir: Path, takes_s: float = 0.0, fails_at: int = 0):
         self.checks_dir, self.takes_s, self.fails_at = checks_dir, takes_s, fails_at
-        self.asked, self.looked_at, self.before, self.corrects, self.tells, self.checks = [], [], [], None, {}, []
+        self.asked, self.looked_at, self.before, self.corrects, self.tells, self.checks, self.shaped = [], [], [], None, {}, [], []
 
     async def write_suite(self, run, *, version, earlier, conversation, **_):
         self.asked.append((version, earlier is not None, conversation))
@@ -101,6 +102,10 @@ class FakeExaminer:
         self.looked_at.append([*failed])
         self.before.append(before or {})
         return (self.corrects(suite), {}) if self.corrects else (suite, self.tells)
+
+    async def in_real_shape(self, run, *, suite, samples, **_):
+        self.shaped.append([*unlike_the_real(suite.checks, samples)])
+        return suite
 
 
 class Workshop:
@@ -124,6 +129,7 @@ class Workshop:
 
     async def __aexit__(self, *error):
         self.mind.released.set()
+        await self.pipeline.close()
         await self.deployer.close()
         for server in reversed(self._servers):
             await server.__aexit__(*error)
@@ -170,6 +176,36 @@ async def test_a_red_check_is_looked_at_before_a_repair_and_again_when_the_repai
                     assert "It charges twice." in shop.stages.calls[1].prompt and "pays too much" not in shop.stages.calls[1].prompt, "one clear fault, not a list of them"
                     assert shop.examiner.before == [{}, {"C0": "It charges twice."}], "the second time, the examiner hears what it told the builder"
 
+
+
+async def test_a_live_version_whose_services_answer_unlike_its_checks_is_repaired_once_while_live(tmp_path):
+    made_up = CheckCase(id="C1", title="a late fee", covers_rules=["M2"], symptom_if_failed="It charges the wrong fee.",
+                        world_responses=[MockResponse(tool="loans_get", response={"loan": {"id": "L1", "fee_usd": 2}})],
+                        deliveries=[DeliveryStep(kind="loan.created", virtual_now=BEFORE, payload={"loan_id": "L1"})], assertions=[])
+    async with Workshop(tmp_path, writes(2), writes(3)) as shop:
+        shop.examiner.checks = [made_up]
+        shop.pipeline.config = replace(shop.pipeline.config, live_look_s=0.05)
+        async with open_door(tmp_path / "door", shop.pipeline) as door, call_in(door) as sim:
+            product = await shop.first_app(sim)
+            first, built = door.store.live_release(product), door.store.released(product)[0]["commit_sha"]
+            heard = [{"step": "world.answered", "detail": {"tool": "loans_get", "args": {"loan_id": f"L{n}"}, "output": {"loan": {"id": f"L{n}", "days_late": n}}}}
+                     for n in (1, 2)]
+            with (shop.deployer.data_root / product / "steps-v1.jsonl").open("a") as trace:
+                trace.write("".join(json.dumps(h) + "\n" for h in heard))
+
+            async def repaired():
+                live = door.store.live_release(product)
+                return live if live.url != first.url else None
+
+            now = await until(repaired, 10)
+            assert now.version == "1" and [r["commit_sha"] != built for r in door.store.released(product)] == [True], "the same rules and the same order, from a new build"
+            assert shop.examiner.shaped == [["C1"]], "code found the check whose answer no real one is like"
+            prompt = shop.stages.calls[1].prompt
+            assert prompt.startswith("Correct the client's application") and "fee_usd" not in prompt, "the builder hears of the real answers, never of the check"
+            assert "days_late" in (tmp_path / "repos" / product / "samples.json").read_text()
+            assert (await sim.call("deliver", **loan(product, 1, BEFORE)))["summary"] == "asks for $3 by rules 1"
+            await asyncio.sleep(0.3)
+            assert len(shop.stages.calls) == 2, "once for each version"
 
 
 async def test_a_judge_that_always_has_something_new_to_say_still_stops(tmp_path):

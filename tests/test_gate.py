@@ -37,6 +37,7 @@ from harness.judge import (
     worked_out,
     _never_given,
     kept_to_the_shape,
+    unlike_the_real,
 )
 from harness.models import MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from harness.mold import Changed, Mold, Service, Statement
@@ -797,3 +798,22 @@ def test_a_message_by_another_name_is_sent_as_a_ticket():
 def test_a_failure_message_loses_the_numbers_that_stand_in_no_rule():
     check = _suite().checks[0].model_copy(update={"symptom_if_failed": "A $90 payout for K-1 kept the $10 fee too often."})
     assert tidied(check, _mold()).symptom_if_failed == "A $… payout for … kept the $10 fee too often."
+
+
+async def test_checks_whose_answers_are_unlike_the_real_ones_are_found_by_code_and_put_right_by_the_judge(tmp_path):
+    real = [Sample(tool="case_get", args={"case_id": f"K-{n}"}, output={"case_id": f"K-{n}", "paid": 80.0, "blocked": False, "paid_on": f"2026-12-0{n}"})
+            for n in (8, 9)]
+    assert unlike_the_real(_suite().checks, real) == {"CHK-PAY": ["case_get: every real answer has paid_on"],
+                                                      "CHK-SAFE": ["case_get: no real answer has note; every real answer has paid_on"]}
+    fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"changed": [
+        {"id": "CHK-PAY", "like": "CHK-PAY", "set": {"/world_responses/0/response/paid_on": "2026-12-01"}},
+        {"id": "CHK-SAFE", "like": "CHK-SAFE", "set": {"/world_responses/0/response/note": None, "/world_responses/0/response/paid_on": "2026-12-01"}}]})])
+    with closing(Store(tmp_path / "h.db")) as store:
+        async with serving(fake.app) as url:
+            run = an_order(store)
+            now = await Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "c", stop_file=tmp_path / "STOP", pause_s=0.01).in_real_shape(
+                run, suite=_suite(), mold=_mold(), services=SERVICES, samples=real, most_usd=0.2)
+            assert store.stages("r1")[-1]["stage"] == "judge-real"
+    assert unlike_the_real(now.checks, real) == {} and len(fake.seen) == 1
+    assert [c.moves_money for c in now.checks] == [True, False] and now.checks[0].assertions == _suite().checks[0].assertions, "the case and what it expects stay"
+    assert "every real answer has paid_on" in fake.seen[0]["messages"][0]["content"][0]["text"]

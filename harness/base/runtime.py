@@ -19,6 +19,7 @@ CENT = Decimal("0.01")
 HAPPENS_ONCE = (".created", ".decided", ".settled")
 FACTS = "base.facts"
 WITH_A_PERSON = "base.with_a_person"
+LONGEST_ANSWER_KEPT = 4000  # characters of JSON. The harness learns from what the services answered the live app.
 
 TRANSIENT_CODES = re.compile(r"\b(?:429|502|503|504)\b")
 PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
@@ -165,7 +166,17 @@ class DeliveryContext:
 
     async def read(self, tool: str, **args: Any) -> Any:
         self.record("world.read", tool=tool)
-        return await self._call_with_retry(tool, args)
+        try:
+            answer = await self._call_with_retry(tool, args)
+        except PermanentWorldError as exc:
+            self.record("world.refused", tool=tool, args=args, error=str(exc))
+            raise
+        self._heard(tool, args, answer)
+        return answer
+
+    def _heard(self, tool: str, args: dict[str, Any], answer: Any) -> None:
+        if len(canonical_json(answer)) <= LONGEST_ANSWER_KEPT:
+            self.record("world.answered", tool=tool, args=args, output=answer)
 
     async def act(self, key: str, tool: str, **args: Any) -> Any:
         if not isinstance(key, str) or not key.strip():
@@ -200,9 +211,12 @@ class DeliveryContext:
                 except BaseException as exc:
                     self._runtime.store.fail_action(key, str(exc))
                     self.record("action.failed", action_key=key, tool=tool, error=str(exc))
+                    if isinstance(exc, PermanentWorldError):
+                        self.record("world.refused", tool=tool, args=call_args, error=str(exc))
                     raise
                 self._runtime.store.finish_action(key, result)
                 self.record("action.done", action_key=key, tool=tool)
+                self._heard(tool, call_args, result)
                 return result
 
     def save_state(self, namespace: str, item_key: str, value: Any, *, policy_version: str | None = None) -> None:

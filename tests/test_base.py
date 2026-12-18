@@ -220,6 +220,30 @@ async def test_transient_errors_retry_and_permanent_errors_fail_fast(tmp_path):
     store.close()
 
 
+async def test_what_the_services_answer_the_app_is_kept_for_the_harness_to_learn_from(tmp_path):
+    store = ProductStore(tmp_path / "product.db")
+    world = FakeWorld({"desk_fetch": lambda id: {"id": id, "state": "open"}, "ledger_pay": lambda amount, idempotency_key: {"tx": "tx-1"},
+                       "desk_bad": lambda **kw: (_ for _ in ()).throw(PermanentWorldError("unknown_item")), "desk_all": lambda: {"rows": ["x" * 5000]}})
+
+    async def handler(ctx: DeliveryContext) -> Reply:
+        await ctx.read("desk_fetch", id="X-1")
+        await ctx.act(action_key("ledger", "X-1", "pay"), "ledger_pay", amount=5)
+        await ctx.read("desk_all")
+        try:
+            await ctx.read("desk_bad", id="X-2")
+        except PermanentWorldError:
+            pass
+        return Reply("handled", "done")
+
+    await ProductRuntime(handler=handler, store=store, world=world, version="1", retry=FAST_RETRY).deliver("req-1", "work.created", NOW, {})
+    heard = [(s["step"], s["detail"]) for s in store.steps("req-1") if s["step"] in ("world.answered", "world.refused")]
+    assert heard[:2] == [("world.answered", {"tool": "desk_fetch", "args": {"id": "X-1"}, "output": {"id": "X-1", "state": "open"}}),
+                         ("world.answered", {"tool": "ledger_pay", "args": {"amount": 5}, "output": {"tx": "tx-1"}})]
+    assert heard[2][0] == "world.refused" and heard[2][1]["tool"] == "desk_bad" and "unknown_item" in heard[2][1]["error"]
+    assert len(heard) == 3, "an answer too long to learn from is not kept"
+    store.close()
+
+
 def test_a_thing_is_claimed_once(tmp_path):
     store = ProductStore(tmp_path / "product.db")
     assert [store.claim_once("events", "e-1", True, policy_version="1") for _ in range(2)] == [True, False]

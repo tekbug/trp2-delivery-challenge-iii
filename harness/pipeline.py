@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from functools import partial
@@ -13,7 +14,8 @@ from .deploy import DeployError, ProcessManager
 from .discovery import FACTORY_ONLY, Discovery
 from .gate import CheckOutcome, GateReport, ReleaseGate, sanitize_symptoms
 from .home import Home, OrderHome
-from .judge import OF_THE_HARNESS, CheckSuite, Examiner, assert_disjoint_models, news_that_no_rule_speaks_of
+from .judge import OF_THE_HARNESS, CheckSuite, Examiner, assert_disjoint_models, news_that_no_rule_speaks_of, unlike_the_real
+from .live_answers import with_what_the_app_heard
 from .mold import Conversation, Mold
 from .orders import OrderRun, causes, without_secrets
 from .practice import Practice, Sample
@@ -29,6 +31,11 @@ MOST_IN_NOTES = 1800
 MOST_LOOKED_AT = 5
 LOOKS_A_CHECK = 2  # Once before the first repair, and once more when a repair that was told what to do did not fix it (E025, third run)
 ENOUGH_TO_BUILD_AGAIN = 0.25
+LIVE_LOOK_S = 20.0
+REAL_SHAPE_USD = 0.20
+LEAST_FOR_A_LIVE_REPAIR = 0.30  # The judge's look at the real answers about $0.15, and a build that only changes where the code reads $0.15 (E027)
+
+log = logging.getLogger("harness")
 
 BUILD_PROMPT = """Build the client's application in this repository.
 
@@ -58,14 +65,26 @@ What the checks found:
 CHANGE_PROMPT = """Change the client's application in this repository. It is live and works. The client has changed some of the rules.
 
 1. Read `CHANGE.md`: each rule and case that is different now, before and after. Then read `rules.py` and `app.py`. Open `MOLD.md` (all the rules as they are \
-now), `BUILD_GUIDE.md`, `samples.json` or `services.json` only for what you need from them. Do NOT modify any file inside `base/`.
+now), `BUILD_GUIDE.md`, `samples.json` or `services.json` only for what you need from them. Do NOT modify any file inside `base/`. `samples.json` also holds \
+what the services answered the live version: where the code reads an answer elsewhere than those answers hold it, follow `samples.json`.
 2. Change `rules.py` and `app.py` so that every rule in `CHANGE.md` holds. Leave everything else as it is. This version only meets what arrives from now on, so \
 the new rules replace the old ones: do not keep both.
 3. In `tests/test_app.py`, correct the tests that tested an old rule, and add one for each new limit, on both sides.
 4. Run `python3 -m unittest discover -s tests -v` once at the end and make sure all tests pass.
 """
 
-TITLES = ((BUILD_PROMPT, "write the app from its rules"), (FIX_PROMPT, "correct what the hidden checks found"), (CHANGE_PROMPT, "change the rules that the client changed"))
+LIVE_PROMPT = """Correct the client's application in this repository. It is live, and the client's services have now answered it for real.
+
+`samples.json` now holds those real answers. The code was written before any of them was seen, so it may read a field where the real answers do not have it, \
+or miss one that they have.
+
+1. Read `samples.json`, then `rules.py` and `app.py`. Open `MOLD.md`, `BUILD_GUIDE.md` or `services.json` only for what you need from them. Do NOT modify any file inside `base/`.
+2. Wherever the code reads an answer of a service, read exactly the fields that the real answers hold, at their place. Change no rule.
+3. Make the answers of the `FakeWorld` in `tests/test_app.py` like the real ones, and run `python3 -m unittest discover -s tests -v` once at the end. All tests must pass.
+"""
+
+TITLES = ((BUILD_PROMPT, "write the app from its rules"), (FIX_PROMPT, "correct what the hidden checks found"), (CHANGE_PROMPT, "change the rules that the client changed"),
+          (LIVE_PROMPT, "read the services as they really answer"))
 
 
 class BuildError(Exception):
@@ -93,6 +112,8 @@ class BuildConfig:
     live_models: tuple[str, ...] = DEFAULT_LIVE_MODELS
     report_to_world: bool = True
     max_build_attempts: int = 4
+    repairs_while_live: bool = True
+    live_look_s: float = LIVE_LOOK_S
 
 
 @dataclass
@@ -127,6 +148,8 @@ class BuildPipeline:
         self.examiner = examiner
         self.gate = gate
         self.home = home or Home()
+        self._learning: dict[str, asyncio.Task[None]] = {}
+        self._repairing: set[str] = set()
 
     async def __call__(self, run: OrderRun) -> None:
         home = OrderHome(self.home, run, self.config.products_dir / run.order.product_id)
@@ -140,6 +163,7 @@ class BuildPipeline:
         order, is_change = run.order, run.order.kind == "change"
         if self.stop_file.exists():
             raise BuildError(f"{STOPPED_BY_A_PERSON} before build started")
+        await self._stop_learning(order.product_id)
         old = run.mold_before() if is_change else None
         if is_change and old is None:
             raise BuildError("there is no app to change: its rules were never written down")
@@ -178,6 +202,68 @@ class BuildPipeline:
                 else:
                     await world.call("mark_build_complete", order_id=order.order_id, release=for_the_world(release))
         await home.finished(f"Version {version} is live from {commit_sha}.\n\n{notes}")
+        if self.examiner is not None and self.gate is not None and self.config.repairs_while_live:
+            self._learning[order.product_id] = asyncio.create_task(self._learn_while_live(
+                run.while_live(), home, repo_path, mold=mold, services=services, samples=samples, version=version, model=model))
+
+    async def _learn_while_live(self, run: OrderRun, home: OrderHome, repo_path: Path, *, mold: Mold, services: list[dict[str, Any]],
+                                samples: list[Sample], version: str, model: tuple[str, str]) -> None:
+        """While a version is live, code holds what the services answer it against the answers that its hidden checks assumed. When they
+        differ, the judge makes its checks answer as the real services do, the builder rebuilds from the real answers alone, and the gate
+        decides as before. Once for each version, and only on money that the order has left."""
+        product_id = run.order.product_id
+        if not (kept := run.kept("suite")):
+            return
+        suite = CheckSuite(**kept)
+        try:
+            while True:
+                await asyncio.sleep(self.config.live_look_s)
+                if self.stop_file.exists():
+                    return
+                heard = with_what_the_app_heard(samples, self.deployer.data_root / product_id)
+                if len(heard) > len(samples) and (unlike := unlike_the_real(suite.checks, heard)):
+                    break
+            if (left := run.left_usd()) < LEAST_FOR_A_LIVE_REPAIR:
+                log.info("%s v%s: the services answer unlike %d hidden checks, and $%.2f is left: too little to repair it live", product_id, version, len(unlike), left)
+                return
+            self._repairing.add(product_id)
+            log.info("%s v%s: the services answer unlike %d hidden checks. Repairing it while it is live", product_id, version, len(unlike))
+            suite = await self.examiner.in_real_shape(run, suite=suite, mold=mold, services=services, samples=heard,
+                                                      most_usd=min(REAL_SHAPE_USD, left - LEAST_FOR_A_LIVE_REPAIR + REAL_SHAPE_USD))
+            run.keep("suite", suite.model_dump())
+            prepare_product_repo(repo_path, mold=mold, services=services, samples=heard, version=mold.version, byline=home.byline())
+            run.keep("samples", {"services": sorted(s["name"] for s in services), "samples": [s.model_dump() for s in heard]})
+            done = asyncio.get_running_loop().create_future()
+            done.set_result(suite)
+            commit_sha, gate_note = await self._build_and_gate(run, home, repo_path, base_digest(repo_path), mold=mold, services=services, samples=heard,
+                                                               writing=done, version=version, model=model, first_prompt=LIVE_PROMPT, kept_as="repair")
+            name = f"{version}-live"
+            export_version(repo_path, commit_sha, self._folder_of(product_id, name))
+            url, repo_url = await asyncio.gather(self._start(run.order, name, runs_as=version), home.push())
+            notes = f"Repaired while live, from what the services answered it. {gate_note}".strip()[:MOST_IN_NOTES]
+            run.go_live(Release(product_id=product_id, version=version, repo_url=repo_url, commit_sha=commit_sha, notes=notes), url)
+            log.info("%s v%s: the repair %s is live", product_id, version, commit_sha[:12])
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.error("%s v%s: the repair while live ended, and the version stays as it was: %s", product_id, version, "; ".join(causes(e))[:500])
+        finally:
+            self._repairing.discard(product_id)
+
+    async def close(self) -> None:
+        """Before the apps are stopped: a repair must not start one after."""
+        for task in self._learning.values():
+            task.cancel()
+        await asyncio.gather(*self._learning.values(), return_exceptions=True)
+        self._learning.clear()
+
+    async def _stop_learning(self, product_id: str) -> None:
+        """A new order for the product stops the watch. A repair that has begun is finished first: both would build in one repository."""
+        if not (task := self._learning.pop(product_id, None)):
+            return
+        if product_id not in self._repairing:
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
     async def bring_back(self, store: Store) -> None:
         """After the harness itself was restarted: the newest product's versions run again, at the addresses they had."""
@@ -192,11 +278,11 @@ class BuildPipeline:
             except DeployError:
                 store.move_release(product_id, release.version, await self._start(order, release.version))
 
-    async def _start(self, order: Order, version: str, port: int = 0) -> str:
+    async def _start(self, order: Order, version: str, port: int = 0, runs_as: str = "") -> str:
         url, key = self._live_model_access(order.model_gateway)
         deployed = await self.deployer.start(
             product_id=order.product_id, version=version, repo_path=self._folder_of(order.product_id, version), world_mcp_url=order.world.mcp_url,
-            app_token=order.world.app_token, model_url=url, model_key=key, model_names=self.config.live_models, port=port)
+            app_token=order.world.app_token, model_url=url, model_key=key, model_names=self.config.live_models, port=port, runs_as=runs_as)
         return deployed.url
 
     def _folder_of(self, product_id: str, version: str) -> Path:
@@ -214,6 +300,7 @@ class BuildPipeline:
             samples = [Sample(**s) for s in kept["samples"]]
         else:
             samples = await self.practice.run(run, mold=mold, services=services) if self.practice else []
+        samples = with_what_the_app_heard(samples, self.deployer.data_root / run.order.product_id)
         run.keep("samples", {"services": names, "samples": [s.model_dump() for s in samples]})
         return samples
 
@@ -226,16 +313,19 @@ class BuildPipeline:
         if earlier:
             earlier["checks"] = [c for c in earlier["checks"] if c["id"] != OF_THE_HARNESS]
         talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers()).script()
-        suite, _ = await self.examiner.write_suite(run, mold=mold, conversation=talk, services=services, samples=samples, version=mold.version,
-                                                   earlier=CheckSuite(**earlier) if earlier else None)
+        before = CheckSuite(**earlier) if earlier else None
+        if before and unlike_the_real(before.checks, samples):
+            before = await self.examiner.in_real_shape(run, suite=before, mold=mold, services=services, samples=samples, most_usd=min(REAL_SHAPE_USD, run.left_usd()))
+        suite, _ = await self.examiner.write_suite(run, mold=mold, conversation=talk, services=services, samples=samples, version=mold.version, earlier=before)
         suite.checks.append(news_that_no_rule_speaks_of(services))
         run.keep("suite", suite.model_dump())
         return suite
 
     async def _build_and_gate(self, run: OrderRun, home: OrderHome, repo_path: Path, expected_base: dict[str, str], *, mold: Mold, services: list[dict[str, Any]],
-                              samples: list[Sample], writing: asyncio.Task[CheckSuite | None], version: str, model: tuple[str, str]) -> tuple[str, str]:
-        first_prompt = CHANGE_PROMPT if mold.changed else BUILD_PROMPT
-        state = BuildState(**(run.kept("build") or {"prompt": first_prompt}))
+                              samples: list[Sample], writing: "asyncio.Future[CheckSuite | None]", version: str, model: tuple[str, str],
+                              first_prompt: str = "", kept_as: str = "build") -> tuple[str, str]:
+        first_prompt = first_prompt or (CHANGE_PROMPT if mold.changed else BUILD_PROMPT)
+        state = BuildState(**(run.kept(kept_as) or {"prompt": first_prompt}))
 
         def no_checks() -> bool:
             return writing.done() and (writing.cancelled() or writing.exception() is not None)
@@ -256,7 +346,7 @@ class BuildPipeline:
 
         corrected: CheckSuite | None = None
         while not state.passed and state.attempt <= self.config.max_build_attempts:
-            if not state.commit and not await self._build(run, home, state, repo_path, expected_base, first_prompt, no_checks) and not no_checks():
+            if not state.commit and not await self._build(run, home, state, repo_path, expected_base, first_prompt, no_checks, kept_as) and not no_checks():
                 break
             if no_checks():
                 await writing
@@ -278,7 +368,7 @@ class BuildPipeline:
                     state.corrected += sum(c not in corrected.checks for c in suite.checks)
                     state.looked += [c.id for c in corrected.checks if c not in suite.checks]
                     run.keep("suite", corrected.model_dump())
-                    run.keep("build", asdict(state))
+                    run.keep(kept_as, asdict(state))
                     report = await gate(corrected, [r for r, c in zip(report.results, suite.checks) if c in corrected.checks])
             red = [r.check_id for r in report.results if not r.passed]
             unchecked = f" Nothing checks: {', '.join(report.uncovered_rules)}." if report.uncovered_rules else ""
@@ -286,7 +376,7 @@ class BuildPipeline:
             if not red:
                 second_look = f" The examiner corrected {state.corrected} of its checks after a second look." if state.corrected else ""
                 state.passed = f"Gate passed {passed}.{second_look}{unchecked}"
-                run.keep("build", asdict(state))
+                run.keep(kept_as, asdict(state))
                 await home.fixed(f"Every hidden check passes with {state.commit}.")
                 break
             state.problem = f"gate failed ({report.passed_count}/{report.total} checks passed){unchecked}"
@@ -297,7 +387,7 @@ class BuildPipeline:
             state.prompt = FIX_PROMPT + ("\n".join(f"- {s}" for s in symptoms) or "- One or more acceptance checks failed.")
             await home.found(f"Version {version}, try {state.attempt}: {len(red)} of {report.total} hidden checks failed", symptoms)
             state.attempt, state.commit = state.attempt + 1, ""
-            run.keep("build", asdict(state))
+            run.keep(kept_as, asdict(state))
             if is_stuck:
                 break
         if state.passed:
@@ -305,7 +395,7 @@ class BuildPipeline:
         raise BuildError(state.problem)
 
     async def _build(self, run: OrderRun, home: OrderHome, state: BuildState, repo_path: Path, expected_base: dict[str, str], first_prompt: str,
-                     is_off: Callable[[], bool]) -> bool:
+                     is_off: Callable[[], bool], kept_as: str = "build") -> bool:
         """One try. Leaves the commit in `state` when the app's own tests pass. False when there is no sense in trying again."""
         if self.stop_file.exists():
             raise BuildError(f"{STOPPED_BY_A_PERSON} before build attempt {state.attempt}")
@@ -334,7 +424,7 @@ class BuildPipeline:
             state.problem = f"{state.problem}; {summary}" if work.outcome != "passed" else summary
             state.prompt = f"{first_prompt}\n\nThe previous attempt's tests failed:\n{summary}\nFix the failing tests."
             state.attempt += 1
-        run.keep("build", asdict(state))
+        run.keep(kept_as, asdict(state))
         return True
 
     def _live_model_access(self, gateway: dict[str, Any] | None) -> tuple[str, str]:

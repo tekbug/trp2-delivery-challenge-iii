@@ -1,14 +1,18 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Thursday 17 December 2026, at the end of the day. Update it at the end of every session.
+**Start here in a new session.** Last updated Friday 18 December 2026, 15:40 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** two real Halden Trail runs are closed: **93 of 100** with five steps by hand ([E015](../experiments/README.md)) and **80 with nobody touching it** ([E019](../experiments/README.md)).
-**The interim is closed.** The 93 was the run we submitted. In the 80 the change failed on a hidden check that was itself wrong.
+**In one line:** the first Larkspur run went live with nobody touching it, safe and exactly once, but 16 of 42 graded cases were wrong because
+the practice copy was empty and the judge and builder guessed how the services answer ([E027](../experiments/README.md)). Three fixes for any
+client are built (F36, F37): the live app learns from its own traffic and the harness repairs itself once, money comes only from records,
+and discovery follows observations up.
 
 | Next | Where |
 | --- | --- |
-| **1. Friday 09:00: the new client** | "Friday, step by step" below |
+| **1. The second Larkspur run, with the fixes** | The user presses Start. Watch for `judge-real` and a `-live` build in `var/harness.log` |
+| 2. The mock learns the real shapes (`python -m twin.real`, an empty practice copy, a message at two levels) | After the run, as agreed |
+| 3. Sandbox image built again (`sandbox/build.sh`), its models and limits read | Before Saturday 23:00 EAT |
 
 ## To fix before Friday
 

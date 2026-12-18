@@ -376,6 +376,17 @@ def fields_never_seen(tool: str, answer: Any, samples: list[Sample]) -> list[str
     return [path for path, _ in _fields(answer) if path not in seen | empty and not any(path.startswith((f"{e}.", f"{e}[")) for e in empty)]
 
 
+def fields_never_missing(tool: str, answer: Any, samples: list[Sample]) -> list[str]:
+    """The fields that every real answer of the service fills and a made-up answer lacks, each at its shallowest. Two real answers at least:
+    one alone cannot tell a field that is always there from one that only it has."""
+    real = [s.output for s in samples if s.tool == tool and not s.error]
+    if len(real) < 2:
+        return []
+    always = set.intersection(*({path for path, value in _fields(output) if value not in (None, [], {}, "")} for output in real))
+    missing = sorted(always - {path for path, _ in _fields(answer)})
+    return [p for p in missing if not any(p.startswith((f"{q}.", f"{q}[")) for q in missing)]
+
+
 async def _call(world: WorldClient, service: dict[str, Any], args: dict[str, Any], number: int = 0) -> Sample:
     keyed = {KEY: f"practice-{number}"} if KEY in _inputs(service) else {}
     for attempt in range(4):

@@ -16,7 +16,7 @@ from .contract import WHAT_ARRIVES
 from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from .mold import A_JOB, Mold
 from .orders import OrderRun, without_secrets
-from .practice import Sample, as_json, chosen, fields_never_seen, what_goes_in, words_never_seen, words_seen
+from .practice import Sample, as_json, chosen, fields_never_missing, fields_never_seen, what_goes_in, words_never_seen, words_seen
 from .products import what_changed
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
@@ -107,6 +107,17 @@ A check that is wrong is corrected, never dropped. Never change it so that this 
 one more under a new id for the other case. Change as little as you can. Together they cover every rule that it covered, and at least one still demands a call that a wrong app would not make, if it did so before.
 Never calculate: a number that the app must work out is a formula in `amounts`. In the answers of the services use only the fields and words that you see there.
 `reason` is one or two sentences, and it comes before your verdict.
+
+{AS_A_DIFFERENCE}"""
+
+
+REAL_SHAPE = f"""You are an independent QA examiner. You wrote hidden acceptance checks for a business app, and you NEVER see its code. The app is live, \
+and the client's services have now answered it for real. In each check below, the answers that you made up differ in shape from the real ones: \
+the lines under the check say where, and the real answers are shown.
+
+Send each of these checks again under its own id: in `changed` as its difference from itself, or whole in `checks`. Shape its answers exactly as the real \
+ones, with the same fields, the same nesting, the same units and types of number, and the words that the real services use. Keep the case that the check tests \
+and what it expects. Where an amount comes from an answer, write it again as a formula in `amounts` over the new answer. Send no other check.
 
 {AS_A_DIFFERENCE}"""
 
@@ -259,6 +270,24 @@ def invented_fields(checks: list[CheckCase], samples: list[Sample]) -> dict[str,
     found = {c.id: [f"{r.tool}: {', '.join(fields)}" for r in c.world_responses if (fields := fields_never_seen(r.tool, r.response, samples))]
              for c in checks}
     return {check_id: fields for check_id, fields in found.items() if fields}
+
+
+def unlike_the_real(checks: list[CheckCase], samples: list[Sample]) -> dict[str, list[str]]:
+    """For each check, where its answers differ in shape from what the real service answered: fields that no real answer has, and fields
+    that every real answer fills and the check's answer lacks. Code decides it, so it costs nothing to watch for."""
+    found: dict[str, list[str]] = {}
+    for c in checks:
+        lines = []
+        for r in c.world_responses:
+            if r.error or not r.response:
+                continue
+            extra, missing = fields_never_seen(r.tool, r.response, samples), fields_never_missing(r.tool, r.response, samples)
+            said = "; ".join([*([f"no real answer has {', '.join(extra)}"] if extra else []), *([f"every real answer has {', '.join(missing)}"] if missing else [])])
+            if said and (line := f"{r.tool}: {said}") not in lines:
+                lines.append(line)
+        if lines:
+            found[c.id] = lines
+    return found
 
 
 def invented_words(checks: list[CheckCase], samples: list[Sample], services: list[dict[str, Any]] = ()) -> dict[str, list[str]]:
@@ -699,6 +728,50 @@ class Examiner:
                 self._save(run, dest, suite, mold, purse, calls="calls-again.jsonl")
                 (dest / "second_look.json").write_text(without_secrets(json.dumps([*records.values()], indent=2, ensure_ascii=False) + "\n", run.order), encoding="utf-8")
         return suite, tell
+
+    async def in_real_shape(self, run: OrderRun, *, suite: CheckSuite, mold: Mold, services: list[dict[str, Any]], samples: list[Sample],
+                            most_usd: float) -> CheckSuite:
+        """The same checks, with the answers of those that differ in shape from what the services really answered made like the real ones.
+        The builder hears nothing of it: only the gate runs the checks."""
+        unlike = unlike_the_real(suite.checks, samples)
+        if not unlike:
+            return suite
+        purse = Purse(most_usd)
+        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort="low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
+        asked = [c for c in suite.checks if c.id in unlike]
+        now = {c.id: c for c in suite.checks}
+        run.at("testing", "examiner", f"Making {len(asked)} hidden checks answer as the real services do.")
+        with run.stage("judge-real", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+            purse.reports_to(partial(run.spent, work))
+            try:
+                tools = {r.tool for c in asked for r in c.world_responses}
+                rules = "\n".join(f"- {st.id}{f' ({st.name})' if st.name else ''}: {st.text}" for st in mold.statements)
+                user = "\n\n".join([
+                    f"## The client's rules\n\n{rules}",
+                    f"## The services in these checks\n\n{json.dumps(what_goes_in([sv for sv in services if sv['name'] in tools]), ensure_ascii=False)}",
+                    f"## Real answers from the services\n\n{as_json(chosen([sm for sm in samples if sm.tool in tools]))}",
+                    *(f"## Check {c.id}\n\n{c.model_dump_json(exclude_defaults=True)}\n\nWhere its answers differ from the real ones:\n" + "\n".join(f"- {line}" for line in unlike[c.id])
+                      for c in asked)])
+                then = ""
+                for _ in range(2):
+                    sent = await client.ask(REAL_SHAPE, user, DraftChecks, purpose="checks in the real shape", least_tokens=1000, most_tokens=MOST_TOKENS, then=then)
+                    more, problems = applied(asked, sent)
+                    now |= {c.id: tidied(c, mold).model_copy(update={"moves_money": now[c.id].moves_money}) for c in more if c.id in unlike}
+                    still = unlike_the_real([now[c.id] for c in asked], samples)
+                    if not problems and not still:
+                        break
+                    then = (f"## What you sent\n\n{sent.model_dump_json(exclude_defaults=True)}\n\nCode found these still wrong. Send only them again:\n"
+                            + "\n".join(f"- {p}" for p in [*problems, *(f"{i}: {'; '.join(lines)}" for i, lines in still.items())]))
+            except (OutOfMoney, ModelFailed) as e:
+                work.outcome, work.note = "failed", str(e)
+            else:
+                work.note = f"{sum(now[c.id] != c for c in asked)} of {len(asked)} checks now answer as the real services do."
+            finally:
+                work.cost_usd, work.tokens_in, work.tokens_out = purse.spent_usd, purse.tokens("prompt"), purse.tokens("output")
+                suite = suite.model_copy(update={"checks": [now[c.id] for c in suite.checks]})
+                self._save(run, dest, suite, mold, purse, calls="calls-real.jsonl")
+        return suite
 
     def _save(self, run: OrderRun, dest: Path, suite: CheckSuite | None, mold: Mold, purse: Purse, calls: str = "calls.jsonl", dropped: list[str] = ()) -> None:
         dest.mkdir(parents=True, exist_ok=True)
