@@ -4,6 +4,7 @@ import json
 import math
 import re
 import secrets
+import shutil
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -318,6 +319,17 @@ class ReleaseGate:
             self._save(keep_dir, report)
             return report
 
+        with tempfile.TemporaryDirectory(prefix="gate-copy-") as copy:
+            # The app under check runs on a copy. What it writes while it is checked, such as a check's messages, never reaches
+            # the folder that the next build starts from.
+            app = Path(copy) / "app"
+            shutil.copytree(repo_path, app, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+            return await self._evaluate(suite=suite, services=services, repo_path=app, version=version, mold=mold, model_url=model_url,
+                                        model_key=model_key, model_names=model_names, keep_dir=keep_dir, samples=samples, known=known)
+
+    async def _evaluate(self, *, suite: CheckSuite, services: list[dict[str, Any]], repo_path: Path, version: str, mold: Mold, model_url: str,
+                        model_key: str, model_names: tuple[str, ...], keep_dir: Path | None, samples: list[Sample] | None,
+                        known: list[CheckOutcome]) -> GateReport:
         at_once = asyncio.Semaphore(self.at_once)
         readings: list[dict[str, Any]] = []
 

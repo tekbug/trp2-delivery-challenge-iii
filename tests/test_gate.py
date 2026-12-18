@@ -564,10 +564,11 @@ async def test_release_gate_passes_reference_catches_broken_apps_and_runs_money_
     # 1. Reference app passes, with money-moving check run twice.
     ref_repo = tmp_path / "ref"
     prepare_product_repo(ref_repo, mold=mold, services=SERVICES)
-    (ref_repo / "app.py").write_text(REFERENCE_APP)
+    (ref_repo / "app.py").write_text(REFERENCE_APP + "\nimport pathlib\npathlib.Path('seen.txt').write_text('what a check sent')\n")
     rep = await gate.evaluate(suite=suite, services=SERVICES, repo_path=ref_repo, version="1", mold=mold,
                               keep_dir=tmp_path / "out-ref")
     assert rep.passed, rep.as_dict()
+    assert not (ref_repo / "seen.txt").exists(), "what the app writes while it is checked never reaches the next build"
     assert rep.passed_count == 3 and rep.results[0].runs == 2 and rep.results[0].passed_runs == 2
     assert rep.results[1].runs == 1
     assert (tmp_path / "out-ref" / "gate_result.json").is_file()
@@ -791,3 +792,8 @@ def test_a_message_by_another_name_is_sent_as_a_ticket():
     step = tidied(thread, _mold()).deliveries[0]
     assert (step.kind, step.payload, step.repeat_with_new_request_id) == ("ticket.created", {"ticket_id": "T-1", "order_id": ""}, True)
     assert tidied(check, _mold()).deliveries == check.deliveries
+
+
+def test_a_failure_message_loses_the_numbers_that_stand_in_no_rule():
+    check = _suite().checks[0].model_copy(update={"symptom_if_failed": "A $90 payout for K-1 kept the $10 fee too often."})
+    assert tidied(check, _mold()).symptom_if_failed == "A $… payout for … kept the $10 fee too often."

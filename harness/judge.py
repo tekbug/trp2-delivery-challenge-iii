@@ -458,7 +458,10 @@ def tidied(check: CheckCase, mold: Mold) -> CheckCase:
 
     kept = [a.model_copy(update={"args_regex": {k: named(v) for k, v in a.args_regex.items()}}) for a in check.assertions
             if not (a.kind == "idempotency_once" and (a.tool in forbidden or a.tool not in asked))]
-    return check.model_copy(update={"assertions": kept or check.assertions, "deliveries": [as_it_arrives(d, mold) for d in check.deliveries]})
+    leaks = set(gives_away(check.symptom_if_failed, mold))
+    symptom = WITH_A_DIGIT.sub(lambda m: "…" if m.group() in leaks else m.group(), check.symptom_if_failed)
+    return check.model_copy(update={"assertions": kept or check.assertions, "deliveries": [as_it_arrives(d, mold) for d in check.deliveries],
+                                    "symptom_if_failed": symptom})
 
 
 def put_right(check: CheckCase, look: Look, *, mold: Mold, taken: set[str], samples: list[Sample], services: list[dict[str, Any]]) -> list[CheckCase]:

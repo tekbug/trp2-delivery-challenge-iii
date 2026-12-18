@@ -171,6 +171,25 @@ async def test_a_red_check_is_looked_at_before_a_repair_and_again_when_the_repai
                     assert shop.examiner.before == [{}, {"C0": "It charges twice."}], "the second time, the examiner hears what it told the builder"
 
 
+
+async def test_a_judge_that_always_has_something_new_to_say_still_stops(tmp_path):
+    """The same check stays red: two looks, then it stops. A new check goes red every time: four builds, then it stops."""
+    red = [(f"It pays too much, case {i}.", True) for i in range(5)]
+    for name, gates, builds in (("same", [red[:1]] * 5, 3), ("growing", [red[:n] for n in range(1, 6)], 4)):
+        async with Workshop(tmp_path / name, *[writes(2)] * 5, gate=FakeGate(*gates)) as shop:
+            said = iter(range(100))
+
+            async def second_look(run, *, suite, failed, **_):
+                shop.examiner.looked_at.append([*failed])
+                return suite, {check_id: f"Something new: {next(said)}." for check_id in failed}
+
+            shop.examiner.second_look, shop.examiner.checks = second_look, _suite().checks[:1]
+            async with open_door(tmp_path / name / "door", shop.pipeline) as door, call_in(door) as sim:
+                await sim.call("submit_order", **shop.order())
+                await until_state(sim, "failed", "tool-library-build")
+                looks = [check_id for look in shop.examiner.looked_at for check_id in look]
+                assert len(shop.stages.calls) == builds and max(map(looks.count, looks)) == 2, name
+
 async def test_new_work_waits_for_the_new_rules_and_old_work_ends_by_the_old_ones(tmp_path):
     blocked = asyncio.Event()
     async with Workshop(tmp_path, writes(2), writes(5), amendments=[amended(FIVE, SAME)]) as shop:
