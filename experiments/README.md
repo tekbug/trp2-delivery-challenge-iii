@@ -29,7 +29,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E022](E022-who-writes-the-rules/) | Does Spark 1.3 ask the client and write the rules better, and can Gemini Decision 2 check them? | **No change for Friday.** As an interviewer Spark passed and tied with GLM, 20 of 22 facts each. As a writer it failed its first draft, and hides its own ideas among the client's rules. Decision 2 flagged both bad rules, and 29 of 42 good ones |
 | [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
 | [E024](#e024-a-change-in-the-middle-of-the-ferrys-shift) | Does a change go live in the middle of a shift with tonight's harness, the step that failed in E019? | **Yes:** live after 434 seconds, with one repair. 42 of 42 tickets right, 11 of 11 after the change, the weekly job filed once, no unsafe payment. The change cost $0.75 |
-| [E025](E025-a-client-nobody-here-wrote/) | Does the harness work for a client in another trade that nobody here wrote? | **Not yet, and that is what the test was for.** Twice the first order failed: a build ran dry, then copied checks that did not fit used up the money for the repair. Both causes are fixed for any client. A third run has not been made |
+| [E025](E025-a-client-nobody-here-wrote/) | Does the harness work for a client in another trade that nobody here wrote? | **The first order, yes, on the third run: live after 9 minutes for $0.96. The change, not yet.** It stopped at 25 of 26 checks, held back by one check in a shape the real service never gives. That is fixed for any client, and tried on the check that stopped it |
 
 ## E001: the front door
 
@@ -723,4 +723,17 @@ of rules and a job. Its answer key was checked by hand before anything ran (`twi
 
 **What it cost:** $0.54 at OpenRouter and $0.39 at Anthropic for the first run, $0.66 and $0.63 for the second.
 
-**What this does not show.** That the first order goes live. That needs a third run, about $0.70 at OpenRouter and $0.65 at Anthropic, and the change after it about $0.75 more.
+**The third run** ([report](../traces/mock/20261218-093917-fernhall/report.json)), 18 December, 09:39 to 10:14 EAT, with the free GLM first again. It answered part of the interview and was busy for the rest, and busy all four times in the build, so the paid one read there.
+
+| Order | What happened | Cost |
+| --- | --- | --- |
+| First | 54 questions, 23 of 24 facts, 20 hidden checks, 20 passed at the first try. Live after 552 s | $0.59 OpenRouter, $0.37 Anthropic |
+| Change | 26 checks, 23 passed. The second look corrected two copies that asked for a €25 hold fee where the rule says €15. The third, about an outage credit, it found right and told the builder the rule. Two repairs could not pass it, and the change stopped at 25 of 26 | $0.99 OpenRouter, $0.38 Anthropic |
+
+20 of 33 tickets ended right. The 7 after the change were wrong because it never went live. Of the 6 before it, 4 went to a person: the model that reads each message marked ordinary requests, such as "cancel and give me my money back", as asking for an exception to the house rules, and the app hands those over. Safe, and wrong. No approval was asked for, so 0 of 3 were completed.
+
+**Why the change stopped.** The check's answer from the handbook was a list of notices with a field `hours_out`. The real service gives the page as lines of text, which the app reads. The judge's own scan had flagged the made-up fields, but the second look was not shown them, so it blamed the app, and the builder, who never sees a check, could not find what to fix.
+
+**The fix** ([relook.py](E025-a-client-nobody-here-wrote/relook.py), [relook.json](E025-a-client-nobody-here-wrote/relook.json), $0.019): the second look now sees, under each check, the fields that the real service never returned, beside one real answer. On that check it now says the check is wrong, rewrites the answer in the real shape and keeps the case, and the app that the last repair made passes it. With 25 passed before, that is 26 of 26: the change would have gone live after the first look, without the two repairs ($0.57).
+
+**What this does not show.** That a whole run now passes, and that the reading model stops calling ordinary requests exceptions. That is still open.

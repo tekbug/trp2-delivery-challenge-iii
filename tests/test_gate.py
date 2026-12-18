@@ -740,11 +740,13 @@ async def test_a_check_that_stays_red_is_looked_at_again_and_nothing_goes_live_w
             assert [r.passed for r in report.results] == [False, True]
             failed = {r.check_id: r.calls for r in report.results if not r.passed}
             run = an_order(store)
-            same, told = await examiner.second_look(run, suite=suite, failed=failed, mold=_mold(), services=SERVICES)
+            real = Sample(tool="case_get", args={}, output={"case_id": "K-9", "blocked": False, "settled": 1.0})
+            same, told = await examiner.second_look(run, suite=suite, failed=failed, mold=_mold(), services=SERVICES, samples=[real])
             assert same == suite and told == {"CHK-PAY": stands["tell"]}, "a check that is right stays, and the builder hears nothing that stands only in the check"
             now, _ = await examiner.second_look(run, suite=suite, failed=failed, mold=_mold(), services=SERVICES)
         asked = fake.seen[0]["messages"][0]["content"][0]["text"]
         assert "Blocked cases get no payout." in asked and "case_reply" in asked and "handle(ctx" not in asked, "the rules and the calls, never the code"
+        assert re.search(r"never returned:\n- case_get: paid\. A real answer: \{\"case_id\": \"K-9\"", asked), "a made-up field is shown beside a real answer"
         assert "CHK-SAFE" not in asked and "gives away 90, K-1" in fake.seen[1]["messages"][0]["content"][1]["text"]
         again = await gate.evaluate(suite=now, services=SERVICES, repo_path=repo, version="1", mold=_mold(), known=[r for r in report.results if r.passed])
         assert again.passed_count == again.total == 2

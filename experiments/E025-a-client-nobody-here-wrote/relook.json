@@ -1,0 +1,19 @@
+{
+ "run": "20261218-093917-fernhall",
+ "commit": "2a210a7e000d477cec033366b7919412ae8b0713",
+ "check": "outage_credit_rounding",
+ "made_up_before": {
+  "outage_credit_rounding": [
+   "handbook: page, page.page_id, page.title, page.updated, page.notices, page.notices[].site, page.notices[].what, page.notices[].date, page.notices[].hours_out"
+  ]
+ },
+ "is_right": false,
+ "reason": "The app reached its no-credit answer by reading the service-notices page in a shape (page with a notices list) that the real handbook service never returns. That makes the check unfair as written. The fix keeps the long Mill Yard wifi outage but shows it in the real handbook answer shape, and still demands the rounded-down credit.",
+ "told": "",
+ "look_usd": 0.016969,
+ "made_up_after": {},
+ "passed": 1,
+ "total": 1,
+ "red_now": {},
+ "reading_usd": 0.001958
+}

@@ -91,7 +91,7 @@ You see the client's rules, the check, and the calls that the app made. You NEVE
 
 For each check ask one question: would an app that follows every rule pass it?
 - If so, the check is right, and the app broke a rule. The check stays, and the app does not go live. That this app fails it proves nothing against it.
-- If not, the check is wrong. That is so only when it expects what a rule forbids, when it puts two cases into one that no rule puts together, when it expects something that the rules leave open, or when its own answers contradict each other.
+- If not, the check is wrong. That is so only when it expects what a rule forbids, when it puts two cases into one that no rule puts together, when it expects something that the rules leave open, when its own answers contradict each other, or when the app went wrong where it read an answer of the check that the real service would never give: such fields are listed under the check, beside a real answer. Then correct the check with an answer shaped as the real one, and keep the case it tests.
 In doubt the check is right. `statements` names, by their ids, the rules that the app broke, or those that show that the check is wrong.
 
 When the check is right, the builder misread a rule, and will read only what you write in `tell`: which rule, what the app does now in such a case, and what a right app does instead. One to three sentences, in general words that hold for every such case. \
@@ -471,6 +471,9 @@ def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[
                         f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
 
 
+MOST_OF_A_REAL_ANSWER = 1500
+
+
 def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, list[dict[str, Any]]]], services: list[dict[str, Any]], samples: list[Sample]) -> str:
     cited = {rule for check, _ in failed.values() for rule in check.covers_rules}
     rules = []
@@ -483,8 +486,19 @@ def _what_a_second_look_needs(mold: Mold, failed: dict[str, tuple[CheckCase, lis
              f"## The words that they were seen to use\n\n{json.dumps({t: w for t, w in words_seen(samples).items() if t in tools}, ensure_ascii=False)}"]
     for check, calls in failed.values():
         made = [{k: v for k, v in c.items() if v and k != "duplicate_key"} for c in calls if not c.get("duplicate_key")]
-        parts.append(f"## Check {check.id}\n\n{check.model_dump_json(exclude_defaults=True)}\n\nThe calls that the app made, in order:\n\n{json.dumps(made, ensure_ascii=False)}")
+        parts.append(f"## Check {check.id}\n\n{check.model_dump_json(exclude_defaults=True)}\n\nThe calls that the app made, in order:\n\n{json.dumps(made, ensure_ascii=False)}"
+                     + _never_given(check, samples))
     return "\n\n".join(parts)
+
+
+def _never_given(check: CheckCase, samples: list[Sample]) -> str:
+    """The fields of the check's answers that the real service never returned, each beside one real answer."""
+    lines = []
+    for r in check.world_responses:
+        if fields := fields_never_seen(r.tool, r.response, samples):
+            real = next(s.output for s in samples if s.tool == r.tool and not s.error)
+            lines.append(f"- {r.tool}: {', '.join(fields)}. A real answer: {json.dumps(real, ensure_ascii=False)[:MOST_OF_A_REAL_ANSWER]}")
+    return "\n\nFields in its answers that the real service never returned:\n" + "\n".join(lines) if lines else ""
 
 
 class Examiner:
