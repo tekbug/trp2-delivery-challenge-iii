@@ -4,6 +4,12 @@ New and surprising things only, newest first. Each has what we expected, what ha
 [experiments/](../experiments/README.md). The stand-up slides and interview notes are taken from here, so add an entry the day it
 happens. ★ marks the ones worth telling people.
 
+## 18 December 2026
+
+**★ D54. A client nobody here wrote broke the harness in its first build.** We asked a separate agent, who could not read our code, to invent a client in another trade: a coworking company whose work is holds, plan changes and a morning list of key fobs. The interview went well, 22 of its people's 24
+facts. Then the model that only reads wrote 49,963 tokens in 9 minutes, the whole app at once, which it may not do, for $0.23. Neon then could not pay for one call, and the order stopped with $0.60 of it unspent. We had seen the long reply once before, when it cost nothing on the free model. *So:* a reading
+reply is held to 8,000 tokens, and a build that runs dry is tried again while the order can pay. The clients we wrote ourselves never showed it. (E025)
+
 ## 17 December 2026
 
 **★ D53. The app was perfect, and then it argued with the news.** All 31 tickets were right and the weekly report was right, and still the shift would not end. After each refund the client's systems send a note that the money has

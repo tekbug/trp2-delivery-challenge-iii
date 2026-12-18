@@ -1,0 +1,34 @@
+{
+ "run": "20261218-035526-fernhall",
+ "commit": "6626ad738ba14a229247b2ceb108a76b3a951326",
+ "red_before": [
+  "outage-credit",
+  "outage-short",
+  "room-hours",
+  "fob-lost",
+  "hold-partial",
+  "hold-asked-again"
+ ],
+ "tidied": [
+  "hold-two-months",
+  "outage-credit",
+  "outage-short",
+  "room-hours",
+  "fob-lost"
+ ],
+ "passed": 28,
+ "total": 31,
+ "red_now": {
+  "hold-late": [
+   "run 1: no members_place_hold call matched expected arguments"
+  ],
+  "hold-partial": [
+   "run 1: no members_place_hold call matched expected arguments",
+   "run 2: no members_place_hold call matched expected arguments"
+  ],
+  "hold-asked-again": [
+   "run 1: no inbox_respond call matched expected arguments"
+  ]
+ },
+ "reading_usd": 0.049603
+}

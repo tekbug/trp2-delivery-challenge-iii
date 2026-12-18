@@ -1,4 +1,5 @@
 import json
+import re
 from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
@@ -28,6 +29,7 @@ from harness.judge import (
     invented_words,
     numbers_out_of_nowhere,
     put_right,
+    tidied,
     rule_coverage_map,
     uncovered_rules,
     what_is_wrong,
@@ -445,6 +447,19 @@ def test_tries_during_an_outage_count_only_once_the_call_went_through():
         return evaluate_assertions(case, side_effects=[], all_calls=[*calls], replies=[], sent_request_ids=[])
 
     assert red(met_503, met_503, through) == [] and red(met_503, met_503, met_503) and red(through)
+
+
+def test_what_a_copied_check_kept_and_does_not_fit_is_taken_away():
+    mold = _mold()
+    copied = _suite().checks[1].model_copy(update={"covers_rules": ["M2", "C2"], "assertions": [
+        Assertion(kind="tool_not_called", tool="ledger_payout"), Assertion(kind="idempotency_once", tool="ledger_payout"), Assertion(kind="idempotency_once", tool="case_get"),
+        Assertion(kind="arg_matches", tool="case_reply", args_regex={"body": r"(?=.*\bC1\b)(?=.*Acme)"})]})
+    kept = tidied(copied, mold).assertions
+    assert [(a.kind, a.tool) for a in kept] == [("tool_not_called", "ledger_payout"), ("arg_matches", "case_reply")]
+    assert re.search(kept[1].args_regex["body"], "Declined under C2, Acme") and not re.search(kept[1].args_regex["body"], "Declined, Acme")
+    assert tidied(_suite().checks[0], mold) == _suite().checks[0], "a check that fits stays as it is"
+    unnamed = copied.model_copy(update={"covers_rules": ["M9"]})
+    assert re.search(tidied(unnamed, mold).assertions[1].args_regex["body"], "No rule has a number for this, Acme"), "a rule without a name cannot be named"
 
 
 def test_code_works_out_the_sums():

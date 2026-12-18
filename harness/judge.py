@@ -22,7 +22,7 @@ REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"
 
 AS_A_DIFFERENCE = """A check in `changed` has its own `id`. `like` is the id of the check that it resembles, and `set` gives the new values by their place in it: \
 `{"/title": "...", "/deliveries/0/virtual_now": "...", "/world_responses/1/response/total": 4100, "/assertions/0/amounts/amount": "round(4100 * 0.9)"}`. \
-Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, `covers_rules` and the symptom too when they no longer fit."""
+Items of a list count from 0, and the number after the last one adds an item. `null` takes a value away. Correct the title, `covers_rules`, the symptom and every assertion too when they no longer fit: a difference keeps everything else of the check it is like."""
 
 EXAMINER_PROMPT = f"""You are an independent QA examiner writing hidden holdout acceptance checks for a business app.
 You read ONLY the client's own conversation transcript, the mold, the service tool schemas, and real answers from those services. You NEVER read the app's source code.
@@ -45,7 +45,7 @@ One check of a rule is seldom enough: where a rule names several triggers, write
 7. Every `symptom_if_failed` MUST be a plain-English symptom only (never include the check id, input payload, or expected dollar figure — this prevents leaking holdout checks to the builder).
 8. Only reference tool names and input parameter names that exist in `services.json`. In `world_responses`, copy the shape of a real answer from `samples.json` whole: the same fields, the same nesting, the same units and types of number. Change only the values, and take the word for a state, a type or a reason from those that were seen. Give every read the app will need an answer, and make the answers agree with each other.
    A refusal is an `error` with the text a real refusal has. An event that decides an approval must carry the `approval_id` that your mocked answer returned, and come as a later delivery.
-9. One check, one case: never put two halves of a rule into one check that the rule does not put together. Check only what the client's words or the mold decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
+9. Where a reply must name the rule it rests on, accept every rule that this case rests on. One check, one case: never put two halves of a rule into one check that the rule does not put together. Check only what the client's words or the mold decide. Never assert something they leave open, such as the exact wording of a message, or an extra internal note. "Every case, to its end" in the mold says what happens first in each case, \
 and what follows when that is not possible. Where the customer has a choice and has not made it, assert that nothing was moved.
 10. Never calculate. A number that the app must work out goes into `amounts`, as a formula that code evaluates: numbers from your own mocked answers and \
 from the rules, with `+ - * /`, brackets, `min`, `max`, and `round(x)` for whole units or `round(x, 2)` for decimals, rounding halves up. Example: `"amounts": {{"amount": "round(9000 * 0.9 - 250)"}}`. \
@@ -396,9 +396,29 @@ def applied(earlier: list[CheckCase], sent: DraftChecks | ChangedChecks) -> tupl
     return list((whole | now).values()), problems
 
 
+def tidied(check: CheckCase, mold: Mold) -> CheckCase:
+    """A check written as a difference keeps what it was like, also where that no longer fits. Code takes away what contradicts the check itself:
+    "exactly once" for a call that it forbids or never asks for, and a rule's name in a reply that is not one of the rules the check covers. Where those rules
+    have no name, the reply need not name one."""
+    asked = {a.tool for a in check.assertions if a.kind in ("tool_called", "arg_matches")}
+    forbidden = {a.tool for a in check.assertions if a.kind == "tool_not_called" and not a.args_contains and not a.args_regex}
+    names = {s.name for s in mold.statements if s.name}
+    own = sorted({rule for rule in check.covers_rules if rule in names}) or sorted({s.name for s in mold.statements if s.id in check.covers_rules and s.name})
+
+    def named(pattern: str) -> str:
+        others = sorted(names - {*own}, key=len, reverse=True)
+        if not others:
+            return pattern
+        return re.sub("|".join(rf"(?<![A-Z0-9]){re.escape(n)}(?![0-9])" for n in others), "(?:" + "|".join(map(re.escape, own)) + ")" if own else "", pattern)
+
+    kept = [a.model_copy(update={"args_regex": {k: named(v) for k, v in a.args_regex.items()}}) for a in check.assertions
+            if not (a.kind == "idempotency_once" and (a.tool in forbidden or a.tool not in asked))]
+    return check.model_copy(update={"assertions": kept or check.assertions})
+
+
 def put_right(check: CheckCase, look: Look, *, mold: Mold, taken: set[str], samples: list[Sample], services: list[dict[str, Any]]) -> list[CheckCase]:
     """What takes the place of a check that was wrong. Refused when it would test less than the check did."""
-    now = [varied(check, v).model_copy(update={"moves_money": check.moves_money}) for v in look.corrected]
+    now = [tidied(varied(check, v), mold).model_copy(update={"moves_money": check.moves_money}) for v in look.corrected]
     ids = [c.id for c in now]
 
     def made_up(checks: list[CheckCase]) -> set[str]:
@@ -530,6 +550,7 @@ class Examiner:
                         checks = list(({c.id: c for c in checks} | {c.id: c for c in more}).values())
                 if not checks:
                     raise ModelFailed("examiner produced no checks")
+                checks = [tidied(c, mold) for c in checks]
                 suite = CheckSuite(product_id=run.order.product_id, version=version,
                                    examiner_model=f"anthropic/{self.model}", checks=checks)
                 gaps = uncovered_rules(mold, checks)

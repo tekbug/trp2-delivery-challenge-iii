@@ -109,7 +109,6 @@ Work goes on with these unless the user says otherwise.
 
 ## Built, but not connected
 
-- **GLM can write a huge first edit before R9 refuses it.** In E011 run 2, paid GLM spent 216 s and $0.086 writing 18,370 tokens on a `write` call that R9 then refused. Not seen in E018.
 - **Publishing to GitHub** has run only against a fake GitHub, because there is no App yet.
 
 ## Traps we already paid for

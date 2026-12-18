@@ -69,6 +69,7 @@ every row at 3.
 | **Tickets wait for a change that has failed** (was F33). Seen in E019: 16 tickets, with no person told | The old app hands each one to a person and decides nothing. An item that went to a person stays there. The gate lets no app out that cannot do this | `test_change.py`, `test_twin.py`: a whole mock shift in which the change fails. E021: the same with an app that models wrote, 11 of 11 |
 | **A scheduled job is done wrong, or not at all** (was F31) | When one person names a job, code asks everyone what belongs in it. The examiner has to check each job that a rule names, sent twice | `test_discovery.py`, `test_ferry.py`, E021: the right numbers, filed once. One job, on our mock |
 | An event that no rule speaks of is taken for a customer's request, fails, and is asked about again for 15 minutes | Every app has to pass a check that code wrote: do nothing, answer `handled`. The build guide says what such events are | `harness/judge.py`, E021: the check catches the app that failed and passes the three older ones |
+| The model that reads writes a whole app in one reply, which the router then refuses. The build's money is gone, and the order stops though it has money left | Its replies are held to 8,000 tokens (`reader_reply_tokens`). A build that runs out of its share is tried again while the order can pay for one | Router test, `test_pipeline.py`, E025 |
 
 ## Open
 

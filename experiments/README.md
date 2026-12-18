@@ -29,6 +29,7 @@ never a number typed by hand. Where a check could pass for the wrong reason, add
 | [E022](E022-who-writes-the-rules/) | Does Spark 1.3 ask the client and write the rules better, and can Gemini Decision 2 check them? | **No change for Friday.** As an interviewer Spark passed and tied with GLM, 20 of 22 facts each. As a writer it failed its first draft, and hides its own ideas among the client's rules. Decision 2 flagged both bad rules, and 29 of 42 good ones |
 | [E023](E023-one-reading/) | Do Neon and Opus read the client differently, and is high effort better? | **They differ mostly where the client said nothing:** 1 contradiction in 87 rules, and 19 gaps that each fills in its own way. Comparing them beforehand failed its marks. **Money helped the judge more than effort:** 3 of 10 bugs caught when its money cut it off, 7 with enough money, 8 at high effort for almost four times the price |
 | [E024](#e024-a-change-in-the-middle-of-the-ferrys-shift) | Does a change go live in the middle of a shift with tonight's harness, the step that failed in E019? | **Yes:** live after 434 seconds, with one repair. 42 of 42 tickets right, 11 of 11 after the change, the weekly job filed once, no unsafe payment. The change cost $0.75 |
+| [E025](E025-a-client-nobody-here-wrote/) | Does the harness work for a client in another trade that nobody here wrote? | **Not yet, and that is what the test was for.** Twice the first order failed: a build ran dry, then copied checks that did not fit used up the money for the repair. Both causes are fixed for any client. A third run has not been made |
 
 ## E001: the front door
 
@@ -708,3 +709,18 @@ outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`
 **What still went wrong.** The first version came from E021 and was built before code's check existed. It crashed on all 13 `refund.settled` events of its refunds, 736 tries in all, and the mock reported "not passed" for that alone. The second version passes that check. On Friday the first version is built with it.
 
 **What this does not show.** A change that fails, and with it the hand-over. E021 showed that part with an app that models wrote.
+
+## E025: a client nobody here wrote
+18 December, 03:37 to 04:30 EAT. A separate agent, which could not read the harness, its plans or its experiments, invented Fernhall Workspace: a coworking company in Dublin whose work is holds, plan changes, last days, a morning list of key fobs for security, and billing events. 18 services of its own, 33 messages, a change
+of rules and a job. Its answer key was checked by hand before anything ran (`twin/fernhall.py`).
+
+| Run | How far it got | Why it stopped | Fixed for any client |
+| --- | --- | --- | --- |
+| [First](../traces/mock/20261218-033718-fernhall/report.json) | 51 questions, 22 of 24 facts, 30 checks | The model that reads wrote 49,963 tokens in one reply, the whole app, for 9 minutes and $0.23. Neon could not pay for one call, and the order stopped with $0.60 unspent | A reading reply is held to 8,000 tokens. A build that runs dry is tried again while the order can pay |
+| [Second](../traces/mock/20261218-035526-fernhall/report.json) | Built in 4 minutes. 22 of 31 checks | Opus writes a few checks whole and the others as changes of them, and the copies kept assertions that did not fit: "exactly once" for a call they forbid, and the name of a rule that is not theirs. The second look found 5 of 5 wrong, but the repair had $0.19 left and ran dry | Code takes away what a copy kept and does not fit, at no cost |
+
+**The fix, tried on what the second run left** ([regate.json](E025-a-client-nobody-here-wrote/regate.json), $0.05): the same app against the tidied checks passes 28 of 31. Two of the three left are mistakes of the app about holds. The third failed in one of its two runs, because the app read the same message in two ways.
+
+**What it cost:** $0.54 at OpenRouter and $0.39 at Anthropic for the first run, $0.66 and $0.63 for the second.
+
+**What this does not show.** That the first order goes live. That needs a third run, about $0.70 at OpenRouter and $0.65 at Anthropic, and the change after it about $0.75 more.
