@@ -274,10 +274,12 @@ class DeliveryContext:
                     raise PermanentWorldError(str(exc)) from exc
                 last_error = exc
             self.record("world.retry", tool=tool, attempt=attempt, error=str(last_error))
-            if attempt >= policy.max_attempts or time.monotonic() + pause > deadline:
+            err_lower = str(last_error).lower()
+            wait = max(pause, min(1.5, policy.longest_pause_s)) if ("429" in err_lower or "rate limit" in err_lower or "too many requests" in err_lower) else pause
+            if attempt >= policy.max_attempts or time.monotonic() + wait > deadline:
                 raise TransientWorldError(f"{tool} failed after {attempt} attempt(s): {last_error}") from last_error
-            await asyncio.sleep(pause)
-            pause = min(pause * 2, policy.longest_pause_s)
+            await asyncio.sleep(wait)
+            pause = min(wait * 2, policy.longest_pause_s)
         raise TransientWorldError(f"{tool} failed")
 
 

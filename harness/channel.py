@@ -24,8 +24,8 @@ class TokenExpired(ProductError):
 
 
 class Channel:
-    def __init__(self, store: Store, *, answer_within_s: float = 45.0, answer_without_version_s: float = 5.0, give_up_after_s: float = 900.0,
-                 first_pause_s: float = 0.25, longest_pause_s: float = 10.0):
+    def __init__(self, store: Store, *, answer_within_s: float = 20.0, answer_without_version_s: float = 5.0, give_up_after_s: float = 900.0,
+                 first_pause_s: float = 0.5, longest_pause_s: float = 15.0, max_concurrent: int = 4):
         self.store = store
         self.answer_within_s = answer_within_s
         self.answer_without_version_s = answer_without_version_s
@@ -35,6 +35,7 @@ class Channel:
         self._http = httpx2.AsyncClient(timeout=httpx2.Timeout(give_up_after_s, connect=5.0))
         self._working: dict[tuple[str, str], asyncio.Task[None]] = {}
         self._expired_products: set[str] = set()
+        self._slots = asyncio.Semaphore(max(1, max_concurrent))
 
     async def deliver(self, product_id: str, request_id: str, kind: str, virtual_now: str,
                       payload: dict[str, Any]) -> Delivered:
@@ -127,7 +128,8 @@ class Channel:
                 return
             live = live if to_a_person else await self._release_for(product_id, row) or live
             try:
-                outcome = await self._ask(live, body, "hand-over" if to_a_person else "deliver")
+                async with self._slots:
+                    outcome = await self._ask(live, body, "hand-over" if to_a_person else "deliver")
                 self.store.note_attempt(product_id, request_id, None)
                 self.store.finish_delivery(product_id, request_id, outcome)
                 return

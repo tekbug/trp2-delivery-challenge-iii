@@ -143,6 +143,7 @@ async def serve(mode: str) -> None:
                         usd_per_million=pool.judge_usd,
                         backend="anthropic" if pool.judge_backend == "anthropic" else "openai",
                         prices=ROOT / "router" / "prices.json",
+                        fallback_upstream=upstream if pool.judge_backend == "anthropic" else None,
                     )
                     if pool.judge_model else None
                 )

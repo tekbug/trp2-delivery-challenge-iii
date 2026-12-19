@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic_core import from_json
 
 from .contract import WHAT_ARRIVES
-from .models import OPUS_MODEL, CutOff, MeteredAnthropic, MeteredModel, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .models import OPUS_MODEL, OPUS_USD_PER_MILLION, CutOff, MeteredAnthropic, MeteredModel, ModelFailed, Offer, OutOfMoney, Purse, Upstream
 from .mold import A_JOB, Mold
 from .orders import OrderRun, without_secrets
 from .practice import Sample, as_json, chosen, fields_never_missing, fields_never_seen, types_unlike_real, ungrounded_tools, what_goes_in, words_never_seen, words_seen
@@ -640,12 +640,42 @@ class _OpenAIJudgeAdapter:
                                             keep_usd=keep_usd, then=then)
 
 
+class _FallbackJudgeClient:
+    """Runs the primary judge (e.g. Anthropic direct) and seamlessly fails over to OpenRouter if credits/auth/service fail mid-run."""
+
+    def __init__(self, examiner: "Examiner", primary: Any, fallback: _OpenAIJudgeAdapter):
+        self._examiner = examiner
+        self._primary = primary
+        self._fallback = fallback
+
+    async def ask[Shape: BaseModel](self, system: str, user: str, shape: type[Shape], *, purpose: str,
+                                    least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0, then: str = "") -> Shape:
+        if self._examiner._use_fallback:
+            return await self._fallback.ask(system, user, shape, purpose=purpose, least_tokens=least_tokens,
+                                            most_tokens=most_tokens, keep_usd=keep_usd, then=then)
+        try:
+            return await self._primary.ask(system, user, shape, purpose=purpose, least_tokens=least_tokens,
+                                           most_tokens=most_tokens, keep_usd=keep_usd, then=then)
+        except ModelFailed as exc:
+            import logging
+            logging.getLogger("harness.judge").warning(
+                "primary judge (%s) failed (%s); switching to fallback judge (%s)",
+                self._examiner.model, str(exc)[:180], self._examiner.fallback_model,
+            )
+            self._examiner._use_fallback = True
+            return await self._fallback.ask(system, user, shape, purpose=purpose, least_tokens=least_tokens,
+                                            most_tokens=most_tokens, keep_usd=keep_usd, then=then)
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
                  builder_models: tuple[str, ...] = (), most_usd: float = JUDGE_USD, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0,
-                 backend: Literal["anthropic", "openai"] = "anthropic", prices: Path | None = None):
+                 backend: Literal["anthropic", "openai"] = "anthropic", prices: Path | None = None,
+                 fallback_upstream: Upstream | None = None, fallback_model: str = "anthropic/claude-opus-5.5"):
         assert_disjoint_models(model, builder_models)
+        if fallback_upstream is not None:
+            assert_disjoint_models(fallback_model, builder_models)
         self.upstream = upstream
         self.checks_dir = checks_dir
         self.stop_file = stop_file
@@ -659,16 +689,27 @@ class Examiner:
         self.pause_s = pause_s
         self.backend = backend
         self.prices = prices
+        self.fallback_upstream = fallback_upstream
+        self.fallback_model = fallback_model
+        self._use_fallback = False
 
     def _model_label(self) -> str:
+        if self._use_fallback and self.fallback_upstream is not None:
+            return self.fallback_model
         return f"anthropic/{self.model}" if self.backend == "anthropic" else self.model
 
     def _client(self, purse: Purse, *, effort: str) -> Any:
         if self.backend == "openai":
             offer = Offer(self.model, usd_per_million=self.usd_per_million)
             return _OpenAIJudgeAdapter(MeteredModel(self.upstream, offer, self.prices, purse, effort=effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s))
-        return MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
-                                effort=effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        primary = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
+                                   effort=effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        if self.fallback_upstream is None:
+            return primary
+        fb_offer = Offer(self.fallback_model, usd_per_million=self.usd_per_million or OPUS_USD_PER_MILLION)
+        fallback = _OpenAIJudgeAdapter(MeteredModel(self.fallback_upstream, fb_offer, self.prices, purse, effort=effort,
+                                                    seconds=SECONDS_A_REPLY, pause_s=self.pause_s))
+        return _FallbackJudgeClient(self, primary, fallback)
 
     async def write_suite(self, run: OrderRun, *, mold: Mold, conversation: str, services: list[dict[str, Any]],
                           samples: list[Sample] = (), version: int = 1, earlier: CheckSuite | None = None) -> tuple[CheckSuite, Path]:

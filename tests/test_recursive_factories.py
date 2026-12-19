@@ -593,3 +593,57 @@ async def test_channel_stops_on_410_and_resume_skips_old_products(tmp_path):
                 await ch.close()
 
 
+async def test_examiner_falls_back_to_openrouter_when_anthropic_runs_out_of_credit(tmp_path):
+    from starlette.applications import Starlette
+    from starlette.requests import Request
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+
+    anthropic_hits, openrouter_hits = [], []
+    suite = _suite()
+    payload_json = json.dumps({"checks": [c.model_dump() for c in suite.checks]})
+
+    async def anthropic_msg(_request: Request):
+        anthropic_hits.append(1)
+        return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": "Your credit balance is too low"}}, status_code=400)
+
+    async def openrouter_chat(_request: Request):
+        openrouter_hits.append(1)
+        return JSONResponse({
+            "choices": [{"finish_reason": "stop", "message": {"content": payload_json}}],
+            "usage": {"prompt_tokens": 600, "completion_tokens": 400},
+        })
+
+    ant_app = Starlette(routes=[Route("/v1/messages", anthropic_msg, methods=["POST"])])
+    or_app = Starlette(routes=[Route("/v1/chat/completions", openrouter_chat, methods=["POST"])])
+    async with serving(ant_app) as ant_url, serving(or_app) as or_url:
+        with closing(Store(tmp_path / "h.db")) as store:
+            examiner = Examiner(
+                upstream=Upstream(ant_url, "ant-key"),
+                fallback_upstream=Upstream(f"{or_url}/v1", "or-key"),
+                fallback_model="anthropic/claude-opus-5.5",
+                checks_dir=tmp_path / "checks",
+                stop_file=tmp_path / "STOP",
+                model="claude-opus-5-5",
+                builder_models=("z-ai/glm-5.3", "google/gemini-4-neon"),
+                backend="anthropic",
+                pause_s=0.01,
+            )
+            written, _ = await examiner.write_suite(
+                an_order(store), mold=_mold(), conversation="words", services=SERVICES, samples=[],
+            )
+    assert len(anthropic_hits) == 1 and len(openrouter_hits) >= 1, "subsequent calls must stay on OpenRouter fallback without retrying empty Anthropic"
+    assert examiner._use_fallback is True and len(written.checks) == 2
+    assert written.examiner_model == "anthropic/claude-opus-5.5"
+
+
+def test_channel_defaults_to_20s_and_caps_concurrency(tmp_path):
+    from harness.channel import Channel
+
+    with closing(Store(tmp_path / "h.db")) as store:
+        ch = Channel(store)
+        assert ch.answer_within_s == 20.0
+        assert ch._slots._value == 4
+
+
+
