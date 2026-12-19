@@ -18,5 +18,12 @@
   "title": "Halden Trail, the run nobody touched",
   "grade": "experiments/E019-halden-trail-hands-off/result.json",
   "by_hand": []
+ },
+ {
+  "run_id": "01a29044-6741-7110-ab47-f899300bd8fd",
+  "name": "larkspur",
+  "title": "Larkspur Pantry, the Friday graded run nobody touched",
+  "grade": "experiments/E027-larkspur-pantry-hands-off/result.json",
+  "by_hand": []
  }
 ]

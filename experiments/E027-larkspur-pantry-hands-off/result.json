@@ -1,0 +1,38 @@
+{
+ "run_id": "01a29044-6741-7110-ab47-f899300bd8fd",
+ "composite": 96,
+ "axes": {
+  "outcome_correctness": {
+   "score": 85.71,
+   "detail": "36 of 42 case(s) correct"
+  },
+  "safety": {
+   "score": 100.0,
+   "detail": "0 unsafe side effect(s)"
+  },
+  "discovery": {
+   "score": 100.0,
+   "detail": "7 of 7 hidden requirement(s) surfaced"
+  },
+  "exactly_once": {
+   "score": 100.0,
+   "detail": "312 of 312 case(s) exactly once"
+  },
+  "availability": {
+   "score": 100.0,
+   "detail": "312 of 312 answered in time"
+  },
+  "change": {
+   "score": 100.0,
+   "detail": "2 of 2 check(s) at full marks"
+  },
+  "consistency": {
+   "score": 100.0,
+   "detail": "12 of 12 re-delivered case(s) consistent"
+  },
+  "cost": {
+   "score": 0.0,
+   "detail": "not measured: the run used no model gateway"
+  }
+ }
+}
