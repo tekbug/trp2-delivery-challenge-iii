@@ -71,7 +71,8 @@ async def test_a_refused_token_fails_the_order_in_plain_words(tmp_path):
         assert "401" in status["note"] and WORLD["factory_token"] not in status["note"]
 
 
-async def test_a_world_nobody_can_reach_fails_the_order_with_the_cause(tmp_path):
+async def test_a_world_nobody_can_reach_fails_the_order_with_the_cause_after_its_tries(tmp_path, monkeypatch):
+    monkeypatch.setattr("harness.orders.NETWORK_WAIT_S", 0.0)
     async with open_door(tmp_path, look(tmp_path / "c")) as door, call_in(door) as sim:
         await sim.call("submit_order", **order(world=world_at("http://127.0.0.1:9")))
         status = await until_state(sim, "failed")
