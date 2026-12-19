@@ -5,9 +5,10 @@ import httpx2
 from mcp import Client, MCPError
 from mcp.client.streamable_http import streamable_http_client
 
-from .runtime import PermanentWorldError, TransientWorldError, is_transient_error
+from .runtime import PermanentWorldError, TokenExpiredError, TransientWorldError, is_transient_error
 
-TRANSIENT_HTTP = frozenset({408, 429, 502, 503, 504})
+TRANSIENT_HTTP = frozenset({408, 429, 500, 502, 503, 504})
+AUTH_EXPIRED_HTTP = frozenset({401, 403})
 
 
 def opened(answer: Any) -> tuple[Any, str]:
@@ -30,6 +31,8 @@ def _words(refusal: Any) -> str:
 
 
 def _classify(message: str, status: int | None) -> Exception:
+    if status in AUTH_EXPIRED_HTTP:
+        return TokenExpiredError(message)
     if status in TRANSIENT_HTTP or (status is None and is_transient_error(message)):
         return TransientWorldError(message)
     return PermanentWorldError(message)
@@ -52,18 +55,26 @@ def _transport_cause(exc: BaseException) -> BaseException | None:
 
 
 class McpWorld:
-    def __init__(self, mcp_url: str, app_token: str, *, timeout_s: float = 60.0):
+    def __init__(self, mcp_url: str, app_token: str, *, timeout_s: float = 15.0):
         self.mcp_url = mcp_url
         self._app_token = app_token
         self.timeout_s = timeout_s
+        self.token_expired = False
+
+    def _note_status(self, status: int | None) -> None:
+        if status in AUTH_EXPIRED_HTTP:
+            self.token_expired = True
 
     @asynccontextmanager
     async def _open(self):
+        if self.token_expired:
+            raise TokenExpiredError("world token expired (circuit open; no further calls made)")
         refusals: list[int] = []
 
         async def note_refusal(response: httpx2.Response) -> None:
             if response.status_code >= 400:
                 refusals.append(response.status_code)
+                self._note_status(response.status_code)
 
         entered, raised_inside = False, None
         try:
@@ -79,16 +90,20 @@ class McpWorld:
                     except BaseException as exc:
                         raised_inside = exc
         except BaseException as exc:
-            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, TokenExpiredError)):
                 raise
+            status = refusals[-1] if refusals else None
+            if status in AUTH_EXPIRED_HTTP:
+                raise TokenExpiredError(f"world rejected token (HTTP {status})") from exc
             if cause := _transport_cause(exc):
                 raise TransientWorldError(f"world transport error: {type(cause).__name__}: {cause}") from exc
             if entered:
                 raise
-            status = refusals[-1] if refusals else None
             suffix = f" (HTTP {status})" if status else ""
             raise _classify(f"world refused connection{suffix}: {exc}", status) from exc
         if raised_inside is not None:
+            if isinstance(raised_inside, TokenExpiredError):
+                raise raised_inside
             if cause := _transport_cause(raised_inside):
                 raise TransientWorldError(f"world transport error: {type(cause).__name__}: {cause}") from raised_inside
             raise raised_inside
@@ -105,6 +120,7 @@ class McpWorld:
                 result = await client.call_tool(tool, args)
             except MCPError as exc:
                 status = refusals[-1] if refusals else None
+                self._note_status(status)
                 suffix = f" (HTTP {status})" if status else ""
                 raise _classify(f"{tool}: {exc}{suffix}", status) from exc
             text = "\n".join(c.text for c in result.content if c.type == "text")

@@ -18,6 +18,11 @@ class ProductError(Exception):
     pass
 
 
+class TokenExpired(ProductError):
+    """The run ended and the world rejected its token (HTTP 410): stop all retries for this product immediately."""
+    pass
+
+
 class Channel:
     def __init__(self, store: Store, *, answer_within_s: float = 45.0, answer_without_version_s: float = 5.0, give_up_after_s: float = 900.0,
                  first_pause_s: float = 0.25, longest_pause_s: float = 10.0):
@@ -29,6 +34,7 @@ class Channel:
         self.longest_pause_s = longest_pause_s
         self._http = httpx2.AsyncClient(timeout=httpx2.Timeout(give_up_after_s, connect=5.0))
         self._working: dict[tuple[str, str], asyncio.Task[None]] = {}
+        self._expired_products: set[str] = set()
 
     async def deliver(self, product_id: str, request_id: str, kind: str, virtual_now: str,
                       payload: dict[str, Any]) -> Delivered:
@@ -51,8 +57,13 @@ class Channel:
             self._work(product_id, request_id)
 
     def resume(self) -> None:
+        """Only resume unfinished deliveries for the newest product so old finished runs never hammer expired tokens."""
+        newest = self.store.product_of_run(None)
+        if not newest:
+            return
         for product_id, request_id in self.store.unfinished_deliveries():
-            self._work(product_id, request_id)
+            if product_id == newest:
+                self._work(product_id, request_id)
 
     async def close(self) -> None:
         tasks = list(self._working.values())
@@ -112,11 +123,24 @@ class Channel:
         give_up_at = time.monotonic() + self.give_up_after_s
         pause = self.first_pause_s
         while True:
+            if product_id in self._expired_products:
+                return
             live = live if to_a_person else await self._release_for(product_id, row) or live
             try:
                 outcome = await self._ask(live, body, "hand-over" if to_a_person else "deliver")
                 self.store.note_attempt(product_id, request_id, None)
                 self.store.finish_delivery(product_id, request_id, outcome)
+                return
+            except TokenExpired:
+                self._expired_products.add(product_id)
+                self.store.finish_delivery(
+                    product_id, request_id,
+                    Delivered(request_id=request_id, status="rejected", served_by_version=live.version,
+                              summary="Run ended (world token expired)."),
+                )
+                for (pid, rid), task in list(self._working.items()):
+                    if pid == product_id and rid != request_id:
+                        task.cancel()
                 return
             except ProductError as e:
                 self.store.note_attempt(product_id, request_id, f"{live.version}: {e}")
@@ -128,7 +152,11 @@ class Channel:
     async def _ask(self, live: LiveRelease, body: ProductRequest, where: str) -> Delivered:
         try:
             response = await self._http.post(f"{live.url}/{where}", json=body)
+            if response.status_code == 410:
+                raise TokenExpired("world token expired")
             reply = response.json() if response.status_code == 200 else None
+        except TokenExpired:
+            raise
         except (httpx2.HTTPError, ValueError) as e:
             raise ProductError(type(e).__name__) from e
         if not isinstance(reply, dict) or reply.get("status") not in ANSWERS:

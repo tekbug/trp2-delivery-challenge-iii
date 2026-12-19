@@ -24,6 +24,7 @@ LONGEST_ANSWER_KEPT = 4000  # characters of JSON. The harness learns from what t
 TRANSIENT_CODES = re.compile(r"\b(?:429|500|502|503|504)\b")
 PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
 TRANSIENT_PHRASES = (
+    "internal server error",
     "unavailable",
     "rate limit",
     "bad gateway",
@@ -51,6 +52,11 @@ class TransientWorldError(WorldCallError):
 
 
 class PermanentWorldError(WorldCallError):
+    pass
+
+
+class TokenExpiredError(PermanentWorldError):
+    """The world rejected the run's token (HTTP 401/403): stop calling immediately so finished runs add no load."""
     pass
 
 

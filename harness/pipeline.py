@@ -36,8 +36,8 @@ ENOUGH_TO_BUILD_AGAIN = 0.25
 LIVE_LOOK_S = 20.0
 FAST_LIVE_LOOK_S = 5.0
 FAST_LIVE_WINDOW_S = 180.0
-REAL_SHAPE_USD = 0.20
-STRENGTHEN_USD = 0.12
+REAL_SHAPE_USD = 0.35
+STRENGTHEN_USD = 0.22
 LEAST_FOR_A_LIVE_REPAIR = 0.30  # The judge's look at the real answers about $0.15, and a build that only changes where the code reads $0.15 (E027)
 
 log = logging.getLogger("harness")
@@ -243,7 +243,10 @@ class BuildPipeline:
                 unlike = unlike_the_real(suite.checks, heard, services=services, ungrounded=ungrounded) if len(heard) > len(current_samples) else {}
                 new_refusals = signals.refusal_notes(current_samples)
                 crashes = list(signals.crashes)
-                handover_spike = has_auto_rules and signals.deliveries_finished >= 5 and (signals.hand_overs / signals.deliveries_finished) >= 0.7
+                handover_spike = has_auto_rules and signals.deliveries_finished >= 5 and (
+                    (signals.hand_overs / signals.deliveries_finished) >= 0.7
+                    or (signals.deliveries_finished >= 8 and (signals.fallback_count / signals.deliveries_finished) >= 0.6)
+                )
                 deferred_handover_bug = signals.deferred_handovers >= 2
                 if not (unlike or new_refusals or crashes or handover_spike or deferred_handover_bug):
                     continue
@@ -261,7 +264,7 @@ class BuildPipeline:
                              product_id, version, repairs_done + 1, len(unlike), len(new_refusals), len(crashes), handover_spike, signals.deferred_handovers)
                     if unlike:
                         suite = await self.examiner.in_real_shape(run, suite=suite, mold=mold, services=services, samples=heard,
-                                                                  most_usd=min(REAL_SHAPE_USD, left - LEAST_FOR_A_LIVE_REPAIR + REAL_SHAPE_USD))
+                                                                  most_usd=min(REAL_SHAPE_USD, max(0.20, left - 0.15)))
                         run.keep("suite", suite.model_dump())
                     prepare_product_repo(repo_path, mold=mold, services=services, samples=heard, version=mold.version, byline=home.byline())
                     run.keep("samples", {"services": sorted(s["name"] for s in services), "samples": [s.model_dump() for s in heard]})
@@ -275,11 +278,12 @@ class BuildPipeline:
                         notes_extra.append("Live delivery crashes observed (catch permanent refusals and handle missing/unexpected shapes without HTTP 500):\n"
                                            + "\n".join(f"- {c}" for c in crashes[:5]))
                     if handover_spike:
-                        top_reasons = "; ".join(f"{r!r} ({n}x)" for r, n in signals.handover_reasons)
+                        shown_reasons = signals.handover_reasons or signals.top_summaries
+                        top_reasons = "; ".join(f"{r!r} ({n}x)" for r, n in shown_reasons)
                         notes_extra.append(
-                            f"Live traffic handed {signals.hand_overs} of {signals.deliveries_finished} deliveries to a person"
+                            f"Live traffic fell back or handed over {max(signals.hand_overs, signals.fallback_count)} of {signals.deliveries_finished} deliveries"
                             f"{f' (top summaries: {top_reasons})' if top_reasons else ''}: "
-                            "check whether an ungrounded/nested field, wrong spelling, or overly strict reader schema is causing routine items to fall back."
+                            "inspect `samples.json` carefully for real field names, mixed money units (integer minor units vs decimal strings), nested vs top-level message text, or overly strict reader schemas causing routine items to fall back."
                         )
                     if deferred_handover_bug:
                         notes_extra.append(

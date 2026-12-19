@@ -520,11 +520,76 @@ def test_live_signals_detects_handed_to_spikes_and_deferred_handovers(tmp_path):
         {"step": "delivery.finished", "detail": {"status": "deferred", "summary": "handed over to ops"}},
         {"step": "delivery.finished", "detail": {"status": "deferred", "summary": "handed over to ops"}},
         {"step": "delivery.finished", "detail": {"status": "handled", "summary": "handed to customer care: unhandled_intent"}},
-        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "handed to customer care: unhandled_intent"}},
-        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "refunded $12.00"}},
+        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "missing_subscription"}},
+        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "unknown_meal_price"}},
     ]
     (tmp_path / "steps-v1.jsonl").write_text("\n".join(json.dumps(s) for s in steps) + "\n")
     sig = live_signals(tmp_path)
-    assert sig.deliveries_finished == 5 and sig.hand_overs == 4 and sig.deferred_handovers == 2
-    assert sig.handover_reasons[0][1] == 2
+    assert sig.deliveries_finished == 5 and sig.hand_overs == 3 and sig.deferred_handovers == 2
+    assert sig.fallback_count == 5 and sig.top_summaries
+
+
+async def test_transient_internal_error_short_timeout_and_401_circuit_breaker(tmp_path):
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+    from harness.base.runtime import TokenExpiredError, is_transient_error
+    from harness.base.world import McpWorld
+
+    assert is_transient_error("orders_get: Internal server error")
+    assert McpWorld("http://127.0.0.1:1/mcp", "tok").timeout_s == 15.0
+
+    hits = []
+
+    async def reject(_request):
+        hits.append(1)
+        return JSONResponse({"error": "expired"}, status_code=401)
+
+    app = Starlette(routes=[Route("/mcp", reject, methods=["POST", "GET", "DELETE"])])
+    async with serving(app) as url:
+        world = McpWorld(f"{url}/mcp", "expired-tok", timeout_s=5.0)
+        with pytest.raises(TokenExpiredError):
+            await world.call("desk_get", id="1")
+        assert world.token_expired is True
+        hits_after_first = len(hits)
+        # Second call MUST short-circuit locally without touching the server!
+        with pytest.raises(TokenExpiredError):
+            await world.call("desk_get", id="2")
+        assert len(hits) == hits_after_first
+
+
+async def test_channel_stops_on_410_and_resume_skips_old_products(tmp_path):
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+    from harness.channel import Channel
+    from harness.contract import Release, World as WorldAccess
+    now = "2026-12-19T10:00:00Z"
+
+    hits = []
+
+    async def gone(_request):
+        hits.append(1)
+        return JSONResponse({"error": "world token expired"}, status_code=410)
+
+    app = Starlette(routes=[Route("/deliver", gone, methods=["POST"])])
+    async with serving(app) as url:
+        with closing(Store(tmp_path / "h.db")) as store:
+            world_info = WorldAccess(mcp_url="http://127.0.0.1:1/mcp", factory_token="f", app_token="a")
+            store.add_order(run_id="r-old", order_id="o-old", kind="new_product", product_id="p-old", client_name="Old",
+                            request_text="r", virtual_now=now, model_gateway=None, world=world_info)
+            store.add_delivery("p-old", "req-old", "ticket.created", now, {"ticket_id": "1"})
+            store.add_order(run_id="r-new", order_id="o-new", kind="new_product", product_id="p-new", client_name="New",
+                            request_text="r", virtual_now=now, model_gateway=None, world=world_info)
+            store.switch_live(store.order("r-new", "o-new"), Release(product_id="p-new", version="1", repo_url="r", commit_sha="c", notes=""), url)
+            ch = Channel(store, answer_within_s=2.0, first_pause_s=0.01, longest_pause_s=0.02)
+            try:
+                ch.resume()
+                assert ("p-old", "req-old") not in ch._working, "resume must not hammer old finished products"
+                out = await ch.deliver("p-new", "req-1", "ticket.created", now, {"ticket_id": "1"})
+                assert out["status"] == "rejected" and "expired" in out["summary"].lower()
+                assert "p-new" in ch._expired_products and len(hits) == 1
+            finally:
+                await ch.close()
+
 

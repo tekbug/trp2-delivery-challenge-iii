@@ -785,10 +785,10 @@ class Examiner:
         return suite, tell
 
     async def in_real_shape(self, run: OrderRun, *, suite: CheckSuite, mold: Mold, services: list[dict[str, Any]], samples: list[Sample],
-                            most_usd: float) -> CheckSuite:
+                            most_usd: float, batch_size: int = 4) -> CheckSuite:
         """The same checks, with the answers of those that differ in shape from what the services really answered made like the real ones.
-        The builder hears nothing of it: only the gate runs the checks."""
-        unlike = unlike_the_real(suite.checks, samples)
+        Batched in small groups so a large suite never truncates mid-JSON. The builder hears nothing of it: only the gate runs the checks."""
+        unlike = unlike_the_real(suite.checks, samples, services=services)
         if not unlike:
             return suite
         purse = Purse(most_usd)
@@ -800,26 +800,37 @@ class Examiner:
         with run.stage("judge-real", harness="direct", model=self._model_label(), most_usd=purse.limit_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
-                tools = {r.tool for c in asked for r in c.world_responses}
+                all_tools = {r.tool for c in asked for r in c.world_responses}
                 rules = "\n".join(f"- {st.id}{f' ({st.name})' if st.name else ''}: {st.text}" for st in mold.statements)
-                user = "\n\n".join([
+                shared = "\n\n".join([
                     f"## The client's rules\n\n{rules}",
-                    f"## The services in these checks\n\n{json.dumps(what_goes_in([sv for sv in services if sv['name'] in tools]), ensure_ascii=False)}",
-                    f"## Real answers from the services\n\n{as_json(chosen([sm for sm in samples if sm.tool in tools]))}",
-                    *(f"## Check {c.id}\n\n{c.model_dump_json(exclude_defaults=True)}\n\nWhere its answers differ from the real ones:\n" + "\n".join(f"- {line}" for line in unlike[c.id])
-                      for c in asked)])
-                then = ""
-                for _ in range(2):
-                    sent = await client.ask(REAL_SHAPE, user, DraftChecks, purpose="checks in the real shape", least_tokens=1000, most_tokens=MOST_TOKENS, then=then)
-                    more, problems = applied(asked, sent)
-                    now |= {c.id: tidied(c, mold).model_copy(update={"moves_money": now[c.id].moves_money}) for c in more if c.id in unlike}
-                    still = unlike_the_real([now[c.id] for c in asked], samples)
-                    if not problems and not still:
-                        break
-                    then = (f"## What you sent\n\n{sent.model_dump_json(exclude_defaults=True)}\n\nCode found these still wrong. Send only them again:\n"
-                            + "\n".join(f"- {p}" for p in [*problems, *(f"{i}: {'; '.join(lines)}" for i, lines in still.items())]))
+                    f"## The services in these checks\n\n{json.dumps(what_goes_in([sv for sv in services if sv['name'] in all_tools]), ensure_ascii=False)}",
+                    f"## Real answers from the services\n\n{as_json(chosen([sm for sm in samples if sm.tool in all_tools]))}",
+                ])
+                step = max(1, batch_size)
+                for start in range(0, len(asked), step):
+                    batch = asked[start:start + step]
+                    batch_ids = {c.id for c in batch}
+                    user = "\n\n".join([
+                        shared,
+                        *(f"## Check {c.id}\n\n{c.model_dump_json(exclude_defaults=True)}\n\nWhere its answers differ from the real ones:\n"
+                          + "\n".join(f"- {line}" for line in unlike[c.id])
+                          for c in batch),
+                    ])
+                    then = ""
+                    for _ in range(2):
+                        sent = await client.ask(REAL_SHAPE, user, DraftChecks, purpose="checks in the real shape", least_tokens=800, most_tokens=MOST_TOKENS, then=then)
+                        more, problems = applied(batch, sent)
+                        now |= {c.id: tidied(c, mold).model_copy(update={"moves_money": now[c.id].moves_money}) for c in more if c.id in batch_ids}
+                        still = unlike_the_real([now[c.id] for c in batch], samples, services=services)
+                        if not problems and not still:
+                            break
+                        then = (f"## What you sent\n\n{sent.model_dump_json(exclude_defaults=True)}\n\nCode found these still wrong. Send only them again:\n"
+                                + "\n".join(f"- {p}" for p in [*problems, *(f"{i}: {'; '.join(lines)}" for i, lines in still.items())]))
             except (OutOfMoney, ModelFailed) as e:
-                work.outcome, work.note = "failed", str(e)
+                if not any(now[c.id] != c for c in asked):
+                    work.outcome = "failed"
+                work.note = f"{sum(now[c.id] != c for c in asked)} of {len(asked)} checks updated before stopping: {e}"
             else:
                 work.note = f"{sum(now[c.id] != c for c in asked)} of {len(asked)} checks now answer as the real services do."
             finally:
