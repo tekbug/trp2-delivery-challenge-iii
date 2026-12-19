@@ -659,5 +659,57 @@ def test_short_policy_pages_are_kept_and_stage_caps_have_headroom(tmp_path):
     assert cfg.shape_warmup_s == 90.0 and cfg.min_shape_deliveries == 12
 
 
+def test_discovery_askers_prefer_neon_and_build_guide_covers_ungrounded_keys_and_id_hygiene(tmp_path):
+    from harness.discovery import LIVE_ASKERS, Discovery, Interview
+    from harness.models import NEON, NEON_NOT_URGENT, Purse
+    from harness.mold import Answered, Service
+    from harness.products import BUILD_GUIDE
+
+    assert LIVE_ASKERS[0] == NEON_NOT_URGENT and LIVE_ASKERS[1] == NEON
+    assert "`item`" in BUILD_GUIDE and "`qty`" in BUILD_GUIDE and "`lines`" in BUILD_GUIDE
+    assert "raw customer message text" in BUILD_GUIDE
+    assert "Never substitute one entity's ID" in BUILD_GUIDE
+
+    with closing(Store(tmp_path / "h.db")) as store:
+        run = an_order(store)
+        disc = Discovery(upstream=Upstream("http://127.0.0.1:1/v1", "k"), prices=tmp_path / "p.json", keep=tmp_path / "c", stop_file=tmp_path / "STOP")
+        interview = Interview(disc, run, Purse(0.5))
+        interview.talk.people = {"alice": "ops"}
+        interview.services = [Service(name="ops_file_weekly_report", what="File the weekly ops report")]
+        interview.talk.answered = [
+            Answered(1, "alice", "q1", "why", "Cutoffs are Sunday 18:00.", False, "time"),
+            Answered(2, "alice", "q2", "why", "Cutoffs are Sunday 18:00.", False, "outcomes"),
+        ]
+        prompt = interview._what_is_open(10)
+        assert "Strip the topic words" in prompt
+        assert "ops_file_weekly_report" in prompt
+
+
+async def test_second_look_in_place_edit_is_not_double_counted_in_state_looked(tmp_path):
+    from tests.test_change import FakeGate, Workshop, _suite, call_in, open_door, until_state, writes
+
+    red = [("It pays too much.", True)]
+    base_check = _suite().checks[0]
+    edited_check = base_check.model_copy(update={"title": "edited in place, same id"})
+    calls = 0
+
+    async def second_look(run, *, suite, failed, before=None, **_):
+        nonlocal calls
+        calls += 1
+        shop.examiner.looked_at.append([*failed])
+        if calls == 1:
+            return suite.model_copy(update={"checks": [edited_check]}), {base_check.id: "Check edited in place."}
+        return suite.model_copy(update={"checks": [_suite().checks[1]]}), {}
+
+    async with Workshop(tmp_path, writes(2), writes(2), gate=FakeGate(red, red, red)) as shop:
+        shop.examiner.second_look = second_look
+        shop.examiner.checks = [base_check]
+        async with open_door(tmp_path / "door", shop.pipeline) as door, call_in(door) as sim:
+            await sim.call("submit_order", **shop.order())
+            await until_state(sim, "live", "tool-library-build")
+            assert calls == 2, "in-place check edit on attempt 1 must still allow a genuine 2nd look on attempt 2"
+
+
+
 
 

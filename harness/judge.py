@@ -643,7 +643,7 @@ class _OpenAIJudgeAdapter:
 
 
 class _FallbackJudgeClient:
-    """Runs the primary judge (e.g. Anthropic direct) and seamlessly fails over to OpenRouter if credits/auth/service fail mid-run."""
+    """Runs the primary judge (e.g. Anthropic direct) and seamlessly fails over to OpenRouter if balance/auth/service fail mid-run."""
 
     def __init__(self, examiner: "Examiner", primary: Any, fallback: _OpenAIJudgeAdapter):
         self._examiner = examiner

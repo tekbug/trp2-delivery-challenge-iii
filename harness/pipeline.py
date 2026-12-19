@@ -444,7 +444,7 @@ class BuildPipeline:
                 state.told |= told
                 if corrected.checks != suite.checks:
                     state.corrected += sum(c not in corrected.checks for c in suite.checks)
-                    state.looked += [c.id for c in corrected.checks if c not in suite.checks]
+                    state.looked += [c.id for c in corrected.checks if c not in suite.checks and c.id not in doubted]
                     run.keep("suite", corrected.model_dump())
                     run.keep(kept_as, asdict(state))
                     kept_ok = [r for r in report.results if r.passed and any(c.id == r.check_id and c in corrected.checks for c in suite.checks)]

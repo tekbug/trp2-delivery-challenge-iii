@@ -9,13 +9,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from .models import EVERY_MODEL, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
+from .models import EVERY_MODEL, GLM, GLM_FREE, NEON, NEON_NOT_URGENT, FirstThatAnswers, ModelFailed, Offer, OutOfMoney, Purse, Upstream
 from .mold import NO_REASON, PAGE, Answered, CaseEnd, Conversation, Corrections, Draft, Mold, Service, Statement, grounded, names_after_the_last, names_never_explained, unknown_refs, unused
 from .orders import OrderRun, without_secrets
 from .practice import page_text, read_what_needs_no_id
 from .world import WorldClient, WorldError, entering
 
 ASKERS = EVERY_MODEL
+LIVE_ASKERS = (NEON_NOT_URGENT, NEON, GLM_FREE, GLM)
 WRITERS = (NEON_NOT_URGENT, NEON)
 QUESTIONS_PER_ORDER = 60
 QUESTION_CHARACTERS = 500
@@ -65,8 +66,12 @@ each of the others, by name.
 - When a rule leaves a choice ("this or that"), ask whether the app chooses or the customer does, and what it does until they have.
 - Say an unclear point aloud, with the readings you can see, and ask which one is right.
 - If two people disagree, go back to both and name the difference.
-- Never ask for what you already know. When someone answers a new question with words they gave before, the question did not reach what they \
-know: do not ask it again in other words. Ask about something else they deal with, or about a thing they told you, in their own words.
+- Never ask for what you already know. When someone answers a new question with words they gave before, your question reused a keyword from \
+that already-known rule: strip those topic words completely and ask a SHORT (1–2 sentences), single-topic question about a different part of \
+their work. If someone tells you "Ask me about X, Y or Z", ask a dedicated short question about EACH of X, Y and Z separately without mixing them.
+- Always check with short, clean, single-topic questions (without reusing words from rules already told): monetary approval thresholds or caps, \
+special/excluded orders or flags shown in service schemas, safety/compliance/health incidents that must escalate to a person, and any report, \
+posting, or scheduled-action tool in the service list whose trigger and contents nobody has explained yet.
 - When an answer reports something that happened or changed (a number that went up, something that went wrong more than once, what most \
 requests are about) and says nothing of what to do, it points at a rule nobody has told you. Ask that person, in their own words, what lies \
 behind it and what the app should do about it.
@@ -210,6 +215,7 @@ class Interview:
         self.purse = purse
         self.talk = Conversation(run.order.client_name, run.order.request_text, {}, run.answers())
         self.setting = ""
+        self.services: list[Service] = []
         self.askers, self.writers = (FirstThatAnswers(offers, stage.upstream, stage.prices, purse, effort=effort, pause_s=stage.pause_s)
                                      for offers, effort in ((stage.askers, stage.effort), (stage.writers, stage.writer_effort)))
 
@@ -220,6 +226,7 @@ class Interview:
             view, tools = await world.call("view"), await world.tools()
             self.talk.people |= people_in(view)
             services = [Service(name=t["name"], what=t.get("description") or "") for t in tools if t["name"] not in FACTORY_ONLY]
+            self.services = services
             self.setting = "\n".join([f"The client: {order.client_name}", "", "Their people:",
                                       *(f"- {pid}: {who}" for pid, who in self.talk.people.items()), "", "The services the app may use:",
                                       *(f"- {s.name}: {s.what}" for s in services)])
@@ -317,8 +324,27 @@ class Interview:
                                  + "\n".join(under))
         said = Counter((a.persona_id, a.answer.strip()) for a in self.talk.answered if not a.refused and not a.is_page and a.answer.strip())
         if again := [f"- {who}, to {n} questions: “{words[:240]}”" for (who, words), n in said.most_common(MOST_REPEATS_SHOWN) if n > 1]:
-            parts.append("These people gave the same answer to different questions: those questions did not reach what they know. Ask nothing like them "
-                         "again. Where such an answer reports something that happened, ask what lies behind it, in its own words:\n" + "\n".join(again))
+            parts.append("These people gave the same answer to different questions because your questions reused trigger words from those rules. "
+                         "Strip the topic words of those repeated answers completely, and ask SHORT (1–2 sentence) single-topic questions about "
+                         "other parts of their role (e.g., another noun from their introduction, monetary approval limits/caps, exclusions, "
+                         "safety/escalation cases, or unexplained tools). Where a repeated answer reports something that happened, ask what lies "
+                         "behind it in its own words:\n" + "\n".join(again))
+        if self.services:
+            fresh_answers = " ".join(
+                a.answer.casefold() for a in self.talk.answered
+                if not a.refused and not a.is_page and not DOES_NOT_KNOW.search(a.answer)
+            )
+            report_tools = [
+                s for s in self.services
+                if any(tok in s.name.casefold() for tok in ("report", "schedule", "summary", "audit", "alert", "escalat"))
+                and not any(tok in fresh_answers for tok in ("report", "weekly", "daily", "monthly", "schedule", "summary"))
+            ]
+            if report_tools:
+                parts.append(
+                    "These action/reporting tools in the service list have not been explained in any fresh answer yet. "
+                    "Ask the relevant person a SHORT question about when and how to use each one — avoid reusing keywords from rules they already repeated:\n"
+                    + "\n".join(f"- {s.name}: {s.what}" for s in report_tools)
+                )
         if missing := names_never_explained(self.talk.rules_told()):
             parts.append(f"Going by their own numbering, nobody has told us what these say: {', '.join(missing)}. Ask for them by name.")
         return "\n\n".join([*parts, f"You may ask {left} more questions. What do you ask next?"])

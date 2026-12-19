@@ -21,7 +21,7 @@ import uvicorn
 from .carry import starting_from
 from .contact import contract_check, look, stand_in
 from .deploy import ProcessManager
-from .discovery import ASKERS, WRITERS, Discovery
+from .discovery import LIVE_ASKERS, WRITERS, Discovery
 from .door import FrontDoor, Identity
 from .gate import ReleaseGate
 from .home import home_from_env
@@ -111,7 +111,7 @@ async def serve(mode: str) -> None:
                 catalog = await catalog_from(upstream) if fetch_catalog else {}
                 pool = resolve_pool(
                     catalog=catalog,
-                    default_askers=ASKERS,
+                    default_askers=LIVE_ASKERS,
                     default_writers=WRITERS,
                     default_build=DEFAULT_BUILD_MODELS,
                     default_live=DEFAULT_LIVE_MODELS,
