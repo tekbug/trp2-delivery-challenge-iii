@@ -85,4 +85,6 @@ transaction makes it live. From then on:
 ## In the client's own sandbox
 
 [sandbox/](sandbox/) makes one image for linux/amd64. It serves the front door on `$PORT`, calls models only through the addresses it is given,
-keeps within `SIMHOURS_BUDGET_USD` and pushes every release to `SIMHOURS_GIT_REMOTE`. It uses our models that the service offers, in the same order.
+keeps within `SIMHOURS_BUDGET_USD` and pushes every release to `SIMHOURS_GIT_REMOTE`. It discovers available models and prices from `/models`
+(or optional `HARNESS_*_MODEL` overrides), automatically assigns cheap readers, a strong writer, and a disjoint judge (Anthropic or OpenAI-compatible),
+generates per-stage router configs dynamically, and runs short repair stages directly on the writer model to avoid paid-reader cache thrashing.

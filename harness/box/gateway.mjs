@@ -3,16 +3,20 @@ import { createServer } from "node:http";
 
 const [log, limit, ...models] = process.argv.slice(2);
 const upstream = process.env.UPSTREAM_URL ?? "https://openrouter.ai/api/v1";
+const isOpenRouter = upstream.toLowerCase().includes("openrouter.ai");
 const prices = process.env.PRICES ? JSON.parse(readFileSync(process.env.PRICES, "utf8")).models : {};
+const DEFAULT_PRICE = { input: 1.0, output: 4.0, cacheRead: 0.25 };
 const quietMs = Number(process.env.QUIET_S ?? 60) * 1000;
 let spent = 0;
 
 function priced(model, usage) {
 	if (typeof usage?.cost === "number") return usage.cost;
-	const p = (prices[`openrouter/${model}`] ?? prices[model])?.usd;
-	if (!p || !usage) return null;
-	const cached = usage.prompt_tokens_details?.cached_tokens ?? 0;
-	return ((usage.prompt_tokens - cached) * p.input + cached * p.cacheRead + usage.completion_tokens * p.output) / 1e6;
+	if (!usage) return null;
+	const p = (prices[`openrouter/${model}`] ?? prices[model])?.usd ?? DEFAULT_PRICE;
+	const prompt = Number(usage.prompt_tokens ?? 0);
+	const completion = Number(usage.completion_tokens ?? 0);
+	const cached = Number(usage.prompt_tokens_details?.cached_tokens ?? 0);
+	return ((prompt - cached) * p.input + cached * (p.cacheRead ?? p.input) + completion * p.output) / 1e6;
 }
 
 function usageIn(text) {
@@ -56,10 +60,11 @@ createServer(async (req, res) => {
 	let received = 0;
 	heard();
 	try {
+		const forward = isOpenRouter ? { ...body, usage: { include: true } } : body;
 		const answer = await fetch(`${upstream}/chat/completions`, {
 			method: "POST",
 			headers: { authorization: `Bearer ${process.env.UPSTREAM_KEY ?? ""}`, "content-type": "application/json" },
-			body: JSON.stringify({ ...body, usage: { include: true } }),
+			body: JSON.stringify(forward),
 			signal: quiet.signal,
 		});
 		res.writeHead(answer.status, { "content-type": answer.headers.get("content-type") ?? "application/json" });

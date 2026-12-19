@@ -290,3 +290,128 @@ async def handle(ctx: DeliveryContext) -> Reply:
     assert added == ["CHK-BOUNDARY"] and len(updated.checks) == 3
     sent_text = fake.seen[0]["messages"][0]["content"][0]["text"]
     assert "compute_payout" not in sent_text and "def " not in sent_text, "Examiner must stay strictly black-box"
+
+
+async def test_base_world_unwraps_exception_group_read_timeout_as_transient():
+    import httpx2
+    from harness.base.world import _transport_cause
+
+    nested = ExceptionGroup("TaskGroup", [ExceptionGroup("inner", [httpx2.ReadTimeout("timed out")])])
+    cause = _transport_cause(nested)
+    assert isinstance(cause, httpx2.ReadTimeout)
+
+
+async def test_dynamic_catalog_and_resolve_pool_work_with_arbitrary_cheap_models(tmp_path):
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+    from harness.discovery import ASKERS, WRITERS
+    from harness.models import catalog_from, resolve_pool
+    from harness.pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS
+
+    async def models_list(_request):
+        return JSONResponse({
+            "data": [
+                {"id": "cheap/mini", "pricing": {"prompt": "0.0000001", "completion": "0.0000003"}, "context_length": 128000},
+                {"id": "cheap/coder", "pricing": {"prompt": "0.0000005", "completion": "0.0000015"}, "context_length": 128000},
+                {"id": "cheap/reviewer", "pricing": {"prompt": "0.0000008", "completion": "0.0000024"}, "context_length": 128000},
+                {"id": "cheap/text-embedding-3", "pricing": {"prompt": "0.00000002", "completion": "0"}},
+            ]
+        })
+
+    app = Starlette(routes=[Route("/v1/models", models_list, methods=["GET"])])
+    async with serving(app) as url:
+        cat = await catalog_from(Upstream(f"{url}/v1", "k"))
+    assert "cheap/mini" in cat and cat["cheap/mini"].input_usd == pytest.approx(0.1)
+
+    # Automatic resolution with unfamiliar sandbox catalog (no Anthropic key)
+    pool = resolve_pool(
+        catalog=cat, default_askers=ASKERS, default_writers=WRITERS,
+        default_build=DEFAULT_BUILD_MODELS, default_live=DEFAULT_LIVE_MODELS,
+        env={}, has_anthropic=False,
+    )
+    assert pool.build_models == ("cheap/mini", "cheap/reviewer")
+    assert pool.judge_backend == "openai" and pool.judge_model == "cheap/coder"
+    assert pool.judge_model not in pool.build_models
+
+    # Explicit env override: drops paid reader when not <= 50% of writer input price (no paid-reader cache thrash!)
+    env_pool = resolve_pool(
+        catalog=cat, default_askers=ASKERS, default_writers=WRITERS,
+        default_build=DEFAULT_BUILD_MODELS, default_live=DEFAULT_LIVE_MODELS,
+        env={"HARNESS_READER_MODEL": "cheap/coder", "HARNESS_BUILDER_MODEL": "cheap/reviewer", "HARNESS_JUDGE_MODEL": "cheap/mini"},
+        has_anthropic=False,
+    )
+    assert env_pool.build_models == ("cheap/reviewer",), "reader $0.50 > 50% of writer $0.80, so single-model build avoids cache thrash"
+    assert env_pool.judge_backend == "openai" and env_pool.judge_model == "cheap/mini"
+
+
+async def test_metered_model_degrades_on_400_and_openai_examiner_writes_suite(tmp_path):
+    from starlette.applications import Starlette
+    from starlette.requests import Request
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+    from harness.models import MeteredModel, Offer, Purse
+
+    seen_bodies = []
+    suite = _suite()
+    payload_json = json.dumps({"checks": [c.model_dump() for c in suite.checks]})
+
+    async def chat(request: Request):
+        body = await request.json()
+        seen_bodies.append(body)
+        if "response_format" in body or "reasoning" in body:
+            return JSONResponse({"error": {"message": "unsupported parameter"}}, status_code=400)
+        return JSONResponse({
+            "choices": [{"finish_reason": "stop", "message": {"content": f"```json\n{payload_json}\n```"}}],
+            "usage": {"prompt_tokens": 500, "completion_tokens": 300},
+        })
+
+    app = Starlette(routes=[Route("/v1/chat/completions", chat, methods=["POST"])])
+    async with serving(app) as url:
+        # Unknown model name (not in prices.json!) degrades cleanly on 400 and works as an OpenAI-compatible Judge!
+        with closing(Store(tmp_path / "h.db")) as store:
+            examiner = Examiner(
+                upstream=Upstream(f"{url}/v1", "k"),
+                checks_dir=tmp_path / "checks",
+                stop_file=tmp_path / "STOP",
+                model="local/cheap-judge",
+                builder_models=("local/cheap-builder",),
+                backend="openai",
+                pause_s=0.01,
+            )
+            written, _ = await examiner.write_suite(
+                an_order(store), mold=_mold(), conversation="words", services=SERVICES, samples=[],
+            )
+    assert written.examiner_model == "local/cheap-judge" and len(written.checks) == 2
+    assert any("response_format" in b for b in seen_bodies)
+    assert any("response_format" not in b and "reasoning" not in b for b in seen_bodies)
+
+
+async def test_dynamic_stage_router_and_direct_single_model_repairs(tmp_path):
+    from harness.stages import AgentStage, prepare_stage_router
+
+    base_router = Path(__file__).resolve().parent.parent / "router"
+    stage = AgentStage(name="build", prompt="build", most_usd=0.40, models=("cheap/mini", "cheap/coder"))
+    dest = prepare_stage_router(
+        base_router, stage, tmp_path / "stage_router",
+        extra_prices={"cheap/mini": {"input": 0.1, "output": 0.3, "cacheRead": 0.02, "cacheWrite": 0.1},
+                      "cheap/coder": {"input": 0.5, "output": 1.5, "cacheRead": 0.1, "cacheWrite": 0.5}},
+        judge_model="cheap/reviewer",
+    )
+    prices = json.loads((dest / "prices.json").read_text())["models"]
+    models_cfg = json.loads((dest / "models.json").read_text())["providers"]["openrouter"]["models"]
+    policy = (dest / "policy.yaml").read_text()
+    assert "openrouter/cheap/mini" in prices and "openrouter/cheap/coder" in prices
+    assert {m["id"] for m in models_cfg} >= {"cheap/mini", "cheap/coder"}
+    assert "judge: cheap/reviewer" in policy and "when_routing_is_off: openrouter/cheap/coder" in policy
+
+    # Direct single-model repairs: attempt 1 uses router/auto; attempt 2 (FIX_PROMPT) goes direct to writer model!
+    red = [("Rule broken.", True)]
+    async with Workshop(tmp_path / "direct", writes(1), writes(2), gate=FakeGate(red, [])) as shop:
+        shop.examiner.checks = _suite().checks[:1]
+        async with open_door(tmp_path / "direct" / "door", shop.pipeline) as door, call_in(door) as sim:
+            await sim.call("submit_order", **shop.order())
+            await until_state(sim, "live", "tool-library-build")
+            assert shop.stages.calls[0].provider == "router"
+            assert shop.stages.calls[1].provider == "openrouter"
+            assert shop.stages.calls[1].models == (shop.pipeline.config.build_models[-1],)

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic_core import from_json
 
 from .contract import WHAT_ARRIVES
-from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
+from .models import OPUS_MODEL, CutOff, MeteredAnthropic, MeteredModel, ModelFailed, Offer, OutOfMoney, Purse, Upstream
 from .mold import A_JOB, Mold
 from .orders import OrderRun, without_secrets
 from .practice import Sample, as_json, chosen, fields_never_missing, fields_never_seen, types_unlike_real, ungrounded_tools, what_goes_in, words_never_seen, words_seen
@@ -628,10 +628,23 @@ def _never_given(check: CheckCase, samples: list[Sample], calls: list[dict[str, 
     return "\n\nFields in its answers that the real service never returned:\n" + "\n".join(lines.values()) if lines else ""
 
 
+class _OpenAIJudgeAdapter:
+    """Presents `MeteredModel` with the same `.ask(system, user, shape, ...)` contract as `MeteredAnthropic`."""
+
+    def __init__(self, model: MeteredModel):
+        self._model = model
+
+    async def ask[Shape: BaseModel](self, system: str, user: str, shape: type[Shape], *, purpose: str,
+                                    least_tokens: int, most_tokens: int = 12_000, keep_usd: float = 0.0, then: str = "") -> Shape:
+        return await self._model.ask_cached(system, user, shape, purpose=purpose, least_tokens=least_tokens, most_tokens=most_tokens,
+                                            keep_usd=keep_usd, then=then)
+
+
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
                  builder_models: tuple[str, ...] = (), most_usd: float = JUDGE_USD, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
-                 usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0):
+                 usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0,
+                 backend: Literal["anthropic", "openai"] = "anthropic", prices: Path | None = None):
         assert_disjoint_models(model, builder_models)
         self.upstream = upstream
         self.checks_dir = checks_dir
@@ -644,6 +657,18 @@ class Examiner:
         self.effort = effort
         self.usd_per_million = usd_per_million
         self.pause_s = pause_s
+        self.backend = backend
+        self.prices = prices
+
+    def _model_label(self) -> str:
+        return f"anthropic/{self.model}" if self.backend == "anthropic" else self.model
+
+    def _client(self, purse: Purse, *, effort: str) -> Any:
+        if self.backend == "openai":
+            offer = Offer(self.model, usd_per_million=self.usd_per_million)
+            return _OpenAIJudgeAdapter(MeteredModel(self.upstream, offer, self.prices, purse, effort=effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s))
+        return MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
+                                effort=effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
 
     async def write_suite(self, run: OrderRun, *, mold: Mold, conversation: str, services: list[dict[str, Any]],
                           samples: list[Sample] = (), version: int = 1, earlier: CheckSuite | None = None) -> tuple[CheckSuite, Path]:
@@ -652,13 +677,12 @@ class Examiner:
             raise RuntimeError("stopped by a person before examiner began")
         most_usd = round(max(min(self.most_usd, run.left_usd() - KEPT_AFTER_THE_JUDGE), min(self.most_usd, LEAST_FOR_THE_CHECKS)), 6)
         purse = Purse(most_usd)
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million,
-                                  effort=self.effort if most_usd >= HARD_THINKING_NEEDS else "low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        client = self._client(purse, effort=self.effort if most_usd >= HARD_THINKING_NEEDS else "low")
         run.at("testing", "examiner", f"Writing hidden checks with {self.model}.")
         suite: CheckSuite | None = None
         dropped: list[str] = []
         dest = self.checks_dir / run.order.product_id / f"v{version}"
-        with run.stage("judge", harness="direct", model=f"anthropic/{self.model}", most_usd=most_usd) as work:
+        with run.stage("judge", harness="direct", model=self._model_label(), most_usd=most_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
                 user = _what_the_examiner_reads(mold, conversation, services, samples, earlier)
@@ -694,7 +718,7 @@ class Examiner:
                     raise ModelFailed("examiner produced no checks")
                 checks, dropped = kept_to_the_shape([tidied(c, mold) for c in checks], mold, earlier)
                 suite = CheckSuite(product_id=run.order.product_id, version=version,
-                                   examiner_model=f"anthropic/{self.model}", checks=checks)
+                                   examiner_model=self._model_label(), checks=checks)
                 gaps = uncovered_rules(mold, checks)
                 work.note = (f"{len(checks)} checks ({sum(c.moves_money for c in checks)} money-moving, "
                              f"{sum(c.is_safety for c in checks)} safety), {len(gaps)} uncovered rules, "
@@ -715,14 +739,14 @@ class Examiner:
         """The same checks, with the wrong ones among the failed corrected, and for each of the others what the builder may hear.
         `failed` holds the calls that the app made in each. `before` holds what the builder was told about a check that a repair did not fix."""
         purse = Purse(min(self.look_usd, run.left_usd()))
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort=self.effort, seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        client = self._client(purse, effort=self.effort)
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
         asked = {c.id: (c, failed[c.id]) for c in suite.checks if c.id in failed}
         instead: dict[str, list[CheckCase]] = {}
         tell: dict[str, str] = {}
         records: dict[str, dict[str, Any]] = {}
         run.at("testing", "examiner", f"Looking again at {len(asked)} hidden checks that the app still fails.")
-        with run.stage("judge-again", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+        with run.stage("judge-again", harness="direct", model=self._model_label(), most_usd=purse.limit_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
                 user, then = _what_a_second_look_needs(mold, asked, services, samples, before or {}), ""
@@ -768,12 +792,12 @@ class Examiner:
         if not unlike:
             return suite
         purse = Purse(most_usd)
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort="low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        client = self._client(purse, effort="low")
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
         asked = [c for c in suite.checks if c.id in unlike]
         now = {c.id: c for c in suite.checks}
         run.at("testing", "examiner", f"Making {len(asked)} hidden checks answer as the real services do.")
-        with run.stage("judge-real", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+        with run.stage("judge-real", harness="direct", model=self._model_label(), most_usd=purse.limit_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
                 tools = {r.tool for c in asked for r in c.world_responses}
@@ -811,12 +835,12 @@ class Examiner:
         if not survivors or most_usd < 0.04 or self.stop_file.exists():
             return suite, []
         purse = Purse(min(most_usd, run.left_usd()))
-        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort="low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        client = self._client(purse, effort="low")
         dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
         existing_ids = {c.id for c in suite.checks}
         added: list[CheckCase] = []
         run.at("testing", "examiner", f"Strengthening hidden checks after {len(survivors)} mutation kind(s) survived.")
-        with run.stage("judge-strengthen", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+        with run.stage("judge-strengthen", harness="direct", model=self._model_label(), most_usd=purse.limit_usd) as work:
             purse.reports_to(partial(run.spent, work))
             try:
                 user = "\n\n".join([

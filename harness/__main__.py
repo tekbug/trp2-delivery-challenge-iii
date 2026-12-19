@@ -27,7 +27,7 @@ from .gate import ReleaseGate
 from .home import home_from_env
 from .judge import JUDGE_USD, Examiner
 from .memory import ModelMemory
-from .models import OPUS_MODEL, Upstream, offered_by, still_there
+from .models import OPUS_MODEL, Upstream, catalog_from, resolve_pool
 from .pipeline import DEFAULT_BUILD_MODELS, DEFAULT_LIVE_MODELS, BuildConfig, BuildPipeline
 from .practice import EVERY_MODEL, Practice
 from .relay import Relay
@@ -99,25 +99,52 @@ async def serve(mode: str) -> None:
                 if not upstream_key:
                     sys.exit("OPEN_ROUTER_API_KEY (or SIMHOURS_MODEL_API_KEY) is required for build mode.")
                 upstream = Upstream(upstream_url, upstream_key)
-                offered = await offered_by(upstream) if os.environ.get("SIMHOURS_MODEL_OPENAI_BASE_URL") else frozenset()
-                build_models, live_models = still_there(DEFAULT_BUILD_MODELS, offered), still_there(DEFAULT_LIVE_MODELS, offered)
-                if offered:
-                    logging.getLogger("harness").info("the model service offers %s. Building with %s", ", ".join(sorted(offered)), ", ".join(build_models))
-                stop_file = work / "STOP"
-                discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
-                                      keep=conversations, stop_file=stop_file, askers=still_there(ASKERS, offered), writers=still_there(WRITERS, offered))
-                practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file,
-                                    models=still_there(EVERY_MODEL, offered))
-                memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in build_models])
-                stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
-                                     keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE if shutil.which("docker") else "")
                 anthropic_url = os.environ.get("SIMHOURS_MODEL_ANTHROPIC_BASE_URL") or ANTHROPIC_URL
                 anthropic_key = os.environ.get("SIMHOURS_MODEL_API_KEY") or os.environ.get("ANTHROPIC_API_KEY", "")
+                fetch_catalog = bool(
+                    os.environ.get("SIMHOURS_MODEL_OPENAI_BASE_URL")
+                    or os.environ.get("HARNESS_READER_MODEL")
+                    or os.environ.get("HARNESS_BUILDER_MODEL")
+                    or os.environ.get("HARNESS_JUDGE_MODEL")
+                    or not anthropic_key
+                )
+                catalog = await catalog_from(upstream) if fetch_catalog else {}
+                pool = resolve_pool(
+                    catalog=catalog,
+                    default_askers=ASKERS,
+                    default_writers=WRITERS,
+                    default_build=DEFAULT_BUILD_MODELS,
+                    default_live=DEFAULT_LIVE_MODELS,
+                    env=dict(os.environ),
+                    has_anthropic=bool(anthropic_key),
+                )
+                logging.getLogger("harness").info(
+                    "resolved model pool: build=%s live=%s judge=%s (%s)",
+                    ", ".join(pool.build_models), ", ".join(pool.live_models), pool.judge_model or "none", pool.judge_backend,
+                )
+                stop_file = work / "STOP"
+                discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
+                                      keep=conversations, stop_file=stop_file, askers=pool.askers, writers=pool.writers)
+                practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file,
+                                    models=pool.practice)
+                memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in pool.build_models])
+                stages = StageRunner(router=ROOT / "router", upstream=upstream, memory=memory,
+                                     keep=work / "stages", stop_file=stop_file, image=PYTHON_IMAGE if shutil.which("docker") else "",
+                                     prices=pool.prices, judge_model=pool.judge_model)
                 examiner = (
-                    Examiner(upstream=Upstream(anthropic_url, anthropic_key), checks_dir=work / "checks",
-                             stop_file=stop_file, model=OPUS_MODEL, builder_models=build_models,
-                             effort=os.environ.get("JUDGE_EFFORT") or "low", most_usd=1.0 if os.environ.get("JUDGE_EFFORT") == "high" else JUDGE_USD)
-                    if anthropic_key else None
+                    Examiner(
+                        upstream=Upstream(anthropic_url, anthropic_key) if pool.judge_backend == "anthropic" else upstream,
+                        checks_dir=work / "checks",
+                        stop_file=stop_file,
+                        model=pool.judge_model,
+                        builder_models=pool.build_models,
+                        effort=os.environ.get("JUDGE_EFFORT") or "low",
+                        most_usd=1.0 if os.environ.get("JUDGE_EFFORT") == "high" else JUDGE_USD,
+                        usd_per_million=pool.judge_usd,
+                        backend="anthropic" if pool.judge_backend == "anthropic" else "openai",
+                        prices=ROOT / "router" / "prices.json",
+                    )
+                    if pool.judge_model else None
                 )
                 gate = ReleaseGate(money_repeats=2) if examiner is not None else None
                 pipeline = BuildPipeline(
@@ -125,15 +152,15 @@ async def serve(mode: str) -> None:
                     practice=practice, examiner=examiner, gate=gate, home=home_from_env(dict(os.environ)),
                     config=BuildConfig(
                         products_dir=work / "repos",
-                        build_models=build_models,
+                        build_models=pool.build_models,
                         live_model_url=upstream_url,
                         live_model_key=upstream_key,
-                        live_models=live_models,
+                        live_models=pool.live_models,
                         repair_reserve_usd=0.30,
                         micro_mutate_count=3,
                     ),
                 )
-                models_listed = [*build_models, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]
+                models_listed = [*pool.build_models, *([examiner._model_label()] if examiner else [])]
                 identity = Identity(harnesses=["pi-1.8.0"], models=models_listed)
             if earlier := os.environ.get("HARNESS_START_FROM"):
                 taking_orders = starting_from(Path(earlier), pipeline, products_dir=work / "repos")

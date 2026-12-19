@@ -35,6 +35,22 @@ def _classify(message: str, status: int | None) -> Exception:
     return PermanentWorldError(message)
 
 
+def _leaves(exc: BaseException) -> list[BaseException]:
+    if isinstance(exc, BaseExceptionGroup):
+        return [leaf for sub in exc.exceptions for leaf in _leaves(sub)]
+    return [exc]
+
+
+def _transport_cause(exc: BaseException) -> BaseException | None:
+    """Return the first transient network/timeout error nested inside `exc` (including anyio ExceptionGroups)."""
+    for leaf in _leaves(exc):
+        if isinstance(leaf, (httpx2.HTTPError, TimeoutError, ConnectionError)):
+            return leaf
+        if isinstance(leaf, Exception) and is_transient_error(f"{type(leaf).__name__}: {leaf}"):
+            return leaf
+    return None
+
+
 class McpWorld:
     def __init__(self, mcp_url: str, app_token: str, *, timeout_s: float = 60.0):
         self.mcp_url = mcp_url
@@ -62,15 +78,19 @@ class McpWorld:
                         yield client, refusals
                     except BaseException as exc:
                         raised_inside = exc
-        except httpx2.HTTPError as exc:
-            raise TransientWorldError(f"world transport error: {type(exc).__name__}") from exc
-        except Exception as exc:
+        except BaseException as exc:
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                raise
+            if cause := _transport_cause(exc):
+                raise TransientWorldError(f"world transport error: {type(cause).__name__}: {cause}") from exc
             if entered:
                 raise
             status = refusals[-1] if refusals else None
             suffix = f" (HTTP {status})" if status else ""
             raise _classify(f"world refused connection{suffix}: {exc}", status) from exc
         if raised_inside is not None:
+            if cause := _transport_cause(raised_inside):
+                raise TransientWorldError(f"world transport error: {type(cause).__name__}: {cause}") from raised_inside
             raise raised_inside
 
     async def tools(self) -> list[dict[str, Any]]:

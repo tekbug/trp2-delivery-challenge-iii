@@ -19,7 +19,7 @@ from typing import Any
 from .home import Byline
 from .memory import NAME as MEMORY_FILE
 from .memory import ModelMemory
-from .models import Upstream
+from .models import DEFAULT_USD_PER_MILLION, Upstream
 from .orders import OrderRun, without_secrets
 from .store import StageWork
 
@@ -100,7 +100,8 @@ class StageRunner:
     """Runs an agent in a box of Docker containers, or with no image as a system user of its own, as in a sandbox that is a container itself."""
 
     def __init__(self, *, router: Path, upstream: Upstream, memory: ModelMemory, keep: Path, stop_file: Path,
-                 image: str = IMAGE, poll_s: float = 0.5, quiet_s: float = 60):
+                 image: str = IMAGE, poll_s: float = 0.5, quiet_s: float = 60,
+                 prices: dict[str, dict[str, float]] | None = None, judge_model: str = ""):
         self.router = router
         self.upstream = upstream
         self.memory = memory
@@ -109,6 +110,8 @@ class StageRunner:
         self.image = image
         self.poll_s = poll_s
         self.quiet_s = quiet_s
+        self.prices = dict(prices or {})
+        self.judge_model = judge_model
 
     async def run(self, run: OrderRun, stage: AgentStage, product: Path) -> StageWork:
         with run.stage(stage.name, harness="pi-1.8.0", model=f"{stage.provider}/{stage.model}", most_usd=stage.most_usd) as work:
@@ -122,12 +125,15 @@ class StageRunner:
                 out, log = Path(tmp).resolve() / "out", Path(tmp).resolve() / "log"
                 out.mkdir()
                 log.mkdir()
+                stage_router = prepare_stage_router(self.router, stage, Path(tmp).resolve() / "router",
+                                                    extra_prices=self.prices, judge_model=self.judge_model)
                 (out / "prompt.txt").write_text(stage.prompt)
                 lent_at_s = time.time()
                 self.memory.lend(out)
                 box = f"vdh-{uuid.uuid4().hex[:10]}"
                 spent = partial(run.spent, work)
-                ended = await (self._box(box, stage, product, out, log, spent) if self.image else self._beside_us(stage, product, out, log, spent))
+                ended = await (self._box(box, stage, product, out, log, spent, stage_router) if self.image
+                               else self._beside_us(stage, product, out, log, spent, stage_router))
                 learned = self.memory.take_back(out / MEMORY_FILE, lent_at_s)
                 evidence = _evidence(out, log, product)
                 work.outcome, work.note = judge(ended, evidence, stage.most_usd)
@@ -148,34 +154,38 @@ class StageRunner:
                 self._save(run, stage, out, evidence, diff, summary)
         return work
 
-    async def _box(self, name: str, stage: AgentStage, product: Path, out: Path, log: Path, spent: Callable[[float], None]) -> str:
+    async def _box(self, name: str, stage: AgentStage, product: Path, out: Path, log: Path, spent: Callable[[float], None],
+                   router_dir: Path | None = None) -> str:
+        router_dir = router_dir or self.router
         gateway, builder = f"{name}-gateway", f"{name}-builder"
         try:
             await _docker("network", "create", "--internal", name)
             await _docker("run", "-d", "--name", gateway, "--network", "bridge", "-e", "UPSTREAM_KEY", "-e", f"UPSTREAM_URL={self.upstream.url}",
-                          "-e", "PRICES=/router/prices.json", "-e", f"LIFETIME_S={stage.seconds + LEEWAY_S}", "-e", f"QUIET_S={self.quiet_s}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro", "-v", f"{log}:/log",
+                          "-e", "PRICES=/router/prices.json", "-e", f"LIFETIME_S={stage.seconds + LEEWAY_S}", "-e", f"QUIET_S={self.quiet_s}", "-v", f"{BOX}:/box:ro", "-v", f"{router_dir}:/router:ro", "-v", f"{log}:/log",
                           "--entrypoint", "node", self.image, "/box/gateway.mjs", "/log/gateway.jsonl", str(stage.most_usd), *stage.models,
                           env={**os.environ, "UPSTREAM_KEY": self.upstream.key})
             await _docker("network", "connect", "--alias", "gateway", name, gateway)
             await self._until_ready(gateway)
             await _docker("run", "-d", "--name", builder, "--network", name, "-e", "GATEWAY=http://gateway:8080/v1",
                           "-e", f"ROUTER_CEILING_USD={stage.most_usd}", "-e", f"PI_PROVIDER={stage.provider}", "-e", f"PI_MODEL={stage.model}",
-                          "-e", f"PI_THINKING={stage.thinking}", "-e", f"STAGE_SECONDS={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{self.router}:/router:ro",
+                          "-e", f"PI_THINKING={stage.thinking}", "-e", f"STAGE_SECONDS={stage.seconds + LEEWAY_S}", "-v", f"{BOX}:/box:ro", "-v", f"{router_dir}:/router:ro",
                           "-v", f"{product}:/work", "-v", f"{out}:/out", "--entrypoint", "sh", self.image, "/box/build.sh")
             return await self._watch(_docker("wait", builder), lambda: _docker("kill", builder, check=False), stage, log / "gateway.jsonl", spent)
         finally:
             await _docker("rm", "-f", builder, gateway, check=False)
             await _docker("network", "rm", name, check=False)
 
-    async def _beside_us(self, stage: AgentStage, product: Path, out: Path, calls: Path, spent: Callable[[float], None]) -> str:
+    async def _beside_us(self, stage: AgentStage, product: Path, out: Path, calls: Path, spent: Callable[[float], None],
+                         router_dir: Path | None = None) -> str:
         """The builder works on a copy. It cannot read our files or our environment, and only the gateway holds the key."""
+        router_dir = router_dir or self.router
         who = _another_user()
         with tempfile.TemporaryDirectory(prefix=BOX_PREFIX) as tmp, socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port, here = s.getsockname()[1], Path(tmp).resolve()
             s.close()
             shutil.copytree(product, here / "work", symlinks=True)
-            shutil.copytree(self.router, here / "router")
+            shutil.copytree(router_dir, here / "router", symlinks=False)
             shutil.copy(BOX / "build.sh", here / "build.sh")
             (here / "agent").mkdir()
             if who:
@@ -189,7 +199,7 @@ class StageRunner:
             known = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8"}
             gateway = await asyncio.create_subprocess_exec(
                 "node", str(BOX / "gateway.mjs"), str(calls / "gateway.jsonl"), str(stage.most_usd), *stage.models, stdout=asyncio.subprocess.PIPE,
-                env=known | {"UPSTREAM_KEY": self.upstream.key, "UPSTREAM_URL": self.upstream.url, "PRICES": str(self.router / "prices.json"),
+                env=known | {"UPSTREAM_KEY": self.upstream.key, "UPSTREAM_URL": self.upstream.url, "PRICES": str(router_dir / "prices.json"),
                              "LIFETIME_S": str(stage.seconds + LEEWAY_S), "QUIET_S": str(self.quiet_s), "GATEWAY_HOST": "127.0.0.1", "GATEWAY_PORT": str(port)})
             builder = None
             try:
@@ -252,6 +262,76 @@ class StageRunner:
                  "router.jsonl": _jsonl(evidence.records), "said.jsonl": _jsonl(evidence.said), "product.diff": diff, "pi.err": stderr}
         for file, text in files.items():
             (folder / file).write_text(without_secrets(text.replace(self.upstream.key, "[hidden]") if self.upstream.key else text, run.order))
+
+
+def prepare_stage_router(base_router: Path, stage: AgentStage, dest: Path, *,
+                         extra_prices: dict[str, dict[str, float]] | None = None, judge_model: str = "") -> Path:
+    """Return `base_router` when static router configs already cover `stage.models`, or build a stage-local router dir
+    with dynamic `prices.json`, `models.json`, and `policy.yaml` so Pi + Router work seamlessly with ANY model IDs."""
+    prices_path = base_router / "prices.json"
+    static_prices = json.loads(prices_path.read_text(encoding="utf-8")) if prices_path.exists() else {"models": {}}
+    known_models = static_prices.get("models") or {}
+    all_known = all(f"openrouter/{m}" in known_models or m in known_models for m in stage.models)
+    if all_known and not extra_prices and not judge_model and stage.provider == "router" and len(stage.models) >= 2:
+        return base_router
+
+    shutil.copytree(base_router, dest)
+    merged_models = dict(known_models)
+    for mid, usd in (extra_prices or {}).items():
+        merged_models.setdefault(f"openrouter/{mid}", {"usd": usd, "cache": {"kind": "implicit", "ttl_s": None}, "source": "live catalog"})
+    for mid in stage.models:
+        if f"openrouter/{mid}" not in merged_models and mid not in merged_models:
+            usd = (extra_prices or {}).get(mid, DEFAULT_USD_PER_MILLION)
+            merged_models[f"openrouter/{mid}"] = {"usd": usd, "cache": {"kind": "implicit", "ttl_s": None}, "source": "fallback default"}
+    (dest / "prices.json").write_text(json.dumps({**static_prices, "models": merged_models}, indent=2) + "\n", encoding="utf-8")
+
+    # Register every stage model in models.json so Pi can invoke arbitrary cheap/sandbox model IDs directly or via router
+    models_path = dest / "models.json"
+    models_cfg = json.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {"providers": {"openrouter": {"models": []}}}
+    or_prov = models_cfg.setdefault("providers", {}).setdefault("openrouter", {})
+    existing_list = {m["id"]: m for m in (or_prov.get("models") or []) if isinstance(m, dict) and "id" in m}
+    overrides = or_prov.get("modelOverrides") or {}
+    for mid in stage.models:
+        if mid not in existing_list and mid not in overrides:
+            usd = (merged_models.get(f"openrouter/{mid}") or merged_models.get(mid) or {}).get("usd") or DEFAULT_USD_PER_MILLION
+            existing_list[mid] = {
+                "id": mid,
+                "name": mid,
+                "api": "openai-completions",
+                "baseUrl": "https://openrouter.ai/api/v1",
+                "reasoning": False,
+                "input": ["text"],
+                "contextWindow": 128000,
+                "maxTokens": 32768,
+                "cost": {
+                    "input": usd.get("input", 1.0),
+                    "output": usd.get("output", 4.0),
+                    "cacheRead": usd.get("cacheRead", 0.25),
+                    "cacheWrite": usd.get("cacheWrite", usd.get("input", 1.0)),
+                },
+            }
+    or_prov["models"] = list(existing_list.values())
+    models_path.write_text(json.dumps(models_cfg, indent=2) + "\n", encoding="utf-8")
+
+    # Dynamically align policy.yaml tiers + judge guard to the resolved stage models
+    policy_path = dest / "policy.yaml"
+    if policy_path.exists() and stage.models:
+        import re as _re
+        text = policy_path.read_text(encoding="utf-8")
+        writer_id = f"openrouter/{stage.models[-1]}"
+        if judge_model:
+            j_id = judge_model if "/" in judge_model else f"anthropic/{judge_model}"
+            text = _re.sub(r"^judge:\s*.*$", f"judge: {j_id}", text, flags=_re.MULTILINE)
+        model_lines = ["models:"]
+        for i, mid in enumerate(stage.models):
+            tier = 0 if len(stage.models) > 1 and i < len(stage.models) - 1 else 1
+            model_lines.append(f"  - id: openrouter/{mid}")
+            model_lines.append(f"    tier: {tier}")
+            model_lines.append(f"    note: Resolved dynamically for this stage.")
+        text = _re.sub(r"^models:\n(?:[ \t]+.*\n)+", "\n".join(model_lines) + "\n", text, flags=_re.MULTILINE)
+        text = _re.sub(r"^when_routing_is_off:\s*.*$", f"when_routing_is_off: {writer_id}", text, flags=_re.MULTILINE)
+        policy_path.write_text(text, encoding="utf-8")
+    return dest
 
 
 def _another_user() -> dict[str, Any]:

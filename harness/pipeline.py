@@ -121,6 +121,7 @@ class BuildConfig:
     max_live_repairs: int = 2
     repair_reserve_usd: float = 0.0
     micro_mutate_count: int = 0
+    direct_repairs: bool = True
 
 
 @dataclass
@@ -487,9 +488,16 @@ class BuildPipeline:
         if left_usd < 0.05:
             state.problem = f"only ${left_usd:.2f} of the order is left after: {state.problem}"
             return False
+        is_repair = state.prompt.startswith((FIX_PROMPT, LIVE_PROMPT))
+        writer = self.config.build_models[-1]
+        use_direct = len(self.config.build_models) == 1 or (is_repair and self.config.direct_repairs)
+        stage_models = (writer,) if use_direct else self.config.build_models
+        stage_provider = "openrouter" if use_direct else "router"
+        stage_model = writer if use_direct else "auto"
         work = await self.stages.run(run, AgentStage(
-            name="build" if state.attempt == 1 else f"build-{state.attempt}", prompt=state.prompt, most_usd=left_usd, models=self.config.build_models,
-            seconds=self.config.build_seconds, thinking=self.config.build_thinking, is_off=is_off, byline=home.byline(),
+            name="build" if state.attempt == 1 else f"build-{state.attempt}", prompt=state.prompt, most_usd=left_usd, models=stage_models,
+            seconds=self.config.build_seconds, thinking=self.config.build_thinking, provider=stage_provider, model=stage_model,
+            is_off=is_off, byline=home.byline(),
             title=next(title for prompt, title in TITLES if state.prompt.startswith(prompt))), repo_path)
         if work.outcome != "passed":
             state.problem = work.note or "build stage failed"
