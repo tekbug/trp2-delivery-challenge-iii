@@ -26,17 +26,17 @@ services really use: in our rehearsal both had guessed `cancelled` where the rec
 
 ## The stages, and who does each
 
-Each order may spend $1.50 (raised from $1 on 18 December, with $0.30 ring-fenced on attempt 1 so repairs and live learning are not starved). A stage sets its share aside before it starts, and is refused when the order cannot pay for it.
+Each order has a configurable budget (`ORDER_BUDGET_USD`, default `$1.50`, raised to `$3.00` for Friday's run so live repairs and micro-mutation strengthening have headroom, with `$0.30` ring-fenced on attempt 1 so repairs are not starved). A stage sets its share aside before it starts, and is refused when the order cannot pay for it.
 
 | Stage | Who | At most | Why |
 | --- | --- | --- | --- |
-| Ask the people | GLM 5.3, called directly | $0.21 with the mold | Easy work. It cost a sixth of the stronger model's price ([E010](experiments/README.md)) |
-| Write the mold | Gemini 4 Neon, called directly | in the same $0.21 | The builder sees only the mold, so a mistake here costs the most |
-| Try the services | GLM 5.3, called directly | $0.04 | Code does most of it. The model only fills in what code cannot guess |
-| Write the hidden checks | Claude Opus 5.5, called directly | $0.34 | Another maker's model than the builders', so it does not repeat their misreading |
-| Build, and repair | Pi 1.8.0 with **our router** | $0.50 a try | GLM reads the code, Neon writes it. A routed build cost $0.14 where Neon alone cost $0.21, two runs each ([E008](experiments/README.md)) |
-| Run the checks, release | Code, no model | nothing | Pass or fail must be the same every time |
-| Read a live message | GLM 5.3, Neon as its backup | not part of the order | One small call for a delivery |
+| Ask the people | Gemini 4 Neon (flex first, GLM 5.3 fallback) via `LIVE_ASKERS` | $0.75 with the mold | Strong questioning avoids repeated canned replies and surfaces all hidden rules ($0.215 spent on Friday, 7/7 discovered) |
+| Write the mold | Gemini 4 Neon, called directly | in the same $0.75 | The builder sees only the mold, so a mistake here costs the most |
+| Try the services | GLM 5.3 / Gemini 4 Neon, called directly | $0.08 | Code runs broad search probes and `#mark` refusal pairs first ($0.00); the model fills in remaining calls |
+| Write the hidden checks | Claude Opus 5.5 (Anthropic direct, automatic OpenRouter fallback) | $0.60 (`$0.50` second look, `$0.75` live shape) | Another maker's model than the builders', so it does not repeat their misreading |
+| Build, and repair | Pi 1.8.0 with **our router** | $0.50 a try | GLM reads the code, Neon writes it. In Friday's build, GLM handled 4 read turns for $0.024 before escalating to Neon (`UP-EXPLORED-ENOUGH`) |
+| Run the checks, release | Code, no model | $0.06 (live-reader cost) | Pass or fail is deterministic; money-moving checks run twice |
+| Read a live message | GLM 5.3, Neon as its backup | not part of the order | One small call per message ($0.043 total across 391 Friday deliveries) |
 
 The free GLM is tried first, then the paid one, then Neon. A model that fails is rested and the next one goes on. Every change of model is recorded
 with its reason and with what the calls before and after it cost ([RESULTS.md](RESULTS.md), [planning/ROUTER.md](planning/ROUTER.md)).
@@ -62,9 +62,11 @@ Every product starts from a base that we wrote: retries, repeat protection and a
 rules and the handling on top of it. Each version is its own process with its own copy of the code, checked for health before it gets traffic, and
 started again if it stops ([deploy.py](harness/deploy.py)). All versions of a product share one database.
 
-The channel answers within 45 seconds: `handled` when the work is done, or `deferred` while it goes on for up to 15 minutes
+The channel answers within 20 seconds (`answer_within_s = 20.0`, capped at 4 concurrent in-flight deliveries via `asyncio.Semaphore(4)` so retries do not amplify 429 storms): `handled` when the work is done, or `deferred` while asynchronous work goes on for up to 15 minutes
 ([channel.py](harness/channel.py)). The first answer is stored and given again to the same `request_id`. A payment's key comes from the ticket, the
 line and the action, never from the request, so the same case under a new id pays nothing twice.
+
+Product repositories, bot commit identity (`Byline` with `Run`, `Order`, `Stage`, and `Issue` trailers), and GitHub issue tracking are implemented in [home.py](harness/home.py) (`GitHubHome` for GitHub App repos/issues, `RemoteHome` for sandbox `SIMHOURS_GIT_REMOTE`, and local `Home` fallback) and [publish.py](harness/publish.py). When `GITHUB_APP_ID` is not set in the environment—as in Friday's run—releases stay in local product repos (`RELEASES.md` records `not on GitHub`, disclosed in [CLAIMS.md](CLAIMS.md)).
 
 *Stops holding:* it is one machine. When that is gone, so is the service.
 
