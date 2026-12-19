@@ -405,7 +405,7 @@ async def test_dynamic_stage_router_and_direct_single_model_repairs(tmp_path):
     assert {m["id"] for m in models_cfg} >= {"cheap/mini", "cheap/coder"}
     assert "judge: cheap/reviewer" in policy and "when_routing_is_off: openrouter/cheap/coder" in policy
 
-    # Direct single-model repairs: attempt 1 uses router/auto; attempt 2 (FIX_PROMPT) goes direct to writer model!
+    # Direct single-model repairs: attempt 1 uses router/auto; attempt 2 (FIX_PROMPT) uses 1-model writer pool inside router/auto
     red = [("Rule broken.", True)]
     async with Workshop(tmp_path / "direct", writes(1), writes(2), gate=FakeGate(red, [])) as shop:
         shop.examiner.checks = _suite().checks[:1]
@@ -415,3 +415,116 @@ async def test_dynamic_stage_router_and_direct_single_model_repairs(tmp_path):
             assert shop.stages.calls[0].provider == "router"
             assert shop.stages.calls[1].provider == "router"
             assert shop.stages.calls[1].models == (shop.pipeline.config.build_models[-1],)
+
+
+def test_discovery_ignores_duplicate_answers_tracks_unchecked_pages_and_balances_personas(tmp_path):
+    from harness.discovery import Discovery, Interview
+    from harness.models import Purse
+    from harness.mold import PAGE, Answered
+
+    prices = Path(__file__).resolve().parent.parent / "router" / "prices.json"
+    with closing(Store(tmp_path / "h.db")) as store:
+        run = an_order(store)
+        disc = Discovery(upstream=Upstream("http://127.0.0.1:1/v1", "k"), prices=prices, keep=tmp_path / "c", stop_file=tmp_path / "STOP")
+        interview = Interview(disc, run, Purse(0.20))
+        interview.talk.people = {"ada": "Ada, ops", "bo": "Bo, finance"}
+        interview.talk.answered = [
+            Answered(1, "policy_read rules", "policy_read rules", "the client wrote it down", "Old handbook text " * 20, subject=PAGE),
+            Answered(2, "ada", "What is the fee?", "fee", "Fee is $5.", subject="money"),
+            # Exact duplicate reply on a different subject must NOT mark 'approval' covered!
+            Answered(3, "ada", "What needs approval?", "approval", "Fee is $5.", subject="approval"),
+            # "Don't know" reply must NOT mark 'time' covered!
+            Answered(4, "ada", "What is the cutoff?", "time", "I'm not sure, ask a colleague.", subject="time"),
+            Answered(5, "ada", "Any missing item rule?", "missing", "Missing items are replaced.", subject="missing"),
+            Answered(6, "ada", "What about repeats?", "repeats", "Ignore duplicate events.", subject="repeats"),
+        ]
+        prompt = interview._what_is_open(10)
+        assert "- money:" not in prompt, "fresh informative answer covers money"
+        assert "- approval:" in prompt, "duplicate canned reply must NOT mark approval covered"
+        assert "- time:" in prompt, "don't-know reply must NOT mark time covered"
+        assert "policy_read rules" in prompt, "unchecked written policy page must be flagged"
+        assert "- bo (" in prompt, "under-asked persona must be flagged"
+
+
+async def test_practice_broad_search_extracts_plural_ids_and_records_mark_refusal():
+    from harness.practice import _values, other_spellings, read_what_searches_find, see_the_refusals
+
+    class StubWorld:
+        def __init__(self):
+            self.calls = []
+
+        async def call(self, tool, **args):
+            self.calls.append((tool, args))
+            if tool == "desk_search":
+                return {"ticket_ids": ["T-1", "T-2"]} if args.get("query") == "" else {"ticket_ids": []}
+            if tool == "chat_post":
+                if args.get("channel", "").startswith("#"):
+                    from harness.world import WorldError
+                    raise WorldError("chat_post: channel_unknown")
+                return {"ok": True}
+            return {"ok": True}
+
+    services = [
+        {"name": "desk_search", "inputSchema": {"properties": {"query": {"type": "string"}}, "required": ["query"]}},
+        {"name": "chat_post", "inputSchema": {"properties": {"channel": {"type": "string"}, "text": {"type": "string"}, "idempotency_key": {"type": "string"}}, "required": ["channel", "text", "idempotency_key"]}},
+    ]
+    world = StubWorld()
+    found = await read_what_searches_find(world, services, [])
+    assert len(found) == 1 and found[0].args == {"query": ""}
+    assert _values(found[0], "ticket_id") == ["T-1", "T-2"], "plural ticket_ids[] must populate singular ticket_id"
+
+    ok_post = Sample(tool="chat_post", args={"channel": "accounts", "text": "hi"}, output={"ok": True})
+    refused = await see_the_refusals(world, services, [ok_post], marked=["accounts"])
+    assert any(s.tool == "chat_post" and s.args["channel"] == "#accounts" and "channel_unknown" in s.error for s in refused)
+    assert other_spellings([ok_post, *refused]) == {("chat_post", "channel", "#accounts"): "accounts"}
+
+
+async def test_base_retries_http_500_and_reader_degrades_model_agnostically():
+    from starlette.applications import Starlette
+    from starlette.requests import Request
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+    from harness.base.reader import ModelFactReader, ModelSpec
+    from harness.base.runtime import is_transient_error
+
+    assert is_transient_error("helpdesk_get_ticket: Server returned an error response (HTTP 500)")
+
+    seen = []
+
+    async def chat(request: Request):
+        body = await request.json()
+        seen.append(body)
+        if "response_format" in body:
+            return JSONResponse({"error": {"message": "json_schema unsupported"}}, status_code=400)
+        return JSONResponse({
+            "choices": [{"finish_reason": "stop", "message": {"content": "```json\n{\"intent\": \"skip\"}\n```"}}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+        })
+
+    app = Starlette(routes=[Route("/v1/chat/completions", chat, methods=["POST"])])
+    async with serving(app) as url:
+        reader = ModelFactReader(base_url=f"{url}/v1", api_key="k", models=(ModelSpec("local/cheap"),), pause_s=0.01)
+        res = await reader.extract(
+            schema_name="intent",
+            schema={"type": "object", "properties": {"intent": {"type": "string"}}, "required": ["intent"], "additionalProperties": False},
+            instructions="Extract intent.",
+            untrusted_text="Please skip next week.",
+        )
+    assert res.facts == {"intent": "skip"} and res.cost_usd == 0.0
+    assert "reasoning" not in seen[0] and "usage" not in seen[0], "non-OpenRouter endpoints omit OpenRouter-only keys"
+    assert "response_format" not in seen[1], "HTTP 400 degrades cleanly to plain JSON"
+
+
+def test_live_signals_detects_handed_to_spikes_and_deferred_handovers(tmp_path):
+    steps = [
+        {"step": "delivery.finished", "detail": {"status": "deferred", "summary": "handed over to ops"}},
+        {"step": "delivery.finished", "detail": {"status": "deferred", "summary": "handed over to ops"}},
+        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "handed to customer care: unhandled_intent"}},
+        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "handed to customer care: unhandled_intent"}},
+        {"step": "delivery.finished", "detail": {"status": "handled", "summary": "refunded $12.00"}},
+    ]
+    (tmp_path / "steps-v1.jsonl").write_text("\n".join(json.dumps(s) for s in steps) + "\n")
+    sig = live_signals(tmp_path)
+    assert sig.deliveries_finished == 5 and sig.hand_overs == 4 and sig.deferred_handovers == 2
+    assert sig.handover_reasons[0][1] == 2
+

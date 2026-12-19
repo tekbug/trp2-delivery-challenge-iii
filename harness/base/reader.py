@@ -54,6 +54,19 @@ def validate_facts(data: Any, schema: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def _strip_json_fences(text: str) -> str:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else cleaned[3:]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3]
+    return cleaned.strip()
+
+
+def _is_openrouter(url: str) -> bool:
+    return "openrouter.ai" in url.lower()
+
+
 @dataclass
 class ModelFactReader:
     base_url: str
@@ -102,19 +115,22 @@ class ModelFactReader:
             left, wait = left - wait, min(wait * 2, 10.0)
 
     async def _call_once(self, http: httpx2.AsyncClient, spec: ModelSpec, schema_name: str,
-                         schema: dict[str, Any], messages: list[dict[str, str]]) -> ExtractionResult:
+                         schema: dict[str, Any], messages: list[dict[str, str]], *, plain_json: bool = False) -> ExtractionResult:
+        openrouter = _is_openrouter(self.base_url)
         body: dict[str, Any] = {
             "model": spec.model,
             "messages": messages,
             "max_tokens": self.max_tokens,
-            "reasoning": {"effort": spec.effort},
-            "usage": {"include": True},
-            "response_format": {
+        }
+        if not plain_json:
+            body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": schema_name, "strict": True, "schema": schema},
-            },
-        }
-        if spec.providers:
+            }
+            if openrouter:
+                body["reasoning"] = {"effort": spec.effort}
+                body["usage"] = {"include": True}
+        if openrouter and spec.providers:
             body["provider"] = {"only": [*spec.providers], "allow_fallbacks": len(spec.providers) > 1}
         try:
             response = await http.post(
@@ -126,6 +142,8 @@ class ModelFactReader:
             raise ReaderError(f"transport error {type(exc).__name__}") from exc
         if response.status_code == 429:
             raise ReaderBusy("HTTP 429")
+        if response.status_code == 400 and not plain_json:
+            return await self._call_once(http, spec, schema_name, schema, messages, plain_json=True)
         if response.status_code != 200:
             retryable = response.status_code not in (400, 401, 403, 404)
             raise ReaderError(f"HTTP {response.status_code}", retryable=retryable)
@@ -136,7 +154,7 @@ class ModelFactReader:
             choice = reply["choices"][0]
             if choice.get("finish_reason") == "length":
                 raise ReaderError("reply cut off at max_tokens")
-            content = choice["message"].get("content") or ""
+            content = _strip_json_fences(choice["message"].get("content") or "")
             facts = validate_facts(json.loads(content), schema)
         except (ValueError, KeyError, IndexError, jsonschema.ValidationError) as exc:
             raise ReaderError(f"invalid structured reply: {exc}") from exc

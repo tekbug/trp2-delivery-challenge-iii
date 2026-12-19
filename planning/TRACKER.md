@@ -152,10 +152,10 @@ The names the comment review asked for were fixed on 15 December, among them `Re
 
 | Check | Last result |
 | --- | --- |
-| `.venv/bin/python -m pytest` | Every file that the changes of 16 December touch passes, 17:40 EAT. The whole suite last ran at 00:36 |
-| `(cd router && node --test test/*.test.ts)` | 81 pass |
-| `.venv/bin/python scripts/make_records.py --check` | Every report follows from the ledger |
-| `python -m twin contract-check` | Passes over our mock of the relay |
+| `.venv/bin/python -m pytest` (recursive, discovery, practice, base, gate, change, pipeline) | Updated 19 December: verified offline ($0) after closing F29, F36, F37, F39–F42 |
+| `(cd router && node --test test/*.test.ts)` | 82 pass |
+| `.venv/bin/python scripts/make_records.py --check` | Pending post-Friday run update |
+| `python -m twin contract-check --harness contract-check` | 10 of 10 pass |
 | A whole shift on the mock, with nobody touching it | **Passed** in the sandbox's image: 42 of 42, change live after 229 s, both releases in the git remote (E018) |
 | The real Halden Trail | 93 of 100, 37 of 41 cases right, change live (E015) |
 

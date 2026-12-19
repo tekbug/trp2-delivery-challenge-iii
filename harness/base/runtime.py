@@ -21,7 +21,7 @@ FACTS = "base.facts"
 WITH_A_PERSON = "base.with_a_person"
 LONGEST_ANSWER_KEPT = 4000  # characters of JSON. The harness learns from what the services answered the live app.
 
-TRANSIENT_CODES = re.compile(r"\b(?:429|502|503|504)\b")
+TRANSIENT_CODES = re.compile(r"\b(?:429|500|502|503|504)\b")
 PERMANENT_CODES = re.compile(r"\b(?:400|401|403|404|409|422)\b")
 TRANSIENT_PHRASES = (
     "unavailable",

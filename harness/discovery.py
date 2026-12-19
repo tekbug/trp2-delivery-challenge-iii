@@ -275,17 +275,46 @@ class Interview:
     def _what_is_open(self, left: int) -> str:
         parts = []
         by_subject: dict[str, set[str]] = {}
+        asked_by: dict[str, set[str]] = {}
+        seen_answers: set[tuple[str, str]] = set()
         for a in self.talk.answered:
-            if not a.refused and a.subject in SUBJECTS:
-                by_subject.setdefault(a.subject, set()).add(a.persona_id)
+            if a.refused or a.is_page:
+                continue
+            norm = " ".join(a.answer.split()).casefold()
+            is_repeat = bool(norm) and (a.persona_id, norm) in seen_answers
+            if norm:
+                seen_answers.add((a.persona_id, norm))
+            is_unhelpful = not norm or is_repeat or bool(DOES_NOT_KNOW.search(a.answer))
+            if a.subject in SUBJECTS:
+                asked_by.setdefault(a.subject, set()).add(a.persona_id)
+                if not is_unhelpful:
+                    by_subject.setdefault(a.subject, set()).add(a.persona_id)
         if never := [f"- {name}: {about}" for name, about in SUBJECTS.items() if name not in by_subject]:
-            parts.append("Nobody has been asked about these subjects. Ask about them first:\n" + "\n".join(never))
+            parts.append("Nobody has given a fresh answer about these subjects yet. Ask about them first (if someone repeated an earlier line or did not know, try concrete terms or ask a colleague):\n" + "\n".join(never))
         if len(self.talk.people) > 1 and (only_one := [
             f"- {name} (only asked {', '.join(sorted(who))})"
-            for name, who in by_subject.items() if len(who) == 1
+            for name, who in asked_by.items() if len(who) == 1
         ]):
             parts.append("Only one person was asked about these subjects. If they did not know, ask whoever else deals with it:\n"
                          + "\n".join(only_one))
+        pages = [a for a in self.talk.answered if a.is_page]
+        if pages:
+            asked_texts = [a.question.casefold() for a in self.talk.answered if not a.is_page and not a.refused]
+            unchecked_pages = []
+            for p in pages:
+                slug = p.persona_id.split()[-1].casefold()
+                if not any(slug in q or "policy" in q or "handbook" in q or "written page" in q or "out of date" in q or "still hold" in q for q in asked_texts):
+                    unchecked_pages.append(f"- {p.persona_id}")
+            if unchecked_pages:
+                parts.append("These written pages from the client have not been checked with a person yet. Written pages can be out of date or incomplete — ask who works by them whether each rule still holds and what changed:\n"
+                             + "\n".join(unchecked_pages))
+        if len(self.talk.people) > 1:
+            asked_counts = Counter(a.persona_id for a in self.talk.answered if not a.is_page and not a.refused and a.persona_id in self.talk.people)
+            if asked_counts and sum(asked_counts.values()) >= len(self.talk.people) * 2:
+                most = max(asked_counts.values())
+                if under := [f"- {pid} ({asked_counts[pid]} questions vs {most})" for pid in self.talk.people if asked_counts[pid] * 2 < most]:
+                    parts.append("These people have been asked much less than their colleagues — ask them about their own work and any rules nobody else knew:\n"
+                                 + "\n".join(under))
         said = Counter((a.persona_id, a.answer.strip()) for a in self.talk.answered if not a.refused and not a.is_page and a.answer.strip())
         if again := [f"- {who}, to {n} questions: “{words[:240]}”" for (who, words), n in said.most_common(MOST_REPEATS_SHOWN) if n > 1]:
             parts.append("These people gave the same answer to different questions: those questions did not reach what they know. Ask nothing like them "

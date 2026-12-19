@@ -5,24 +5,30 @@ The harness learns from it while the app is live, and only for the order it serv
 
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .practice import Sample
 
-HANDED_TO_PERSON = re.compile(r"\b(with a person|to a person|hand(?:ed)? over|escalat(?:ed|ing)|human review|team member)\b", re.IGNORECASE)
+HANDED_TO_PERSON = re.compile(
+    r"\b(with a person|to a person|hand(?:ed|ing)?\s+(?:over|to)|escalat(?:ed|ing)|human review|team member|unhandled|referred to)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
 class LiveSignals:
-    """Everything the live app observed from the real world: answers, refusals, crashes, and hand-over rate."""
+    """Everything the live app observed from the real world: answers, refusals, crashes, hand-over rate, and wrong deferred hand-overs."""
 
     samples: list[Sample] = field(default_factory=list)
     refusals: list[Sample] = field(default_factory=list)
     crashes: list[str] = field(default_factory=list)
     deliveries_finished: int = 0
     hand_overs: int = 0
+    deferred_handovers: int = 0
+    handover_reasons: tuple[tuple[str, int], ...] = ()
 
     def refusal_notes(self, prior_samples: list[Sample] = ()) -> list[Sample]:
         """Permanent refusals seen live that were not already observed in practice."""
@@ -39,7 +45,8 @@ def live_signals(product_dir: Path) -> LiveSignals:
     found: dict[str, Sample] = {}
     refusals: dict[str, Sample] = {}
     crashes: dict[str, None] = {}
-    finished, hand_overs = 0, 0
+    finished, hand_overs, deferred_handovers = 0, 0, 0
+    reasons: Counter[str] = Counter()
     for trace in sorted(product_dir.glob("steps-v*.jsonl")) if product_dir.is_dir() else ():
         for line in trace.read_text(encoding="utf-8").splitlines():
             try:
@@ -60,10 +67,15 @@ def live_signals(product_dir: Path) -> LiveSignals:
                     crashes.setdefault(err[:240], None)
             elif name == "delivery.finished":
                 finished += 1
-                summary = str(detail.get("summary") or "")
+                summary = str(detail.get("summary") or "").strip()
                 if HANDED_TO_PERSON.search(summary):
                     hand_overs += 1
-    return LiveSignals(list(found.values()), list(refusals.values()), list(crashes), finished, hand_overs)
+                    if summary:
+                        reasons[summary[:120]] += 1
+                    if detail.get("status") == "deferred":
+                        deferred_handovers += 1
+    return LiveSignals(list(found.values()), list(refusals.values()), list(crashes), finished, hand_overs,
+                       deferred_handovers, tuple(reasons.most_common(4)))
 
 
 def given_to_the_app(product_dir: Path) -> list[Sample]:

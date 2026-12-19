@@ -69,7 +69,7 @@ class Tries(BaseModel):
 
 class Practice:
     def __init__(self, *, upstream: Upstream, prices: Path, keep: Path, stop_file: Path,
-                 models: tuple[Offer, ...] = EVERY_MODEL, most_usd: float = 0.04, rounds: int = 5,
+                 models: tuple[Offer, ...] = EVERY_MODEL, most_usd: float = 0.08, rounds: int = 5,
                  seconds: float = 600, pause_s: float = 2.0):
         self.upstream = upstream
         self.prices = prices
@@ -94,11 +94,13 @@ class Practice:
                     await world.call("practice_reset")
                     try:
                         samples += await read_what_needs_no_id(world, services)
+                        samples += await read_what_searches_find(world, services, samples)
                         samples += await read_the_first_records(world, services)
                         samples += await read_what_they_named(world, services, records_named(run))
                         samples += await read_the_neighbours(world, services, samples)
-                        await do_everything_once(world, services, samples, names_with_marks(run))
-                        samples += await see_the_refusals(world, services, samples)
+                        marked = names_with_marks(run)
+                        await do_everything_once(world, services, samples, marked)
+                        samples += await see_the_refusals(world, services, samples, marked)
                         try:
                             await self._try_the_rest(world, run, mold, services, samples, purse)
                         except (OutOfMoney, ModelFailed) as e:
@@ -171,6 +173,31 @@ async def read_what_needs_no_id(world: WorldClient, services: list[dict[str, Any
     return samples
 
 
+async def read_what_searches_find(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
+    """Search and list tools often answer empty to 'practice', while an empty string or common letter returns real practice record IDs. No model is asked."""
+    found: list[Sample] = []
+    probes = ("", "a", "e", "1")
+    for service in services:
+        if KEY in _inputs(service):
+            continue
+        needed = _needed(service)
+        inputs = _inputs(service)
+        if len(needed) != 1:
+            continue
+        param = needed[0]
+        about = inputs.get(param) or {}
+        if about.get("type", "string") != "string" or about.get("enum") or param.endswith("_id"):
+            continue
+        for probe in probes:
+            if any((s.tool, s.args) == (service["name"], {param: probe}) for s in (*samples, *found)):
+                continue
+            sample = await _call(world, service, {param: probe})
+            found.append(sample)
+            if not sample.error and any(v for _, v in _fields(sample.output) if isinstance(v, list) and v):
+                break
+    return found
+
+
 async def read_the_first_records(world: WorldClient, services: list[dict[str, Any]]) -> list[Sample]:
     """Sim Hours numbers the records of a practice copy this way, and neither the client nor the list of tools says so."""
     asked = [(s, _needed(s)[0], value) for s in services if KEY not in _inputs(s) and len(_needed(s)) == 1 for value in FIRST_RECORDS]
@@ -218,9 +245,10 @@ async def do_everything_once(world: WorldClient, services: list[dict[str, Any]],
             break
 
 
-async def see_the_refusals(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample]) -> list[Sample]:
-    """An amount far above what is left, and an id that nobody has. No model is asked."""
+async def see_the_refusals(world: WorldClient, services: list[dict[str, Any]], samples: list[Sample], marked: list[str] = ()) -> list[Sample]:
+    """An amount far above what is left, an id that nobody has, and a #marked name where the stripped form worked. No model is asked."""
     refused = []
+    marked_set = set(marked)
     for service in services:
         done = next((s for s in samples if s.tool == service["name"] and not s.error), None)
         for name, about in _inputs(service).items():
@@ -228,6 +256,12 @@ async def see_the_refusals(world: WorldClient, services: list[dict[str, Any]], s
                 refused.append(await _call(world, service, done.args | {name: FAR_TOO_MUCH}, number=len(samples) + len(refused)))
         if done and KEY not in _inputs(service) and len(_needed(service)) == 1 and (name := _needed(service)[0]).endswith("_id"):
             refused.append(await _call(world, service, {name: NO_SUCH_ID}))
+        if done and marked_set:
+            for k, v in done.args.items():
+                if isinstance(v, str) and v in marked_set and not any((s.tool, s.args) == (service["name"], done.args | {k: f"#{v}"}) for s in (*samples, *refused)):
+                    probe = await _call(world, service, done.args | {k: f"#{v}"}, number=len(samples) + len(refused))
+                    if probe.error:
+                        refused.append(probe)
     return refused
 
 
@@ -259,7 +293,14 @@ def _choices(name: str, about: dict[str, Any], record: Sample, records: list[Sam
 
 
 def _values(record: Sample, name: str) -> list[Any]:
-    named = [v for k, v in [*record.args.items(), *((path.rpartition(".")[2], v) for path, v in _fields(record.output))] if k == name]
+    plural = f"{name}s"
+    named: list[Any] = [v for k, v in record.args.items() if k == name]
+    for path, v in _fields(record.output):
+        leaf = path.rpartition(".")[2]
+        if leaf == name:
+            named.append(v)
+        elif leaf == plural and isinstance(v, list):
+            named.extend(x for x in v if isinstance(x, str))
     return list(dict.fromkeys(v for v in named if isinstance(v, str) and 0 < len(v) <= LONGEST_NAME))
 
 

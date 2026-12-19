@@ -244,20 +244,21 @@ class BuildPipeline:
                 new_refusals = signals.refusal_notes(current_samples)
                 crashes = list(signals.crashes)
                 handover_spike = has_auto_rules and signals.deliveries_finished >= 5 and (signals.hand_overs / signals.deliveries_finished) >= 0.7
-                if not (unlike or new_refusals or crashes or handover_spike):
+                deferred_handover_bug = signals.deferred_handovers >= 2
+                if not (unlike or new_refusals or crashes or handover_spike or deferred_handover_bug):
                     continue
-                sig_key = repr((sorted(unlike), sorted((s.tool, s.error) for s in new_refusals), sorted(crashes), handover_spike))
+                sig_key = repr((sorted(unlike), sorted((s.tool, s.error) for s in new_refusals), sorted(crashes), handover_spike, deferred_handover_bug))
                 if sig_key in seen_signals:
                     continue
                 if (left := run.left_usd()) < LEAST_FOR_A_LIVE_REPAIR:
-                    log.info("%s v%s: live drift detected (%d check shapes, %d refusals, %d crashes), and $%.2f is left: too little to repair live",
-                             product_id, version, len(unlike), len(new_refusals), len(crashes), left)
+                    log.info("%s v%s: live drift detected (%d check shapes, %d refusals, %d crashes, deferred_handovers=%d), and $%.2f is left: too little to repair live",
+                             product_id, version, len(unlike), len(new_refusals), len(crashes), signals.deferred_handovers, left)
                     return
                 seen_signals.add(sig_key)
                 self._repairing.add(product_id)
                 try:
-                    log.info("%s v%s: live repair #%d triggered (%d check shapes, %d refusals, %d crashes, handover_spike=%s)",
-                             product_id, version, repairs_done + 1, len(unlike), len(new_refusals), len(crashes), handover_spike)
+                    log.info("%s v%s: live repair #%d triggered (%d check shapes, %d refusals, %d crashes, handover_spike=%s, deferred_handovers=%d)",
+                             product_id, version, repairs_done + 1, len(unlike), len(new_refusals), len(crashes), handover_spike, signals.deferred_handovers)
                     if unlike:
                         suite = await self.examiner.in_real_shape(run, suite=suite, mold=mold, services=services, samples=heard,
                                                                   most_usd=min(REAL_SHAPE_USD, left - LEAST_FOR_A_LIVE_REPAIR + REAL_SHAPE_USD))
@@ -266,13 +267,24 @@ class BuildPipeline:
                     run.keep("samples", {"services": sorted(s["name"] for s in services), "samples": [s.model_dump() for s in heard]})
                     notes_extra: list[str] = []
                     if new_refusals:
-                        notes_extra.append("Live service refusals observed:\n" + "\n".join(f"- {s.tool}: {s.error}" for s in new_refusals[:6]))
-                    if crashes:
-                        notes_extra.append("Live delivery crashes observed:\n" + "\n".join(f"- {c}" for c in crashes[:5]))
-                    if handover_spike:
                         notes_extra.append(
-                            f"Live traffic handed {signals.hand_overs} of {signals.deliveries_finished} deliveries to a person: "
-                            "check whether an ungrounded/nested field or overly strict reader schema is causing routine items to fall back."
+                            "Live service refusals observed (learn the exact argument spelling/format or state check that caused each refusal):\n"
+                            + "\n".join(f"- {s.tool}({str(s.args)[:160]}): {s.error}" for s in new_refusals[:6])
+                        )
+                    if crashes:
+                        notes_extra.append("Live delivery crashes observed (catch permanent refusals and handle missing/unexpected shapes without HTTP 500):\n"
+                                           + "\n".join(f"- {c}" for c in crashes[:5]))
+                    if handover_spike:
+                        top_reasons = "; ".join(f"{r!r} ({n}x)" for r, n in signals.handover_reasons)
+                        notes_extra.append(
+                            f"Live traffic handed {signals.hand_overs} of {signals.deliveries_finished} deliveries to a person"
+                            f"{f' (top summaries: {top_reasons})' if top_reasons else ''}: "
+                            "check whether an ungrounded/nested field, wrong spelling, or overly strict reader schema is causing routine items to fall back."
+                        )
+                    if deferred_handover_bug:
+                        notes_extra.append(
+                            f"Live traffic returned Reply('deferred', ...) for {signals.deferred_handovers} hand-over deliveries: "
+                            "handing an item to a person completes the delivery and MUST return Reply('handled', ...); use Reply('deferred', ...) ONLY when waiting for an async callback or approval event."
                         )
                     prompt = LIVE_PROMPT + ("\n" + "\n\n".join(notes_extra) + "\n" if notes_extra else "")
                     done = asyncio.get_running_loop().create_future()
