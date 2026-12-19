@@ -490,13 +490,11 @@ class BuildPipeline:
             return False
         is_repair = state.prompt.startswith((FIX_PROMPT, LIVE_PROMPT))
         writer = self.config.build_models[-1]
-        use_direct = len(self.config.build_models) == 1 or (is_repair and self.config.direct_repairs)
-        stage_models = (writer,) if use_direct else self.config.build_models
-        stage_provider = "openrouter" if use_direct else "router"
-        stage_model = writer if use_direct else "auto"
+        use_single = len(self.config.build_models) == 1 or (is_repair and self.config.direct_repairs)
+        stage_models = (writer,) if use_single else self.config.build_models
         work = await self.stages.run(run, AgentStage(
             name="build" if state.attempt == 1 else f"build-{state.attempt}", prompt=state.prompt, most_usd=left_usd, models=stage_models,
-            seconds=self.config.build_seconds, thinking=self.config.build_thinking, provider=stage_provider, model=stage_model,
+            seconds=self.config.build_seconds, thinking=self.config.build_thinking,
             is_off=is_off, byline=home.byline(),
             title=next(title for prompt, title in TITLES if state.prompt.startswith(prompt))), repo_path)
         if work.outcome != "passed":

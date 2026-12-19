@@ -413,5 +413,5 @@ async def test_dynamic_stage_router_and_direct_single_model_repairs(tmp_path):
             await sim.call("submit_order", **shop.order())
             await until_state(sim, "live", "tool-library-build")
             assert shop.stages.calls[0].provider == "router"
-            assert shop.stages.calls[1].provider == "openrouter"
+            assert shop.stages.calls[1].provider == "router"
             assert shop.stages.calls[1].models == (shop.pipeline.config.build_models[-1],)
