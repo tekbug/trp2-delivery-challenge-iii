@@ -646,4 +646,18 @@ def test_channel_defaults_to_20s_and_caps_concurrency(tmp_path):
         assert ch._slots._value == 4
 
 
+def test_short_policy_pages_are_kept_and_stage_caps_have_headroom(tmp_path):
+    from harness.pipeline import REAL_SHAPE_USD, BuildConfig
+    from harness.practice import PAGE_CHARACTERS, page_text
+
+    assert PAGE_CHARACTERS == 40
+    short_page = Sample(tool="policy_read", args={"page_id": "a"}, output={"page": {"text": "We never pack an item with a declared allergen in the account."}})
+    assert page_text(short_page).startswith("We never pack")
+    assert REAL_SHAPE_USD == 0.75
+    assert Examiner(upstream=Upstream("http://127.0.0.1:1/v1", "k"), checks_dir=tmp_path / "chk", stop_file=tmp_path / "STOP").look_usd == 0.50
+    cfg = BuildConfig(products_dir=tmp_path / "p")
+    assert cfg.shape_warmup_s == 90.0 and cfg.min_shape_deliveries == 12
+
+
+
 

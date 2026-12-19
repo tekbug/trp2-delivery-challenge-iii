@@ -36,7 +36,7 @@ ENOUGH_TO_BUILD_AGAIN = 0.25
 LIVE_LOOK_S = 20.0
 FAST_LIVE_LOOK_S = 5.0
 FAST_LIVE_WINDOW_S = 180.0
-REAL_SHAPE_USD = 0.35
+REAL_SHAPE_USD = 0.75
 STRENGTHEN_USD = 0.22
 LEAST_FOR_A_LIVE_REPAIR = 0.30  # The judge's look at the real answers about $0.15, and a build that only changes where the code reads $0.15 (E027)
 
@@ -119,6 +119,8 @@ class BuildConfig:
     repairs_while_live: bool = True
     live_look_s: float = LIVE_LOOK_S
     max_live_repairs: int = 2
+    shape_warmup_s: float = 90.0
+    min_shape_deliveries: int = 12
     repair_reserve_usd: float = 0.0
     micro_mutate_count: int = 0
     direct_repairs: bool = True
@@ -248,8 +250,12 @@ class BuildPipeline:
                     or (signals.deliveries_finished >= 8 and (signals.fallback_count / signals.deliveries_finished) >= 0.6)
                 )
                 deferred_handover_bug = signals.deferred_handovers >= 2
-                if not (unlike or new_refusals or crashes or handover_spike or deferred_handover_bug):
+                urgent_live = bool(new_refusals or crashes or handover_spike or deferred_handover_bug)
+                if not (unlike or urgent_live):
                     continue
+                if unlike and not urgent_live and self.config.live_look_s >= 1.0:
+                    if signals.deliveries_finished < self.config.min_shape_deliveries and (time.monotonic() - started_at) < self.config.shape_warmup_s:
+                        continue
                 sig_key = repr((sorted(unlike), sorted((s.tool, s.error) for s in new_refusals), sorted(crashes), handover_spike, deferred_handover_bug))
                 if sig_key in seen_signals:
                     continue

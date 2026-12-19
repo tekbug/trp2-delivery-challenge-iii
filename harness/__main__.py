@@ -124,7 +124,8 @@ async def serve(mode: str) -> None:
                 )
                 stop_file = work / "STOP"
                 discovery = Discovery(upstream=upstream, prices=ROOT / "router" / "prices.json",
-                                      keep=conversations, stop_file=stop_file, askers=pool.askers, writers=pool.writers)
+                                      keep=conversations, stop_file=stop_file, askers=pool.askers, writers=pool.writers,
+                                      most_usd=0.75)
                 practice = Practice(upstream=upstream, prices=ROOT / "router" / "prices.json", keep=conversations, stop_file=stop_file,
                                     models=pool.practice)
                 memory = ModelMemory(work / "models.jsonl", [f"openrouter/{m}" for m in pool.build_models])

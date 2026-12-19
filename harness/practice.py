@@ -16,7 +16,7 @@ from .orders import OrderRun, without_secrets
 from .world import WorldClient, WorldError, entering
 
 KEY = "idempotency_key"
-PAGE_CHARACTERS = 200
+PAGE_CHARACTERS = 40
 SHOWN_CHARACTERS = 1500
 SAMPLES_OF_EACH = 3
 MOST_SAMPLES_OF_EACH = 8

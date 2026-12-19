@@ -119,9 +119,11 @@ the lines under the check say where, and the real answers are shown.
 
 Send each of these checks again under its own id: in `changed` as its difference from itself, or whole in `checks`. Shape its answers exactly as the real \
 ones, with the same fields, the same nesting, the same units and types of number, and the words that the real services use. Keep the case that the check tests \
-and what it expects. Where an amount comes from an answer, write it again as a formula in `amounts` over the new answer. Where a line says that the real \
-service refused a call, the check's answer to that call refuses it the same way, with the real error in `error`, and the check expects what a right app \
-does then. Send no other check.
+and what it expects. Where an amount comes from an answer, write it again as a formula in `amounts` over the new answer. Never satisfy a money assertion by \
+putting an amount only in a customer's message text (what a customer writes about money is a claim, never the amount): if any real sample shows line/item \
+prices on the record, keep those fields on the record; if no real record holds an item price, expect a hand-over to a person instead of trusting the customer's \
+figure. Where a line says that the real service refused a call, the check's answer to that call refuses it the same way, with the real error in `error`, and \
+the check expects what a right app does then. Send no other check.
 
 {AS_A_DIFFERENCE}"""
 
@@ -669,7 +671,7 @@ class _FallbackJudgeClient:
 
 class Examiner:
     def __init__(self, *, upstream: Upstream, checks_dir: Path, stop_file: Path, model: str = OPUS_MODEL,
-                 builder_models: tuple[str, ...] = (), most_usd: float = JUDGE_USD, fill_usd: float = 0.08, look_usd: float = 0.12, effort: str = "low",
+                 builder_models: tuple[str, ...] = (), most_usd: float = JUDGE_USD, fill_usd: float = 0.08, look_usd: float = 0.50, effort: str = "low",
                  usd_per_million: dict[str, float] | None = None, pause_s: float = 2.0,
                  backend: Literal["anthropic", "openai"] = "anthropic", prices: Path | None = None,
                  fallback_upstream: Upstream | None = None, fallback_model: str = "anthropic/claude-opus-5.5"):
