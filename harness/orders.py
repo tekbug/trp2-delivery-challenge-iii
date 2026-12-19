@@ -106,13 +106,34 @@ class OrderRunner:
     async def _run(self, order: Order) -> None:
         async with self._turn[order.product_id]:
             run = OrderRun(order, self.store, self.caps)
-            try:
-                await self.pipeline(run)
-                run.at("live", "done")
-            except Exception as e:
-                message = without_secrets("; ".join(causes(e)), order)
-                log.error("order %s failed: %s", order.order_id, message)
-                run.at("failed", self.store.order(order.run_id, order.order_id).stage, message[:500])
+            for attempt in range(NETWORK_TRIES):
+                try:
+                    await self.pipeline(run)
+                    run.at("live", "done")
+                    return
+                except Exception as e:
+                    message = without_secrets("; ".join(causes(e)), order)
+                    if attempt + 1 < NETWORK_TRIES and only_the_network(e):
+                        log.warning("order %s: the network failed (%s), trying again from where it stopped", order.order_id, message[:200])
+                        await asyncio.sleep(min(NETWORK_MOST_WAIT_S, NETWORK_WAIT_S * (attempt + 1)))
+                        continue
+                    log.error("order %s failed: %s", order.order_id, message)
+                    run.at("failed", self.store.order(order.run_id, order.order_id).stage, message[:500])
+                    return
+
+
+NETWORK_TRIES = 10  # About 15 minutes in all: on 19 December Sim Hours' world answered 504 for longer than 4 tries (F38)
+NETWORK_WAIT_S = 10.0
+NETWORK_MOST_WAIT_S = 60.0
+NETWORK_ERRORS = frozenset({"ReadTimeout", "WriteTimeout", "ConnectTimeout", "PoolTimeout", "ConnectError", "ReadError", "WriteError",
+                            "RemoteProtocolError", "TimeoutError", "ClosedResourceError"})
+
+
+def only_the_network(e: BaseException) -> bool:
+    """A service that did not answer in time is tried again: what was paid for is kept, so the order goes on from the stage that stopped (F38)."""
+    if isinstance(e, BaseExceptionGroup):
+        return all(only_the_network(inner) for inner in e.exceptions)
+    return type(e).__name__ in NETWORK_ERRORS
 
 
 def causes(e: BaseException) -> list[str]:

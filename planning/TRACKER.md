@@ -1,18 +1,19 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Friday 18 December 2026, 15:40 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Saturday 19 December 2026, 08:55 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
-**In one line:** the first Larkspur run went live with nobody touching it, safe and exactly once, but 16 of 42 graded cases were wrong because
-the practice copy was empty and the judge and builder guessed how the services answer ([E027](../experiments/README.md)). Three fixes for any
-client are built (F36, F37): the live app learns from its own traffic and the harness repairs itself once, money comes only from records,
-and discovery follows observations up.
+**In one line:** the first Larkspur run went live with nobody touching it, but 16 of 42 graded cases were wrong because the practice copy was
+empty and the judge and builder guessed how the services answer ([E027](../experiments/README.md)). Three fixes for any client are built
+(F36, F37). The second run met a Sim Hours outage (its world answered 504) and was stopped with $0 spent; orders now retry network failures (F38).
+The harness is stopped.
 
 | Next | Where |
 | --- | --- |
-| **1. The second Larkspur run, with the fixes** | The user presses Start. Watch for `judge-real` and a `-live` build in `var/harness.log` |
-| 2. The mock learns the real shapes (`python -m twin.real`, an empty practice copy, a message at two levels) | After the run, as agreed |
-| 3. Sandbox image built again (`sandbox/build.sh`), its models and limits read | Before Saturday 23:00 EAT |
+| **1. The second Larkspur run, once Sim Hours answers again** | Start the harness (on the Mac, or the image: see the README), then the user presses Start |
+| 2. Sandbox image built again from this commit (`sandbox/build.sh`), then the free contract check with `--sandbox` | Before Saturday 23:00 EAT |
+| 3. Interview prep for the two Parrot interviews (Friday run, code) | `trp-interview-preps/week-2/` |
+| 4. The mock learns the real shapes (`python -m twin.real`) | After the run |
 
 ## To fix before Friday
 

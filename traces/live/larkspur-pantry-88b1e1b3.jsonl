@@ -1245,3 +1245,4 @@
 {"at": "2026-12-18T11:32:07.184+00:00", "event": "delivery.received", "request_id": "again-LW-5", "kind": "ticket.created", "virtual_now": "2026-03-12T07:24:00Z", "payload": {"order_id": "LWO-5", "ticket_id": "LW-5"}}
 {"at": "2026-12-18T11:32:07.196+00:00", "event": "delivery.finished", "request_id": "again-LW-5", "status": "handled", "served_by_version": "2", "summary": "handed to customer care: unhandled_intent"}
 {"at": "2026-12-18T11:32:07.197+00:00", "event": "delivery.answered", "request_id": "again-LW-5", "status": "handled", "served_by_version": "2", "summary": "handed to customer care: unhandled_intent"}
+{"at": "2026-12-18T12:23:54.608+00:00", "event": "delivery.finished", "request_id": "LK-16", "status": "handled", "served_by_version": "1", "summary": "ticket_unknown"}

@@ -742,6 +742,8 @@ outage, which our gate did not count. The gate is fixed. Two ask for `hand_over`
 
 **What this does not show.** That the fixes raise the score. The second run will tell.
 
+**The second run did not happen** (run `01a28cc4-fd24-71ac-9a69-fd952c36a8a7`, trace [larkspur-pantry-a5e55daa.jsonl](../traces/live/larkspur-pantry-a5e55daa.jsonl)). The order came at 08:27 EAT on 19 December. Discovery's first call, opening the client's world, timed out after 60 s six times between 08:27 and 08:40; given 150 s, Sim Hours' front server answered 504 Gateway Time-out. Its relay, health check and run list answered all along. $0 was spent. We set the order back by hand twice with a retry built in between (F38), then stopped the harness, as the user asked, to wait for Sim Hours to be fixed.
+
 ## E026: one shape of checks
 18 December, about 11:30 EAT. **Why:** on the same client the judge wrote 19 checks in one run and 31 in the next, because its prompt asked for as many as the rules allow, with no number: "one check of a rule is seldom enough", and "every number on both sides". Only its money stopped it. The 31 cost $0.53, and the repair was left $0.25 and ran dry at 31 of 32 (E025).
 

@@ -167,6 +167,26 @@ async def test_a_failed_order_says_why_without_its_tokens(tmp_path):
         assert status["note"] == "RuntimeError: 401 for [hidden] and [hidden]"
 
 
+async def test_an_order_whose_service_timed_out_goes_on_and_any_other_failure_ends_it(tmp_path, monkeypatch):
+    monkeypatch.setattr("harness.orders.NETWORK_WAIT_S", 0.0)
+    tries = []
+
+    async def pipeline(run):
+        tries.append(run.order.order_id)
+        if len(tries) == 1:
+            raise BaseExceptionGroup("unhandled errors in a TaskGroup", [httpx2.ReadTimeout("")])
+        if run.order.order_id == "order-2":
+            raise RuntimeError("the mold has no rules")
+        run.at("live", "done")
+
+    async with open_door(tmp_path, pipeline) as door, call_in(door) as sim:
+        await sim.call("submit_order", **order())
+        assert (await until_state(sim, "live"))["state"] == "live"
+        await sim.call("submit_order", **order("order-2", run_id="run-2"))
+        assert (await until_state(sim, "failed", "order-2"))["note"] == "RuntimeError: the mold has no rules"
+    assert tries == ["order-1", "order-1", "order-2"]
+
+
 async def test_a_restart_resumes_the_order_it_interrupted(tmp_path):
     async with open_door(tmp_path, never) as door, call_in(door) as sim:
         product = (await sim.call("submit_order", **order()))["product_id"]
