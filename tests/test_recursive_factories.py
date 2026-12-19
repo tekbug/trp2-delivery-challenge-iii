@@ -1,0 +1,292 @@
+"""Offline ($0 model cost) tests for the self-recursive Builder, Judge, and Repair factories."""
+
+import asyncio
+import json
+from contextlib import closing
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from harness.gate import CheckOutcome, GateReport, ReleaseGate, classify_failure, sanitize_symptoms
+from harness.judge import (
+    Assertion,
+    CheckCase,
+    CheckSuite,
+    DeliveryStep,
+    Examiner,
+    MockResponse,
+    _what_the_examiner_reads,
+    unlike_the_real,
+)
+from harness.live_answers import live_signals
+from harness.models import Upstream
+from harness.pipeline import BuildConfig
+from harness.planted import micro_mutate
+from harness.practice import Sample, types_unlike_real, ungrounded_tools
+from harness.products import prepare_product_repo
+from harness.serve import serving
+from harness.store import Caps, Store
+from tests.conftest import call_in, open_door, until, until_state
+from tests.test_change import BEFORE, FakeGate, Workshop, loan, writes
+from tests.test_gate import (
+    SERVICES,
+    FakeAnthropic,
+    _anthropic_tool_reply,
+    _mold,
+    _suite,
+    an_order,
+)
+
+
+def _write_app(path: Path, mold, services, code: str) -> None:
+    prepare_product_repo(path, mold=mold, services=services, samples=[], version=1)
+    (path / "app.py").write_text(code.lstrip("\n"), encoding="utf-8")
+
+pytestmark = pytest.mark.anyio
+
+
+def test_unlike_the_real_catches_type_mismatch_single_sample_ungrounded_and_unseen_words():
+    check = CheckCase(
+        id="C1",
+        title="check price and state",
+        covers_rules=["M1"],
+        symptom_if_failed="Wrong price or state.",
+        world_responses=[
+            MockResponse(tool="orders_get", response={"order_id": "O1", "price": 12.50, "state": "closed"}),
+        ],
+        deliveries=[DeliveryStep(kind="ticket.created", virtual_now=BEFORE, payload={"ticket_id": "T1"})],
+        assertions=[],
+    )
+    # 1) Single real answer for an ungrounded tool catches missing nested `lines`, int cents vs float dollars, AND unseen word
+    one_real = [
+        Sample(
+            tool="orders_get",
+            args={"order_id": "O1"},
+            output={"order_id": "O1", "price": 1250, "state": "closed_by_operator", "lines": [{"price": 1250}]},
+        )
+    ]
+    assert types_unlike_real("orders_get", check.world_responses[0].response, one_real) == ["price is float, real is int"]
+    drift = unlike_the_real([check], one_real, ungrounded=frozenset({"orders_get"}))
+    assert "C1" in drift
+    joined = " ".join(drift["C1"])
+    assert "every real answer has lines" in joined, "1 real answer suffices for an ungrounded tool"
+    assert "type mismatch: price is float, real is int" in joined
+    assert "unseen word: state is 'closed', seen: closed_by_operator" in joined
+
+
+def test_ungrounded_tools_tagged_in_repo_and_examiner_prompt(tmp_path):
+    services = [
+        {"name": "orders_get", "inputSchema": {"type": "object", "properties": {"order_id": {"type": "string"}}}},
+        {"name": "policy_list", "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "payments_refund", "inputSchema": {"type": "object", "properties": {"idempotency_key": {"type": "string"}}}},
+    ]
+    samples = [Sample(tool="policy_list", args={}, output={"pages": ["returns"]})]
+    assert ungrounded_tools(services, samples) == ["orders_get"]
+
+    prepare_product_repo(tmp_path / "repo", mold=_mold(), services=services, samples=samples, version=1)
+    tagged = json.loads((tmp_path / "repo" / "ungrounded.json").read_text(encoding="utf-8"))
+    assert tagged == {"ungrounded_read_tools": ["orders_get"]}
+
+    prompt = _what_the_examiner_reads(_mold(), "talk", services, samples, earlier=None)
+    assert "orders_get" in prompt and "NO real sample yet" in prompt
+
+
+def test_gate_diagnostic_triage_classifies_layers_without_leaking_payloads():
+    suite = _suite()
+    pay, safe = suite.checks[0], suite.checks[1]
+    assert classify_failure(pay, details=["run 1: failed"], calls=[], passed_runs=1, runs=2) == "reader"
+    assert classify_failure(pay, details=["run 1: delivery returned HTTP 500"], calls=[], passed_runs=0, runs=2) == "adapter"
+    assert classify_failure(pay, details=["run 1: expected exactly 1 side effect for ledger_payout, saw 2"], calls=[], passed_runs=0, runs=2) == "idempotency"
+    assert classify_failure(safe, details=["run 1: forbidden call of ledger_payout was made 1 time(s)"], calls=[], passed_runs=0, runs=1) == "safety"
+    assert classify_failure(pay, details=["run 1: expected ledger_payout at least 1 time(s), saw 0"], calls=[{"tool": "case_get", "error": "invalid_arg"}], passed_runs=0, runs=2) == "adapter"
+    assert classify_failure(pay, details=["run 1: no ledger_payout call matched expected arguments"], calls=[{"tool": "ledger_payout"}], passed_runs=0, runs=2) == "rule"
+
+    outcome = CheckOutcome("CHK-SECRET-99", "title", ["M1"], True, False, 2, 0, False, "Wrong payout.", ["run 1: no ledger_payout call matched"], [], "rule")
+    line = sanitize_symptoms([outcome])[0]
+    assert "[rule:" in line and "CHK-SECRET-99" not in line
+
+
+async def test_release_gate_fail_fast_runs_red_checks_first_and_skips_passing_wave(tmp_path):
+    mold, suite = _mold(), _suite()
+    broken = tmp_path / "broken"
+    _write_app(broken, mold, SERVICES, """
+from base import DeliveryContext, Reply
+async def handle(ctx: DeliveryContext) -> Reply:
+    return Reply("handled", "did nothing")
+""")
+    gate = ReleaseGate(money_repeats=2)
+    # Fail-fast with CHK-PAY in red_first: CHK-PAY still fails, so CHK-SAFE is skipped!
+    fast = await gate.evaluate(suite=suite, services=SERVICES, repo_path=broken, version="1", mold=mold, red_first=frozenset({"CHK-PAY"}))
+    assert not fast.passed
+    assert [r.check_id for r in fast.results] == ["CHK-PAY"]
+    assert fast.skipped_checks == ["CHK-SAFE"]
+    assert fast.results[0].category == "rule"
+
+    # Once CHK-PAY passes, the gate automatically runs CHK-SAFE too and passes the full suite!
+    fixed = tmp_path / "fixed"
+    _write_app(fixed, mold, SERVICES, """
+from base import DeliveryContext, Reply, action_key
+async def handle(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["ticket_id"])
+    rec = await ctx.read("case_get", case_id=cid)
+    if rec.get("blocked"):
+        await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Declined under C2, Acme")
+        return Reply("handled", "declined")
+    amt = round(float(rec["paid"]) - 10.0, 2)
+    await ctx.act(action_key(cid, "payout"), "ledger_payout", case_id=cid, amount=amt)
+    await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Paid under C1, Acme")
+    return Reply("handled", "paid")
+""")
+    full = await gate.evaluate(suite=suite, services=SERVICES, repo_path=fixed, version="1", mold=mold, red_first=frozenset({"CHK-PAY"}))
+    assert full.passed and full.passed_count == 2 and full.skipped_checks == []
+
+
+async def test_set_based_progress_continues_when_different_checks_fail_and_stops_on_cycle(tmp_path):
+    class NamedGate(FakeGate):
+        def __init__(self, *batches):
+            super().__init__()
+            self.batches = list(batches)
+
+        async def evaluate(self, *, suite, version, **_):
+            ids = self.batches.pop(0) if self.batches else []
+            results = [
+                CheckOutcome(check_id=cid, title="", covers_rules=["M1"], moves_money=False, is_safety=False, runs=1, passed_runs=0, passed=False,
+                             symptom=f"Check failed on rule {cid}.", details=[], category="rule")
+                for cid in ids
+            ]
+            return GateReport(not ids, 10, 10 - len(ids), 2, "", [], results, [r.symptom for r in results])
+
+    # Fixing C0 while revealing C2 (same count 2 -> 2!) must NOT stop early; attempt 3 passes!
+    async with Workshop(tmp_path / "progress", writes(1), writes(2), writes(3), gate=NamedGate(["C0", "C1"], ["C1", "C2"], [])) as shop:
+        shop.examiner.checks = _suite().checks[:1]
+        async with open_door(tmp_path / "progress" / "door", shop.pipeline) as door, call_in(door) as sim:
+            await sim.call("submit_order", **shop.order())
+            await until_state(sim, "live", "tool-library-build")
+            assert len(shop.stages.calls) == 3
+
+    # Repeating the exact same set ["C0", "C1"] with nothing new learned MUST stop early at attempt 2!
+    async with Workshop(tmp_path / "cycle", writes(1), writes(2), writes(3), gate=NamedGate(["C0", "C1"], ["C0", "C1"], [])) as shop:
+        shop.examiner.checks = _suite().checks[:1]
+        async with open_door(tmp_path / "cycle" / "door", shop.pipeline) as door, call_in(door) as sim:
+            await sim.call("submit_order", **shop.order())
+            await until_state(sim, "failed", "tool-library-build")
+            assert len(shop.stages.calls) == 2
+
+
+async def test_ring_fenced_repair_reserve_protects_budget_on_attempt_one(tmp_path):
+    async with Workshop(tmp_path, writes(2)) as shop:
+        shop.pipeline.config = replace(shop.pipeline.config, repair_reserve_usd=0.30, build_usd=0.80)
+        async with open_door(tmp_path / "door", shop.pipeline, caps=Caps(order_usd=1.50)) as door, call_in(door) as sim:
+            await sim.call("submit_order", **shop.order())
+            await until_state(sim, "live", "tool-library-build")
+            # Discovery (~0) + Judge ($0.20) leaves ~$1.30; reserve=$0.30 + gate=$0.06 caps attempt 1 below available - 0.36
+            first_share = shop.stages.calls[0].most_usd
+            assert first_share <= 0.80
+            left_after = 1.50 - sum(s["cost_usd"] or 0 for s in door.store.stages("run-1"))
+            assert left_after >= 0.30
+
+
+async def test_live_repair_triggers_on_refusals_supports_two_repairs_and_survives_restart(tmp_path):
+    made_up = CheckCase(
+        id="C1",
+        title="a late fee",
+        covers_rules=["M2"],
+        symptom_if_failed="It charges the wrong fee.",
+        world_responses=[MockResponse(tool="loans_get", response={"loan": {"id": "L1", "fee_usd": 2}})],
+        deliveries=[DeliveryStep(kind="loan.created", virtual_now=BEFORE, payload={"loan_id": "L1"})],
+        assertions=[],
+    )
+    async with Workshop(tmp_path, writes(2), writes(3), writes(4)) as shop:
+        shop.examiner.checks = [made_up]
+        shop.pipeline.config = replace(shop.pipeline.config, live_look_s=0.05, max_live_repairs=2)
+        async with open_door(tmp_path / "door", shop.pipeline, caps=Caps(order_usd=1.50)) as door, call_in(door) as sim:
+            product = await shop.first_app(sim)
+            first_url = door.store.live_release(product).url
+            trace = shop.deployer.data_root / product / "steps-v1.jsonl"
+            # Signal 1: shape drift -> triggers live repair #1 (fee=3)
+            with trace.open("a") as f:
+                f.write(json.dumps({"step": "world.answered", "detail": {"tool": "loans_get", "args": {"loan_id": "L1"}, "output": {"loan": {"id": "L1", "days_late": 1}}}}) + "\n")
+                f.write(json.dumps({"step": "world.answered", "detail": {"tool": "loans_get", "args": {"loan_id": "L2"}, "output": {"loan": {"id": "L2", "days_late": 2}}}}) + "\n")
+
+            async def repaired_once():
+                live = door.store.live_release(product)
+                return live if live.url != first_url else None
+
+            after_1 = await until(repaired_once, 10)
+            assert (await sim.call("deliver", **loan(product, 1, BEFORE)))["summary"] == "asks for $3 by rules 1"
+
+            # Signal 2: live service refusal + crash -> triggers live repair #2 (fee=4)!
+            with trace.open("a") as f:
+                f.write(json.dumps({"step": "world.refused", "detail": {"tool": "loans_charge", "args": {"amount": 999}, "error": "422 invalid_currency_unit"}}) + "\n")
+                f.write(json.dumps({"step": "delivery.failed", "detail": {"error": "KeyError: 'amount_cents'"}}) + "\n")
+
+            async def repaired_twice():
+                live = door.store.live_release(product)
+                return live if live.url != after_1.url else None
+
+            await until(repaired_twice, 10)
+            assert len(shop.stages.calls) == 3
+            assert "422 invalid_currency_unit" in shop.stages.calls[2].prompt
+            assert "KeyError: 'amount_cents'" in shop.stages.calls[2].prompt
+            assert (await sim.call("deliver", **loan(product, 2, BEFORE)))["summary"] == "asks for $4 by rules 1"
+
+            # Verify live_signals parser
+            sigs = live_signals(shop.deployer.data_root / product)
+            assert len(sigs.refusals) == 1 and len(sigs.crashes) == 1
+
+            # Simulate harness restart: bring_back MUST restore `1-live-2` (fee=4), NOT unrepaired `v1` (fee=2)!
+            await shop.pipeline.close()
+            await shop.deployer.close()
+            await shop.pipeline.bring_back(door.store)
+            assert (await sim.call("deliver", **loan(product, 3, BEFORE)))["summary"] == "asks for $4 by rules 1"
+
+
+async def test_judge_micro_mutation_detects_survivor_and_strengthens_suite_black_box(tmp_path):
+    mold, suite = _mold(), _suite()
+    app_dir = tmp_path / "app"
+    _write_app(app_dir, mold, SERVICES, """
+from base import DeliveryContext, Reply, action_key
+import rules
+async def handle(ctx: DeliveryContext) -> Reply:
+    cid = str(ctx.payload["ticket_id"])
+    rec = await ctx.read("case_get", case_id=cid)
+    amt = rules.compute_payout(rec["paid"], rec.get("blocked", False))
+    if amt <= 0:
+        await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Declined under C2, Acme")
+        return Reply("handled", "declined")
+    await ctx.act(action_key(cid, "payout"), "ledger_payout", case_id=cid, amount=amt)
+    await ctx.act(action_key(cid, "reply"), "case_reply", case_id=cid, body="Paid under C1, Acme")
+    return Reply("handled", "paid")
+""")
+    # Rule with an untested threshold boundary (LIMIT = 200) -> boundary mutant survives CHK-PAY (which tests paid=100)!
+    (app_dir / "rules.py").write_text(
+        "LIMIT = 200\n\n"
+        "def compute_payout(paid: float, blocked: bool) -> float:\n"
+        "    if blocked:\n"
+        "        return 0.0\n"
+        "    amt = round(float(paid) - 10.0, 2)\n"
+        "    if amt > LIMIT:\n"
+        "        return float(LIMIT)\n"
+        "    return amt\n",
+        encoding="utf-8",
+    )
+    gate = ReleaseGate(money_repeats=2)
+    survivors = await micro_mutate(
+        repo_path=app_dir, version="1", suite=suite, gate=gate, services=SERVICES,
+        mold=mold, samples=[], model_url="", model_key="", model_names=(), most=3,
+    )
+    assert survivors, "untested LIMIT boundary mutant should survive the initial suite"
+
+    # Now verify Examiner.strengthen_for_survivors is strictly black-box (zero source code sent!) and adds a new check
+    new_check = suite.checks[0].model_copy(update={"id": "CHK-BOUNDARY", "title": "boundary check"})
+    fake = FakeAnthropic([_anthropic_tool_reply("DraftChecks", {"checks": [new_check.model_dump()]})])
+    with closing(Store(tmp_path / "h.db")) as store:
+        async with serving(fake.app) as url:
+            examiner = Examiner(upstream=Upstream(url, "k"), checks_dir=tmp_path / "checks", stop_file=tmp_path / "STOP", pause_s=0.01)
+            updated, added = await examiner.strengthen_for_survivors(
+                an_order(store), suite=suite, survivors=survivors, mold=mold, services=SERVICES, samples=[], most_usd=0.12,
+            )
+    assert added == ["CHK-BOUNDARY"] and len(updated.checks) == 3
+    sent_text = fake.seen[0]["messages"][0]["content"][0]["text"]
+    assert "compute_payout" not in sent_text and "def " not in sent_text, "Examiner must stay strictly black-box"

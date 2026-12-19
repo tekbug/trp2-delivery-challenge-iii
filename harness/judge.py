@@ -16,7 +16,7 @@ from .contract import WHAT_ARRIVES
 from .models import OPUS_MODEL, CutOff, MeteredAnthropic, ModelFailed, OutOfMoney, Purse, Upstream
 from .mold import A_JOB, Mold
 from .orders import OrderRun, without_secrets
-from .practice import Sample, as_json, chosen, fields_never_missing, fields_never_seen, what_goes_in, words_never_seen, words_seen
+from .practice import Sample, as_json, chosen, fields_never_missing, fields_never_seen, types_unlike_real, ungrounded_tools, what_goes_in, words_never_seen, words_seen
 from .products import what_changed
 
 REQUIRED_KINDS = frozenset({"rule", "approval", "hand_over", "message", "system"})
@@ -106,6 +106,8 @@ The builder may not see the check: no ids, names, dates or amounts from it. Only
 A check that is wrong is corrected, never dropped. Never change it so that this app passes: change it so that a right app passes and a wrong one still fails. Send in `corrected` what takes its place: the check under its own id, and when it had mixed two cases, \
 one more under a new id for the other case. Change as little as you can. Together they cover every rule that it covered, and at least one still demands a call that a wrong app would not make, if it did so before.
 Never calculate: a number that the app must work out is a formula in `amounts`. In the answers of the services use only the fields and words that you see there.
+Never add a field to a delivery: it carries only what the client's services send. Where nothing in the answers links a request to what a rule needs, \
+a right app cannot act on it and hands it to a person: expect that instead.
 `reason` is one or two sentences, and it comes before your verdict.
 
 {AS_A_DIFFERENCE}"""
@@ -117,7 +119,9 @@ the lines under the check say where, and the real answers are shown.
 
 Send each of these checks again under its own id: in `changed` as its difference from itself, or whole in `checks`. Shape its answers exactly as the real \
 ones, with the same fields, the same nesting, the same units and types of number, and the words that the real services use. Keep the case that the check tests \
-and what it expects. Where an amount comes from an answer, write it again as a formula in `amounts` over the new answer. Send no other check.
+and what it expects. Where an amount comes from an answer, write it again as a formula in `amounts` over the new answer. Where a line says that the real \
+service refused a call, the check's answer to that call refuses it the same way, with the real error in `error`, and the check expects what a right app \
+does then. Send no other check.
 
 {AS_A_DIFFERENCE}"""
 
@@ -272,17 +276,39 @@ def invented_fields(checks: list[CheckCase], samples: list[Sample]) -> dict[str,
     return {check_id: fields for check_id, fields in found.items() if fields}
 
 
-def unlike_the_real(checks: list[CheckCase], samples: list[Sample]) -> dict[str, list[str]]:
-    """For each check, where its answers differ in shape from what the real service answered: fields that no real answer has, and fields
-    that every real answer fills and the check's answer lacks. Code decides it, so it costs nothing to watch for."""
+STRENGTHEN_PROMPT = f"""You are an independent QA examiner strengthening hidden holdout acceptance checks for a business app.
+You NEVER see the app's source code. A fast black-box mutation probe flipped rules inside the app and found that some kinds of rule bugs survived without failing any of your existing money-moving checks.
+
+Write at most 2 NEW checks (in `changed` as differences from existing checks, or whole in `checks`, each with a fresh id) targeting money-moving or threshold rules that are not yet tested tightly on both sides of their boundary, or rules where a missing branch could slip through.
+Keep every existing check intact (do not modify or delete existing ids). Never calculate numbers by hand: put computed amounts in `amounts` as formulas. Use only real field names and words from `samples.json`.
+
+{AS_A_DIFFERENCE}"""
+
+
+def unlike_the_real(checks: list[CheckCase], samples: list[Sample], *, services: list[dict[str, Any]] = (),
+                    ungrounded: frozenset[str] = frozenset()) -> dict[str, list[str]]:
+    """For each check, where its answers differ in shape, JSON type/unit, or enum word from what the real service answered.
+    For tools that had no practice sample (`ungrounded`), even 1 real answer triggers missing-field detection immediately."""
+    seen_words = words_seen(samples)
+    allowed_words = frozenset(re.findall(r"[A-Za-z_]+", f"{json.dumps(what_goes_in(services))} {WHAT_ARRIVES}")) if services else frozenset()
     found: dict[str, list[str]] = {}
     for c in checks:
         lines = []
         for r in c.world_responses:
             if r.error or not r.response:
                 continue
-            extra, missing = fields_never_seen(r.tool, r.response, samples), fields_never_missing(r.tool, r.response, samples)
-            said = "; ".join([*([f"no real answer has {', '.join(extra)}"] if extra else []), *([f"every real answer has {', '.join(missing)}"] if missing else [])])
+            min_real = 1 if r.tool in ungrounded else 2
+            extra = fields_never_seen(r.tool, r.response, samples)
+            missing = fields_never_missing(r.tool, r.response, samples, min_real=min_real)
+            wrong_types = types_unlike_real(r.tool, r.response, samples)
+            wrong_words = words_never_seen(r.tool, r.response, seen_words, allowed_words) if seen_words else []
+            parts = [
+                *([f"no real answer has {', '.join(extra)}"] if extra else []),
+                *([f"every real answer has {', '.join(missing)}"] if missing else []),
+                *([f"type mismatch: {', '.join(wrong_types)}"] if wrong_types else []),
+                *([f"unseen word: {', '.join(wrong_words)}"] if wrong_words else []),
+            ]
+            said = "; ".join(parts)
             if said and (line := f"{r.tool}: {said}") not in lines:
                 lines.append(line)
         if lines:
@@ -537,14 +563,19 @@ def _what_the_examiner_reads(mold: Mold, conversation: str, services: list[dict[
     talk = f"## Client conversation transcript\n\n{conversation}"
     schemas = f"## Service tool schemas (services.json)\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}"
     words = f"## The words that the services were seen to use, by service and field\n\n{json.dumps(words_seen(samples), ensure_ascii=False)}"
+    ungrounded = ungrounded_tools(services, samples)
+    ungrounded_note = (
+        [f"## Read services with NO real sample yet (ungrounded)\n\n{', '.join(ungrounded)}. Do not invent brittle nested fields for these; keep mocked answers minimal and aligned with their input schemas and conversation."]
+        if ungrounded else []
+    )
     if earlier is None:
         return "\n\n".join([talk, f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}", schemas,
-                            f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}", words])
+                            f"## Real answers from the services (samples.json)\n\n{as_json(chosen(samples))}", words, *ungrounded_note])
     changed, answered = {c.id for c in mold.changed}, {r.tool for c in earlier.checks for r in c.world_responses}
     same = [f"- {s.id}{f' ({s.name})' if s.name else ''}: {s.text}" for s in mold.statements if s.id not in changed]
     return "\n\n".join([talk, "## The rules that stay as they were\n\n" + "\n".join(same), schemas,
                         f"## Real answers from the services (samples.json)\n\n{as_json(chosen([s for s in samples if s.tool not in answered]))}",
-                        words,
+                        words, *ungrounded_note,
                         f"## The checks of the live version\n\n{_shown(earlier.checks)}", what_changed(mold), AFTER_A_CHANGE])
 
 
@@ -772,6 +803,41 @@ class Examiner:
                 suite = suite.model_copy(update={"checks": [now[c.id] for c in suite.checks]})
                 self._save(run, dest, suite, mold, purse, calls="calls-real.jsonl")
         return suite
+
+    async def strengthen_for_survivors(self, run: OrderRun, *, suite: CheckSuite, survivors: list[str], mold: Mold, services: list[dict[str, Any]],
+                                       samples: list[Sample], most_usd: float = 0.12) -> tuple[CheckSuite, list[str]]:
+        """Black-box self-strengthening for the Judge Factory: given surviving mutation kinds (never app code),
+        asks the Examiner to add up to 2 boundary checks so weak suites catch rule bugs before live traffic."""
+        if not survivors or most_usd < 0.04 or self.stop_file.exists():
+            return suite, []
+        purse = Purse(min(most_usd, run.left_usd()))
+        client = MeteredAnthropic(self.upstream, purse, model=self.model, usd_per_million=self.usd_per_million, effort="low", seconds=SECONDS_A_REPLY, pause_s=self.pause_s)
+        dest = self.checks_dir / run.order.product_id / f"v{suite.version}"
+        existing_ids = {c.id for c in suite.checks}
+        added: list[CheckCase] = []
+        run.at("testing", "examiner", f"Strengthening hidden checks after {len(survivors)} mutation kind(s) survived.")
+        with run.stage("judge-strengthen", harness="direct", model=f"anthropic/{self.model}", most_usd=purse.limit_usd) as work:
+            purse.reports_to(partial(run.spent, work))
+            try:
+                user = "\n\n".join([
+                    f"## Mold (v{mold.version})\n\n{mold.as_markdown(quotes=False)}",
+                    f"## Service tool schemas\n\n{json.dumps(what_goes_in(services), ensure_ascii=False)}",
+                    f"## Real answers from the services\n\n{as_json(chosen(samples))}",
+                    f"## Existing checks\n\n{_shown(suite.checks)}",
+                    "## Mutation kinds that survived all existing money-moving checks\n\n" + "\n".join(f"- {kind}" for kind in survivors),
+                ])
+                sent = await client.ask(STRENGTHEN_PROMPT, user, DraftChecks, purpose="strengthen hidden checks", least_tokens=800, most_tokens=MOST_TOKENS)
+                more, _ = applied(suite.checks, sent)
+                added = [tidied(c, mold) for c in more if c.id not in existing_ids][:2]
+                work.note = f"Added {len(added)} boundary check(s) for surviving mutation kinds: {', '.join(survivors)}."
+            except (OutOfMoney, ModelFailed) as e:
+                work.outcome, work.note = "failed", str(e)
+            finally:
+                work.cost_usd, work.tokens_in, work.tokens_out = purse.spent_usd, purse.tokens("prompt"), purse.tokens("output")
+                if added:
+                    suite = suite.model_copy(update={"checks": [*suite.checks, *added]})
+                self._save(run, dest, suite, mold, purse, calls="calls-strengthen.jsonl")
+        return suite, [c.id for c in added]
 
     def _save(self, run: OrderRun, dest: Path, suite: CheckSuite | None, mold: Mold, purse: Purse, calls: str = "calls.jsonl", dropped: list[str] = ()) -> None:
         dest.mkdir(parents=True, exist_ok=True)

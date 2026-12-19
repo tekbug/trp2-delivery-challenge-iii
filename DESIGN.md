@@ -26,7 +26,7 @@ services really use: in our rehearsal both had guessed `cancelled` where the rec
 
 ## The stages, and who does each
 
-Each order may spend $1. A stage sets its share aside before it starts, and is refused when the order cannot pay for it.
+Each order may spend $1.50 (raised from $1 on 18 December, with $0.30 ring-fenced on attempt 1 so repairs and live learning are not starved). A stage sets its share aside before it starts, and is refused when the order cannot pay for it.
 
 | Stage | Who | At most | Why |
 | --- | --- | --- | --- |
@@ -50,9 +50,9 @@ services and runs every check. Checks that move money run twice, and an app with
 - **The builder cannot reach them.** It runs in a container that holds only the product's folder, on a network whose only way out is our model
   gateway ([stages.py](harness/stages.py)). In the client's sandbox there is no Docker, so it is another system user, who cannot open our folders.
 - **It never holds a key.** The gateway does, and it stops the stage at its share.
-- **It hears what went wrong, never the check.** After a failed gate it gets the symptom and tries again, while the order has money.
-- **The checks are tested too.** After a run we put ten bugs, one at a time, into a copy of the app and record which ones the checks catch
-  ([planted.py](harness/planted.py), [RESULTS.md](RESULTS.md)).
+- **It hears what went wrong, never the check.** After a failed gate it gets the sanitized symptom and its fault layer (`reader`, `adapter`, `safety`, `idempotency`, or `rule`) and tries again while the order has money. On repair attempts, previously failing checks run fail-fast first, and progress tracks failing check sets rather than raw counts.
+- **The checks are tested too.** Before release (when budget allows), a fast black-box micro-mutation probe (`planted.py`) tests money-moving checks against up to 3 AST rule mutations and asks the examiner to add up to 2 boundary checks if any survive—never showing app source code. After a run, full 10-bug mutation reports (`planted.py`, `RESULTS.md`) record everything caught or missed.
+- **Live self-repair across versions.** Read services with no practice answer are tagged in `ungrounded.json`. While live, the harness watches real service answers (including 1-sample drift on ungrounded tools, type/unit mismatches, unseen words), live `world.refused` errors, crashes, and hand-over spikes—re-shaping checks and hot-swapping up to 2 gated live repairs per version, persisted across harness restarts.
 
 *Stops holding:* the finished app itself runs as our own user, so code that a builder wrote could in principle read our files from there.
 

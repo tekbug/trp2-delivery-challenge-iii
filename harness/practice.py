@@ -316,6 +316,12 @@ def never_answered(services: list[dict[str, Any]], samples: list[Sample]) -> lis
     return [s["name"] for s in services if s["name"] not in answered]
 
 
+def ungrounded_tools(services: list[dict[str, Any]], samples: list[Sample]) -> list[str]:
+    """Read-only services with zero successful answers in `samples`: their output shape is unknown until live traffic."""
+    answered = {s.tool for s in samples if not s.error}
+    return [s["name"] for s in services if KEY not in _inputs(s) and s["name"] not in answered]
+
+
 def words_seen(samples: list[Sample]) -> dict[str, dict[str, list[str]]]:
     """The words that each service uses for a state, a type or a reason: {tool: {field: [words]}}. What we sent ourselves does not count."""
     seen: dict[str, dict[str, list[str]]] = {}
@@ -376,15 +382,53 @@ def fields_never_seen(tool: str, answer: Any, samples: list[Sample]) -> list[str
     return [path for path, _ in _fields(answer) if path not in seen | empty and not any(path.startswith((f"{e}.", f"{e}[")) for e in empty)]
 
 
-def fields_never_missing(tool: str, answer: Any, samples: list[Sample]) -> list[str]:
-    """The fields that every real answer of the service fills and a made-up answer lacks, each at its shallowest. Two real answers at least:
-    one alone cannot tell a field that is always there from one that only it has."""
+def fields_never_missing(tool: str, answer: Any, samples: list[Sample], *, min_real: int = 2) -> list[str]:
+    """The fields that every real answer of the service fills and a made-up answer lacks, each at its shallowest. Two real answers at least
+    by default, or one for a tool that had no practice sample before live traffic."""
     real = [s.output for s in samples if s.tool == tool and not s.error]
-    if len(real) < 2:
+    if len(real) < min_real:
         return []
     always = set.intersection(*({path for path, value in _fields(output) if value not in (None, [], {}, "")} for output in real))
     missing = sorted(always - {path for path, _ in _fields(answer)})
     return [p for p in missing if not any(p.startswith((f"{q}.", f"{q}[")) for q in missing)]
+
+
+def _kind(value: Any) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "str"
+    if isinstance(value, list):
+        return "list"
+    if isinstance(value, dict):
+        return "dict"
+    return type(value).__name__
+
+
+def types_unlike_real(tool: str, answer: Any, samples: list[Sample]) -> list[str]:
+    """Fields whose JSON value type differs from every real non-null answer (for example float dollars vs int cents, or str vs int)."""
+    real = [s.output for s in samples if s.tool == tool and not s.error]
+    if not real:
+        return []
+    seen_types: dict[str, set[str]] = {}
+    for output in real:
+        for path, value in _fields(output):
+            if value is not None:
+                seen_types.setdefault(path, set()).add(_kind(value))
+    mismatches: list[str] = []
+    for path, value in _fields(answer):
+        if value is None or path not in seen_types:
+            continue
+        actual = _kind(value)
+        if actual not in seen_types[path]:
+            mismatches.append(f"{path} is {actual}, real is {'/'.join(sorted(seen_types[path]))}")
+    return list(dict.fromkeys(mismatches))
 
 
 async def _call(world: WorldClient, service: dict[str, Any], args: dict[str, Any], number: int = 0) -> Sample:

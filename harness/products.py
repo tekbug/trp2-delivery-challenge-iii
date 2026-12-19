@@ -12,7 +12,7 @@ from typing import Any
 from .contract import WHAT_ARRIVES
 from .home import Byline
 from .mold import Mold
-from .practice import Sample, as_json, chosen, words_seen
+from .practice import Sample, as_json, chosen, ungrounded_tools, words_seen
 
 BASE_SRC = Path(__file__).resolve().with_name("base")
 TEST_RAN = re.compile(r"^Ran (\d+) tests? in ", re.MULTILINE)
@@ -83,7 +83,7 @@ Read `MOLD.md`, `mold.json`, `services.json`, `samples.json`, `words.json`, and 
 An empty list or an empty string may mean only "not said", never "all of it": whether they mean everything is a property of its own. Where the record holds several items and the facts do not say which one is meant, show them and ask. Never act on all of them instead. \
 What kind of message it is settles nothing that the record settles: someone who only complains, or asks you to put it right, may have a right under a rule. Read the record and go through the rules first. It is a complaint for a person only when no rule settles it. Plain Python code in `rules.py` makes every decision, amount, and tool call.
 7. **Service schemas.** Use the exact tool names and parameter names listed in `services.json`.
-8. **Real answers.** `samples.json` holds calls that were made to these services, with what they answered or how they refused. Read exactly those fields, at that place in the answer, and make the answers of your `FakeWorld` from them. Only for a service with no sample: check the likely names of a field, and hand the case to a person when none is there.
+8. **Real answers.** `samples.json` holds calls that were made to these services, with what they answered or how they refused. Read exactly those fields, at that place in the answer, and make the answers of your `FakeWorld` from them. `ungrounded.json` lists read services that had no real sample yet: for those services ONLY, parse defensively across likely nesting/key shapes (for example both top-level and nested text/items and int/float/string numbers) without crashing on `KeyError`/`TypeError`, and hand the case to a person when no required field is present.
    `words.json` lists every word that each service was seen to use for a state, a type or a reason. The client's people say it differently: they say "paid" where the record says `payment_settled`. \
 Compare with exactly the words in `words.json` and `services.json`, use them in your tests, and never guess one. Where a rule depends on such a field and the record holds a word you do not know, hand the case to a person.
 9. **Refusals.** A service that refuses raises `PermanentWorldError` with its error text, as in `samples.json`. Catch the refusals that the rules say something about, and hand the case to a person for the others. Where `samples.json` shows a name refused in one spelling and accepted in another, send the accepted one, whatever `MOLD.md` calls it.
@@ -137,6 +137,10 @@ def prepare_product_repo(repo_path: Path, *, mold: Mold, services: list[dict[str
     (repo_path / "services.json").write_text(json.dumps(services, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (repo_path / "samples.json").write_text(as_json(chosen(samples)), encoding="utf-8")
     (repo_path / "words.json").write_text(json.dumps(words_seen(samples), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (repo_path / "ungrounded.json").write_text(
+        json.dumps({"ungrounded_read_tools": ungrounded_tools(services, samples)}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     (repo_path / "BUILD_GUIDE.md").write_text(BUILD_GUIDE, encoding="utf-8")
     if mold.changed:
         (repo_path / "CHANGE.md").write_text(what_changed(mold), encoding="utf-8")

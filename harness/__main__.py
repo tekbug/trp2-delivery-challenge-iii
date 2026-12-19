@@ -129,6 +129,8 @@ async def serve(mode: str) -> None:
                         live_model_url=upstream_url,
                         live_model_key=upstream_key,
                         live_models=live_models,
+                        repair_reserve_usd=0.30,
+                        micro_mutate_count=3,
                     ),
                 )
                 models_listed = [*build_models, *( [f"anthropic/{OPUS_MODEL}"] if examiner else [] )]

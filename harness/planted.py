@@ -120,6 +120,51 @@ def _at(tree: ast.Module, place: int) -> Any:
     return next(node for i, node in enumerate(ast.walk(tree)) if i == place)
 
 
+async def micro_mutate(*, repo_path: Path, version: str, suite: CheckSuite, gate: ReleaseGate, services: list[dict[str, Any]],
+                       mold: Mold, samples: list[Sample], model_url: str, model_key: str, model_names: tuple[str, ...],
+                       most: int = 3) -> list[str]:
+    """Fast pre-release check of the Judge's money-moving checks against up to `most` AST mutations in `rules.py`.
+    Returns ONLY general mutation kinds that survived (never source code, so the Examiner stays strictly black-box)."""
+    rules_path = repo_path / RULES
+    money_checks = [c for c in suite.checks if c.moves_money]
+    if most <= 0 or not rules_path.is_file() or not money_checks:
+        return []
+    money_suite = suite.model_copy(update={"checks": money_checks})
+    try:
+        mutants = bugs_in(rules_path.read_text(encoding="utf-8"), most)
+    except SyntaxError:
+        return []
+    if not mutants:
+        return []
+    survivors: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="micro-mutate-") as tmp:
+        import shutil
+        app = Path(tmp) / "app"
+        shutil.copytree(repo_path, app, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        test_gate = ReleaseGate(money_repeats=2, delivery_timeout_s=gate.delivery_timeout_s, at_once=gate.at_once, model_patience_s=gate.model_patience_s)
+        async def check_one(bug: Bug) -> str | None:
+            (app / RULES).write_text(bug.source, encoding="utf-8")
+            report = await test_gate.evaluate(
+                suite=money_suite, services=services, repo_path=app, version=version, mold=mold,
+                model_url=model_url, model_key=model_key, model_names=model_names, samples=samples,
+            )
+            if not report.environment_error and report.passed_count == report.total:
+                return bug.kind
+            return None
+        if model_url:
+            replayed = Replayed(Upstream(model_url, model_key))
+            async with serving(replayed.app) as replay_url:
+                model_url, model_key = replay_url, "replayed"
+                for bug in mutants:
+                    if survived := await check_one(bug):
+                        survivors.append(survived)
+        else:
+            for bug in mutants:
+                if survived := await check_one(bug):
+                    survivors.append(survived)
+    return list(dict.fromkeys(survivors))
+
+
 async def plant(*, repo_path: Path, commit: str, version: str, suite: CheckSuite, gate: ReleaseGate, upstream: Upstream, model_names: tuple[str, ...],
                 most: int = MOST_BUGS, say=print) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as tmp:

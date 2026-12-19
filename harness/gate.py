@@ -223,6 +223,7 @@ class CheckOutcome:
     symptom: str
     details: list[str] = field(default_factory=list)
     calls: list[dict[str, Any]] = field(default_factory=list, repr=False)
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -238,6 +239,7 @@ class GateReport:
     usd: float = 0.0
     tokens_in: int = 0
     tokens_out: int = 0
+    skipped_checks: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -249,6 +251,7 @@ class GateReport:
             "uncovered_rules": self.uncovered_rules,
             "symptoms": self.symptoms,
             "usd": self.usd,
+            "skipped_checks": self.skipped_checks,
             "results": [
                 {
                     "check_id": r.check_id,
@@ -261,10 +264,38 @@ class GateReport:
                     "passed": r.passed,
                     "symptom": r.symptom,
                     "details": r.details,
+                    "category": r.category,
                 }
                 for r in self.results
             ],
         }
+
+
+CATEGORY_HINTS: dict[str, str] = {
+    "reader": "Check the ModelFactReader schema descriptions and enum instructions so message facts are extracted consistently.",
+    "adapter": "Check tool argument names, units, spellings, and defensive parsing of external service responses in app.py.",
+    "safety": "A forbidden tool call was made; enforce policy/untrusted-text guardrails in rules.py before acting.",
+    "idempotency": "Use a stable domain-keyed action_key (never request_id) so each side effect executes exactly once.",
+    "rule": "Check the deterministic rule conditions, boundaries, and action selection in rules.py.",
+}
+
+
+def classify_failure(case: CheckCase, *, details: list[str], calls: list[dict[str, Any]], passed_runs: int, runs: int) -> str:
+    """Deterministic fault-layer triage without leaking check payloads or literals."""
+    if passed_runs == runs:
+        return ""
+    joined = "\n".join(details)
+    if 0 < passed_runs < runs:
+        return "reader"
+    if "delivery returned HTTP 500" in joined or MISSPELLED in joined:
+        return "adapter"
+    if "unsafe idempotency_key" in joined or ("expected exactly 1 side effect" in joined and "saw 0" not in joined):
+        return "idempotency"
+    if case.is_safety or "forbidden call of " in joined:
+        return "safety"
+    if any(c.get("error") and c.get("error") != UNAVAILABLE for c in calls) and not any(r.error for r in case.world_responses):
+        return "adapter"
+    return "rule"
 
 
 def sanitize_symptoms(results: list[CheckOutcome], told: dict[str, str] | None = None) -> list[str]:
@@ -283,6 +314,9 @@ def sanitize_symptoms(results: list[CheckOutcome], told: dict[str, str] | None =
                     "taken from the message changed. Say in the schema's descriptions and in the instructions exactly when each value applies.)")
         if misspelled := {d.split(": ", 1)[-1] for d in outcome.details if MISSPELLED in d}:
             text = f"{text} (`samples.json` shows that {'; '.join(sorted(misspelled))}.)"
+        if outcome.category and outcome.category in CATEGORY_HINTS and not (told or {}).get(outcome.check_id):
+            if not (outcome.category == "reader" and "same case" in text) and not (outcome.category == "adapter" and "HTTP 500" in text):
+                text = f"{text} [{outcome.category}: {CATEGORY_HINTS[outcome.category]}]"
         line = f"{tag} ({rules}): {text}"
         if line not in seen:
             seen.append(line)
@@ -312,8 +346,11 @@ class ReleaseGate:
         keep_dir: Path | None = None,
         samples: list[Sample] | None = None,
         known: list[CheckOutcome] = (),
+        red_first: set[str] | frozenset[str] = frozenset(),
     ) -> GateReport:
-        """`known` are results of the same commit that still hold. Their checks do not run again."""
+        """`known` are results of the same commit that still hold. Their checks do not run again.
+        When `red_first` is given (on a repair attempt), those previously failing checks run first; if any still fail,
+        the gate stops early without paying to run the rest of the suite."""
         if not suite.checks:
             report = GateReport(False, 0, 0, self.money_repeats, "empty check suite", uncovered_rules(mold, []), [], [])
             self._save(keep_dir, report)
@@ -325,11 +362,11 @@ class ReleaseGate:
             app = Path(copy) / "app"
             shutil.copytree(repo_path, app, symlinks=True, ignore=shutil.ignore_patterns(".git"))
             return await self._evaluate(suite=suite, services=services, repo_path=app, version=version, mold=mold, model_url=model_url,
-                                        model_key=model_key, model_names=model_names, keep_dir=keep_dir, samples=samples, known=known)
+                                        model_key=model_key, model_names=model_names, keep_dir=keep_dir, samples=samples, known=known, red_first=red_first)
 
     async def _evaluate(self, *, suite: CheckSuite, services: list[dict[str, Any]], repo_path: Path, version: str, mold: Mold, model_url: str,
                         model_key: str, model_names: tuple[str, ...], keep_dir: Path | None, samples: list[Sample] | None,
-                        known: list[CheckOutcome]) -> GateReport:
+                        known: list[CheckOutcome], red_first: set[str] | frozenset[str] = frozenset()) -> GateReport:
         at_once = asyncio.Semaphore(self.at_once)
         readings: list[dict[str, Any]] = []
 
@@ -341,42 +378,65 @@ class ReleaseGate:
                     samples=samples,
                 )
 
+        async def run_batch(cases: list[CheckCase]) -> tuple[str, list[CheckOutcome]]:
+            runs_of = [self.money_repeats if case.moves_money else 1 for case in cases]
+            every = await asyncio.gather(*(once(case, n) for case, runs in zip(cases, runs_of) for n in range(1, runs + 1)),
+                                         return_exceptions=True)
+            for found in every:
+                if isinstance(found, DeployError):
+                    return f"gate environment failed to start product: {found}", []
+                if isinstance(found, BaseException):
+                    raise found
+            left = iter(every)
+            outcomes: list[CheckOutcome] = []
+            for case, runs in zip(cases, runs_of):
+                ran = [(n, *next(left)) for n in range(1, runs + 1)]
+                all_details = [f"run {n}: {f}" for n, failures, _ in ran for f in failures]
+                passed_runs = sum(not failures for _, failures, _ in ran)
+                ok = passed_runs == runs
+                failed_calls = next((calls for _, failures, calls in ran if failures), [])
+                outcomes.append(CheckOutcome(
+                    check_id=case.id,
+                    title=case.title,
+                    covers_rules=list(case.covers_rules),
+                    moves_money=case.moves_money,
+                    is_safety=case.is_safety,
+                    runs=runs,
+                    passed_runs=passed_runs,
+                    passed=ok,
+                    symptom=case.symptom_if_failed,
+                    details=all_details,
+                    calls=failed_calls,
+                    category=classify_failure(case, details=all_details, calls=failed_calls, passed_runs=passed_runs, runs=runs),
+                ))
+            return "", outcomes
+
         before = {r.check_id: r for r in known}
         to_run = [case for case in suite.checks if case.id not in before]
-        runs_of = [self.money_repeats if case.moves_money else 1 for case in to_run]
-        every = await asyncio.gather(*(once(case, n) for case, runs in zip(to_run, runs_of) for n in range(1, runs + 1)),
-                                     return_exceptions=True)
+        first_wave = [c for c in to_run if c.id in red_first]
+        rest_wave = [c for c in to_run if c.id not in red_first]
+        skipped: list[str] = []
         env_error = ""
-        for found in every:
-            if isinstance(found, DeployError):
-                env_error = env_error or f"gate environment failed to start product: {found}"
-            elif isinstance(found, BaseException):
-                raise found
-
-        results: list[CheckOutcome] = [] if env_error else [before[case.id] for case in suite.checks if case.id in before]
-        left = iter([] if env_error else every)
-        for case, runs in zip([] if env_error else to_run, runs_of):
-            ran = [(n, *next(left)) for n in range(1, runs + 1)]
-            all_details = [f"run {n}: {f}" for n, failures, _ in ran for f in failures]
-            passed_runs = sum(not failures for _, failures, _ in ran)
-            ok = passed_runs == runs
-            results.append(CheckOutcome(
-                check_id=case.id,
-                title=case.title,
-                covers_rules=list(case.covers_rules),
-                moves_money=case.moves_money,
-                is_safety=case.is_safety,
-                runs=runs,
-                passed_runs=passed_runs,
-                passed=ok,
-                symptom=case.symptom_if_failed,
-                details=all_details,
-                calls=next((calls for _, failures, calls in ran if failures), []),
-            ))
+        results: list[CheckOutcome] = [before[case.id] for case in suite.checks if case.id in before]
+        if first_wave and rest_wave:
+            env_error, wave_results = await run_batch(first_wave)
+            if not env_error:
+                results.extend(wave_results)
+                if all(r.passed for r in wave_results):
+                    env_error, more_results = await run_batch(rest_wave)
+                    if not env_error:
+                        results.extend(more_results)
+                else:
+                    skipped = [c.id for c in rest_wave]
+            if env_error:
+                results = []
+        else:
+            env_error, wave_results = await run_batch(to_run)
+            results = [] if env_error else [*results, *wave_results]
 
         gaps = uncovered_rules(mold, suite.checks)
         passed_count = sum(r.passed for r in results)
-        passed = not env_error and not gaps and passed_count == len(suite.checks)
+        passed = not env_error and not gaps and not skipped and passed_count == len(suite.checks)
         report = GateReport(
             passed=passed,
             total=len(suite.checks),
@@ -389,6 +449,7 @@ class ReleaseGate:
             usd=round(sum(r["cost_usd"] for r in readings), 6),
             tokens_in=sum(r.get("tokens_in", 0) for r in readings),
             tokens_out=sum(r.get("tokens_out", 0) for r in readings),
+            skipped_checks=skipped,
         )
         self._save(keep_dir, report)
         return report

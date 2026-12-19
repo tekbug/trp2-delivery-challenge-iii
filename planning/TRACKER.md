@@ -1,12 +1,14 @@
 # Tracker: where we are, and what comes next
 
-**Start here in a new session.** Last updated Saturday 19 December 2026, 08:55 EAT. Update it at the end of every session.
+**Start here in a new session.** Last updated Saturday 19 December 2026, 12:35 EAT. Update it at the end of every session.
 [PLAN.md](PLAN.md) has the whole week. This page has only the state.
 
 **In one line:** the first Larkspur run went live with nobody touching it, but 16 of 42 graded cases were wrong because the practice copy was
-empty and the judge and builder guessed how the services answer ([E027](../experiments/README.md)). Three fixes for any client are built
-(F36, F37). The second run met a Sim Hours outage (its world answered 504) and was stopped with $0 spent; orders now retry network failures (F38).
-The harness is stopped.
+empty and the judge and builder guessed how the services answer ([E027](../experiments/README.md)). The three-factory self-recursive loop
+(Builder, Judge, and Repair) is now closed and verified offline at $0 model cost: multi-signal live repair (type/unit drift, 1-sample ungrounded
+drift, live refusals, crashes, hand-over spikes, up to 2 repairs, restart-safe `bring_back`), `ungrounded.json` tagging, deterministic gate fault
+triage, fail-fast red-first gating, set-based progress detection, $0.30 ring-fenced repair reserve, and black-box pre-release micro-mutation
+self-strengthening (`tests/test_recursive_factories.py`).
 
 | Next | Where |
 | --- | --- |
